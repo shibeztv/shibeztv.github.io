@@ -2837,18 +2837,18 @@ body.is-admin .grid-card-parts{left:40px}
 <!-- ═══════════════ SHIBEZ WRAPPED ═══════════════ -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
 <style>
-.wr-btn-nav{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:14px;font-weight:800;letter-spacing:.8px;color:#fff;padding:9px 22px;border-radius:6px;cursor:pointer;border:1.5px solid transparent;background:linear-gradient(#17121f,#17121f) padding-box,linear-gradient(120deg,#7c5cfc,#fc5c7d,#f59e0b) border-box;animation:wrPulse 2.2s ease-in-out infinite;transition:transform .2s}
+.wr-btn-nav{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:14px;font-weight:800;letter-spacing:.8px;color:#fff;padding:9px 22px;border-radius:6px;cursor:pointer;border:1.5px solid transparent;background:linear-gradient(#17121f,#17121f) padding-box,linear-gradient(120deg,#5f4fb8,#a8487f,#b88a30) border-box;animation:wrPulse 3.6s ease-in-out infinite;transition:transform .2s}
 .wr-btn-nav:hover{transform:translateY(-1px) scale(1.04);animation-duration:1.2s}
-.wr-btn-nav span{background:linear-gradient(120deg,#a78bfa,#fc5c7d,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
-@keyframes wrPulse{0%,100%{box-shadow:0 0 8px rgba(124,92,252,.35),0 0 0 0 rgba(252,92,125,.0)}50%{box-shadow:0 0 22px rgba(252,92,125,.65),0 0 40px rgba(124,92,252,.35)}}
-@media(prefers-reduced-motion:reduce){.wr-btn-nav{animation:none;box-shadow:0 0 14px rgba(252,92,125,.4)}}
+.wr-btn-nav span{background:linear-gradient(120deg,#b4a3ea,#d089aa,#e0bd6c);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes wrPulse{0%,100%{box-shadow:0 0 6px rgba(95,79,184,.25)}50%{box-shadow:0 0 14px rgba(168,72,127,.38)}}
+@media(prefers-reduced-motion:reduce){.wr-btn-nav{animation:none;box-shadow:0 0 10px rgba(168,72,127,.3)}}
 
-#wrappedModal{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;background:rgba(5,5,8,.94);backdrop-filter:blur(10px)}
+#wrappedModal{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;background:rgba(6,5,10,.95);backdrop-filter:blur(10px)}
 #wrappedModal.open{display:flex}
-.wr-stage{--bg:#6d28d9;--fg:#fff;--ac:#ff4fa3;--ac2:#c6ff3d;position:relative;width:min(460px,100vw);height:min(860px,100dvh);overflow:hidden;border-radius:22px;color:var(--fg);background:var(--bg);
-  font-family:'Plus Jakarta Sans',var(--sans),sans-serif;transition:background-color .45s,color .45s;box-shadow:0 30px 90px rgba(0,0,0,.7);user-select:none;-webkit-user-select:none}
+.wr-stage{--bg:#3b2a73;--fg:#f1ecfb;--ac:#a8487f;--ac2:#9db35c;position:relative;width:min(460px,100vw);height:min(860px,100dvh);overflow:hidden;border-radius:22px;color:var(--fg);background:var(--bg);
+  font-family:'Plus Jakarta Sans',var(--sans),sans-serif;transition:background-color .45s,color .45s;box-shadow:0 24px 70px rgba(0,0,0,.6);user-select:none;-webkit-user-select:none}
 @media(max-width:500px){.wr-stage{border-radius:0}}
-.wr-stage::before,.wr-stage::after{content:"";position:absolute;pointer-events:none;width:75%;height:42%;opacity:.28;
+.wr-stage::before,.wr-stage::after{content:"";position:absolute;pointer-events:none;width:75%;height:42%;opacity:.10;
   background-image:radial-gradient(circle,var(--fg) 26%,transparent 28%);background-size:13px 13px}
 .wr-stage::before{top:0;right:0;-webkit-mask-image:linear-gradient(225deg,#000,transparent 75%);mask-image:linear-gradient(225deg,#000,transparent 75%)}
 .wr-stage::after{bottom:0;left:0;-webkit-mask-image:linear-gradient(45deg,#000,transparent 75%);mask-image:linear-gradient(45deg,#000,transparent 75%)}
@@ -2870,60 +2870,60 @@ body.is-admin .grid-card-parts{left:40px}
 .wr-body button,.wr-body input,.wr-body form,.wr-body [data-u],.wr-body a{pointer-events:auto}
 .wr-body>*{animation:wrPop .65s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:calc(var(--i,0)*110ms);max-width:100%}
 @keyframes wrPop{0%{opacity:0;transform:translateY(26px) scale(.9)}100%{opacity:1;transform:none}}
-.wr-lead{font-size:23px;font-weight:600;line-height:1.25;opacity:.95}
-.wr-h{font-size:46px;line-height:1.02;font-weight:800;letter-spacing:-1.5px;text-shadow:3px 3px 0 var(--ac)}
-.wr-h.xl{font-size:68px;letter-spacing:-3px;text-shadow:5px 5px 0 var(--ac)}
+.wr-lead{font-size:23px;font-weight:600;line-height:1.25;opacity:.92}
+.wr-h{font-size:46px;line-height:1.02;font-weight:800;letter-spacing:-1.5px;text-shadow:2px 2px 0 var(--ac)}
+.wr-h.xl{font-size:68px;letter-spacing:-3px;text-shadow:3px 3px 0 var(--ac)}
 .wr-h.sm{font-size:34px;text-shadow:2px 2px 0 var(--ac)}
-.wr-big{font-size:140px;line-height:.95;font-weight:800;letter-spacing:-6px;font-variant-numeric:tabular-nums;text-shadow:6px 6px 0 var(--ac)}
+.wr-big{font-size:140px;line-height:.95;font-weight:800;letter-spacing:-6px;font-variant-numeric:tabular-nums;text-shadow:4px 4px 0 var(--ac)}
 .wr-sub{font-size:22px;font-weight:700;line-height:1.25}
 .wr-small{font-size:17px;font-weight:500;opacity:.9;line-height:1.35}
 .wr-sub b,.wr-small b{font-weight:800}
-.wr-sticker{display:inline-block;background:#fff;color:#1a0b3d;border:3px solid #1a0b3d;border-radius:14px;padding:6px 20px;font-weight:800;font-size:40px;letter-spacing:-1px;transform:rotate(-4deg);box-shadow:5px 5px 0 var(--ac)}
+.wr-sticker{display:inline-block;background:#e9e4f2;color:#1a0b3d;border:3px solid #1a0b3d;border-radius:14px;padding:6px 20px;font-weight:800;font-size:40px;letter-spacing:-1px;transform:rotate(-4deg);box-shadow:3px 3px 0 var(--ac)}
 .wr-pill{display:inline-block;padding:9px 22px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--fg) 40%,transparent);background:color-mix(in srgb,var(--fg) 14%,transparent);font-weight:800;font-size:22px}
 .wr-pills{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.wr-pills .wr-pill{font-size:20px;padding:8px 18px}.wr-pills .wr-pill span{font-weight:500;opacity:.8;margin-left:4px}
-.wr-bubble{background:#fff;color:#1a0b3d;border-radius:24px 24px 24px 6px;padding:20px 24px;font-size:25px;font-weight:700;line-height:1.3;word-break:break-word;max-height:240px;overflow:auto;box-shadow:6px 6px 0 var(--ac);text-align:left;pointer-events:auto}
+.wr-pills .wr-pill{font-size:20px;padding:8px 18px}.wr-pills .wr-pill span{font-weight:500;opacity:.75;margin-left:4px}
+.wr-bubble{background:#ebe6f3;color:#1a0b3d;border-radius:24px 24px 24px 6px;padding:20px 24px;font-size:25px;font-weight:700;line-height:1.3;word-break:break-word;max-height:240px;overflow:auto;box-shadow:4px 4px 0 var(--ac);text-align:left;pointer-events:auto}
 .wr-bubble img{height:1.4em;vertical-align:middle}
-.wr-av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#9146ff center/cover no-repeat;color:#fff;font-weight:800;border:5px solid #fff;box-shadow:5px 5px 0 var(--ac);flex-shrink:0;text-transform:uppercase}
+.wr-av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#9146ff center/cover no-repeat;color:#fff;font-weight:800;border:5px solid #e2dcee;box-shadow:3px 3px 0 var(--ac);flex-shrink:0;text-transform:uppercase}
 .wr-av.l{width:150px;height:150px;font-size:60px}.wr-av.m{width:96px;height:96px;font-size:38px}.wr-av.s{width:72px;height:72px;font-size:28px;border-width:4px}
 .wr-bars{display:flex;align-items:flex-end;gap:6px;height:220px;width:100%;padding-top:6px}
 .wr-bars.tight{gap:3px}
 .wr-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
 .wr-b{width:100%;height:var(--h);min-height:4px;border-radius:7px 7px 3px 3px;background:color-mix(in srgb,var(--fg) 38%,transparent);transform-origin:bottom;animation:wrGrow .8s calc(.3s + var(--d)) both cubic-bezier(.2,.9,.25,1.1)}
-.wr-b.pk{background:var(--fg);box-shadow:4px 0 0 var(--ac)}
+.wr-b.pk{background:var(--fg);box-shadow:3px 0 0 var(--ac)}
 @keyframes wrGrow{from{transform:scaleY(0)}}
 .wr-axis{display:flex;gap:6px;font-weight:800;font-size:17px;width:100%}
 .wr-axis.tight{gap:3px;font-size:13px}
 .wr-axis span{flex:1;text-align:center;min-width:0;white-space:nowrap;overflow:visible}
-.wr-split{display:flex;width:100%;height:46px;border-radius:99px;border:3px solid var(--fg);overflow:hidden;background:color-mix(in srgb,var(--fg) 15%,transparent);box-shadow:5px 5px 0 var(--ac)}
+.wr-split{display:flex;width:100%;height:46px;border-radius:99px;border:3px solid var(--fg);overflow:hidden;background:color-mix(in srgb,var(--fg) 15%,transparent);box-shadow:3px 3px 0 var(--ac)}
 .wr-split i{display:block;height:100%;width:var(--w);background:var(--fg);animation:wrMeter 1.2s .3s both cubic-bezier(.2,.9,.25,1)}
 @keyframes wrMeter{from{width:0}}
 .wr-lr{display:flex;justify-content:space-between;width:100%;font-size:19px;font-weight:500}
 .wr-lr b{font-weight:800}
-.wr-streak{font-size:84px;font-weight:800;letter-spacing:-4px;line-height:1;text-shadow:5px 5px 0 var(--ac)}
+.wr-streak{font-size:84px;font-weight:800;letter-spacing:-4px;line-height:1;text-shadow:3px 3px 0 var(--ac)}
 .wr-pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;width:100%}
 .wr-pod>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;animation:wrPop .65s calc(.35s + var(--d)) both cubic-bezier(.2,.9,.25,1.15)}
 .wr-pod .n{font-weight:800;font-size:18px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wr-pod .c{font-weight:500;font-size:15px;opacity:.9}
 .wr-pod .blk{width:100%;border-radius:14px 14px 0 0;border:2.5px solid var(--fg);border-bottom:0;background:color-mix(in srgb,var(--fg) 14%,transparent);font-size:42px;font-weight:800;padding-top:4px}
-.wr-pod .p1 .blk{height:92px;background:var(--fg);color:var(--bg);box-shadow:5px 5px 0 var(--ac)}.wr-pod .p2 .blk{height:62px}.wr-pod .p3 .blk{height:42px}
+.wr-pod .p1 .blk{height:92px;background:var(--fg);color:var(--bg);box-shadow:3px 3px 0 var(--ac)}.wr-pod .p2 .blk{height:62px}.wr-pod .p3 .blk{height:42px}
 .wr-rank{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;width:100%;text-align:left}
 .wr-rank div{display:flex;gap:8px;align-items:baseline;font-weight:800;font-size:18px;border-bottom:1px solid color-mix(in srgb,var(--fg) 30%,transparent);padding:5px 0}
 .wr-rank .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wr-rank .ct{font-weight:500;opacity:.9}
 .wr-rays{position:relative;display:flex;align-items:center;justify-content:center;width:100%}
-.wr-rays::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--fg) 20%,transparent) 0 8deg,transparent 8deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 20%,transparent 68%);mask-image:radial-gradient(circle,#000 20%,transparent 68%);animation:wrSpin 40s linear infinite}
+.wr-rays::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--fg) 11%,transparent) 0 8deg,transparent 8deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 20%,transparent 68%);mask-image:radial-gradient(circle,#000 20%,transparent 68%);animation:wrSpin 40s linear infinite}
 @keyframes wrSpin{to{transform:rotate(360deg)}}
-.wr-emobig{position:relative;height:210px;width:210px;object-fit:contain;border-radius:24px;border:5px solid #fff;background:color-mix(in srgb,var(--fg) 14%,transparent);box-shadow:7px 7px 0 var(--ac)}
+.wr-emobig{position:relative;height:210px;width:210px;object-fit:contain;border-radius:24px;border:5px solid #e2dcee;background:color-mix(in srgb,var(--fg) 14%,transparent);box-shadow:4px 4px 0 var(--ac)}
 .wr-emogrid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 10px;width:100%}
 .wr-emogrid>div{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;animation:wrPop .5s calc(.2s + var(--d)) both}
 .wr-emogrid img,.wr-emogrid .ph{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;border:2px solid var(--fg);background:color-mix(in srgb,var(--fg) 12%,transparent)}
 .wr-emogrid .ph{display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;word-break:break-all;padding:2px}
 .wr-emogrid b{font-weight:800;font-size:18px}
-.wr-card{width:100%;background:linear-gradient(170deg,#4c1d95,#2e1065);color:#fff;border:5px solid #fff;border-radius:30px;padding:16px 14px 12px;box-shadow:7px 7px 0 var(--ac);display:flex;flex-direction:column;align-items:center;gap:8px}
-.wr-card .ttl{font-weight:800;font-size:19px;letter-spacing:-.3px;text-shadow:2px 2px 0 #ff4fa3}
-.wr-card .nm{font-weight:800;font-size:44px;letter-spacing:-2px;line-height:1;text-shadow:3px 3px 0 #ff4fa3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wr-card .wr-av{width:84px;height:84px;font-size:34px;border-width:4px;box-shadow:3px 3px 0 #ff4fa3}
+.wr-card{width:100%;background:linear-gradient(170deg,#372765,#211745);color:#f1ecfb;border:5px solid #e2dcee;border-radius:30px;padding:16px 14px 12px;box-shadow:4px 4px 0 var(--ac);display:flex;flex-direction:column;align-items:center;gap:8px}
+.wr-card .ttl{font-weight:800;font-size:19px;letter-spacing:-.3px;text-shadow:2px 2px 0 #a8487f}
+.wr-card .nm{font-weight:800;font-size:44px;letter-spacing:-2px;line-height:1;text-shadow:2px 2px 0 #a8487f;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr-card .wr-av{width:84px;height:84px;font-size:34px;border-width:4px;box-shadow:2px 2px 0 #a8487f}
 .wr-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;text-align:left}
 .wr-cell{background:rgba(255,255,255,.12);border-radius:13px;padding:8px 11px;min-width:0}
 .wr-cell small{display:block;font-size:12.5px;font-weight:500;opacity:.85}
@@ -2932,17 +2932,17 @@ body.is-admin .grid-card-parts{left:40px}
 .wr-cell em{display:block;font-style:normal;font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wr-card .ft{font-size:12px;font-weight:700;opacity:.9}
 .wr-acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.wr-cta{background:#fff;color:#1a0b3d;border:0;font-family:inherit;font-weight:800;font-size:17px;padding:12px 24px;border-radius:99px;cursor:pointer;box-shadow:4px 4px 0 var(--ac);transition:transform .15s}
+.wr-cta{background:#e9e4f2;color:#1a0b3d;border:0;font-family:inherit;font-weight:800;font-size:17px;padding:12px 24px;border-radius:99px;cursor:pointer;box-shadow:3px 3px 0 var(--ac);transition:transform .15s}
 .wr-cta:hover{transform:translate(-1px,-1px)}
 .wr-cta.out{background:transparent;color:var(--fg);border:2.5px solid var(--fg);box-shadow:none}
-.wr-cta.wr-twitch{background:#fff;font-size:19px;padding:16px 30px}
+.wr-cta.wr-twitch{background:#e9e4f2;font-size:19px;padding:16px 30px}
 .wr-link{font-size:15px;font-weight:700;text-decoration:underline;cursor:pointer;opacity:.85}
 .wr-in{display:flex;gap:8px;width:100%}
-.wr-in input{flex:1;min-width:0;background:#fff;border:0;color:#1a0b3d;font-family:inherit;font-weight:700;font-size:18px;padding:13px 18px;border-radius:99px;outline:none;box-shadow:4px 4px 0 var(--ac)}
+.wr-in input{flex:1;min-width:0;background:#ebe6f3;border:0;color:#1a0b3d;font-family:inherit;font-weight:700;font-size:18px;padding:13px 18px;border-radius:99px;outline:none;box-shadow:3px 3px 0 var(--ac)}
 .wr-err{font-size:15px;font-weight:700;min-height:18px}
 .wr-top10{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .wr-top10 .wr-pill{cursor:pointer;font-size:14px;padding:6px 14px;pointer-events:auto}
-.wr-nav{flex-shrink:0;width:56px;height:56px;margin:0 18px;border-radius:50%;border:0;background:#fff;color:#1a0b3d;font-size:34px;font-weight:800;line-height:1;cursor:pointer;box-shadow:4px 4px 0 #7c3aed;display:none;align-items:center;justify-content:center;padding-bottom:5px;transition:transform .15s,opacity .2s}
+.wr-nav{flex-shrink:0;width:56px;height:56px;margin:0 18px;border-radius:50%;border:0;background:#e2dcee;color:#1a0b3d;font-size:34px;font-weight:800;line-height:1;cursor:pointer;box-shadow:3px 3px 0 #4b3590;display:none;align-items:center;justify-content:center;padding-bottom:5px;transition:transform .15s,opacity .2s}
 #wrappedModal.story .wr-nav{display:flex}
 .wr-nav:hover{transform:scale(1.08)}
 .wr-nav:disabled{opacity:.25;cursor:default;transform:none}
@@ -2950,6 +2950,15 @@ body.is-admin .grid-card-parts{left:40px}
 .wr-hit{position:absolute;top:70px;bottom:0;z-index:3}
 .wr-hit.l{left:0;width:32%}.wr-hit.r{right:0;width:68%}
 .wr-toast{font-size:14px;font-weight:700;min-height:18px}
+.wr-vs{width:100%;display:flex;flex-direction:column;gap:11px;text-align:left}
+.wr-vs .hd{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:16px;margin-bottom:4px}
+.wr-vs .hd span:last-child{font-weight:500;opacity:.85;font-size:14px}
+.wr-vs .tr{height:11px;border-radius:99px;background:color-mix(in srgb,var(--fg) 13%,transparent);overflow:hidden;margin-bottom:3px}
+.wr-vs .tr i{display:block;height:100%;width:var(--w);border-radius:99px;animation:wrMeter 1s .3s both cubic-bezier(.2,.9,.25,1)}
+.wr-vs .you i{background:var(--fg)}.wr-vs .avg i{background:color-mix(in srgb,var(--fg) 42%,transparent)}
+.wr-pe{height:20px;width:20px;object-fit:contain}
+.wr-box{height:230px;width:auto;max-width:100%;border-radius:16px;border:5px solid #e2dcee;box-shadow:4px 4px 0 var(--ac);object-fit:cover;background:color-mix(in srgb,var(--fg) 14%,transparent)}
+@media(prefers-reduced-motion:reduce){.wr-vs .tr i{animation:none!important}}
 @media(max-height:760px){.wr-big{font-size:104px}.wr-h{font-size:38px}.wr-h.xl{font-size:56px}.wr-bars{height:170px}.wr-body{padding-top:70px;gap:10px}.wr-emobig{height:150px;width:150px}.wr-streak{font-size:64px}}
 @media(prefers-reduced-motion:reduce){.wr-body>*,.wr-b,.wr-split i,.wr-pod>div,.wr-emogrid>div{animation:none!important}.wr-rays::before{animation:none}}
 </style>
@@ -3015,6 +3024,79 @@ const bigNum = n => `<div class="wr-big" style="font-size:${bigSize(fmt(n))}px" 
 function persona(ph){ return ph<5?'Night owl 🦉':ph<9?'Early bird 🐦':ph<12?'Morning regular ☕':ph<17?'Day shift 🌤️':ph<21?'Prime-time chatter 📺':'Night owl 🦉'; }
 function livePersona(p){ return p>=90?'stream sidekick':p>=60?'live-chat regular':p>=30?'a bit of both':'offline gremlin'; }
 
+// ---------- chat personality (edit thresholds / emote wishlists here)
+// emo = emote names to look for in this channel (first one that exists wins); falls back to the chatter's own top emote
+const ARCH = [
+ {label:'Timeout Magnet', ic:'🔨', tag:'The mods know your name by heart.', emo:['Madge','monkaW','Pepega','KEKW'],
+  test:x=>x.mods>=4, why:x=>[`${x.mods} run-ins with the mods`,`Top ${x.topLbl}% of chat`]},
+ {label:'Chat Mayor', ic:'👑', tag:'Basically runs the place.', emo:['Clap','PogU','Pog','PogChamp'],
+  test:x=>x.topPct<=1&&x.attend>=.5, why:x=>[`Top ${x.topLbl}% of chat`,`${Math.round(x.attend*100)}% of streams`,`${fmt(x.r.n)} messages`]},
+ {label:'Certified Lurker', ic:'🫥', tag:'Seen a lot. Heard rarely.', emo:['monkaS','Aware','Copium','Sadge'],
+  test:x=>x.topPct>=50&&x.attend>=.25, why:x=>[`${Math.round(x.attend*100)}% of streams`,`only ${fmt(x.r.n)} messages`]},
+ {label:'Touch-Grass Candidate', ic:'🌱', tag:'Never misses a stream. Never.', emo:['Sadge','Copium','Aware','monkaS'],
+  test:x=>x.attend>=.8||x.r.st>=15, why:x=>[`${Math.round(x.attend*100)}% of streams`,`${x.r.st}-stream streak`]},
+ {label:'Emote Goblin', ic:'🧌', tag:'Words are optional.', emo:['KEKW','OMEGALUL','LUL','Kappa'],
+  test:x=>x.emoShare>=.5, why:x=>[`${Math.round(Math.min(x.emoShare,1)*100)}%+ of messages are emotes`,`${fmt(x.r.ed)} different emotes`]},
+ {label:'Chat Novelist', ic:'📜', tag:'Paragraphs, in a chat box.', emo:['Clueless','Copium','Aware','Pog'],
+  test:x=>x.avgCh>=70, why:x=>[`${Math.round(x.avgCh)} characters per message`,`${fmt(x.r.ch)} characters total`]},
+ {label:'Offline Gremlin', ic:'👺', tag:'Chat is open? So are you.', emo:['Gremlin','Madge','Aware','KEKW'],
+  test:x=>x.liveP<30, why:x=>[`${100-x.liveP}% of messages while offline`,`${x.liveP}% live`]},
+ {label:'Hype Man', ic:'📣', tag:'Every moment deserves a reaction.', emo:['PogChamp','PogU','Pog','Clap'],
+  test:x=>x.liveP>=85&&x.topPct<=25, why:x=>[`${x.liveP}% of messages live`,`Top ${x.topLbl}% of chat`]},
+ {label:'Insomniac', ic:'🦉', tag:'Sleep is a social construct.', emo:['monkaS','Sadge','Aware','Copium'],
+  test:x=>x.ph<5, why:x=>[`Peak hour ${hLabel(x.ph)}`,`${x.liveP}% live`]},
+ {label:'Main Character', ic:'✨', tag:'Everybody is talking to you.', emo:['Clueless','Pog','Kappa','KEKW'],
+  test:x=>x.tagsIn>=20&&x.tagsIn>=x.tagsOut, why:x=>[`${fmt(x.tagsIn)}+ tags received`,`${fmt(x.tagsOut)}+ tags sent`]},
+ {label:'Lone Wolf', ic:'🐺', tag:'Solo queue chatter.', emo:['Aware','Sadge','monkaS','Copium'],
+  test:x=>!(x.r.to&&x.r.to.length), why:x=>[`0 @s sent`,`${fmt(x.r.n)} messages`]},
+ {label:'Chat Regular', ic:'💬', tag:'The backbone of chat.', emo:['Pog','KEKW','Kappa','LUL'],
+  test:x=>true, why:x=>[`Top ${x.topLbl}% of chat`,`${x.r.sp} streams`,`${persona(x.ph).replace(/ [^\w\s]+$/u,'')}`]}
+];
+function archetype(r, meta){
+  const ph=peakIdx(localHours(r.h)), liveP=r.n?Math.round(r.lv/r.n*100):0;
+  const topPct=Math.max(r.r/Math.max(meta.totalChatters,1)*100,0.01);
+  const sum=a=>(a||[]).reduce((t,e)=>t+(e[1]||0),0);
+  const x={r,meta,ph,liveP,topPct,topLbl:topPct<1?topPct.toFixed(2):topPct<10?topPct.toFixed(1):String(Math.round(topPct)),
+    attend:meta.totalStreams?r.sp/meta.totalStreams:0, avgCh:r.n?r.ch/r.n:0, emoShare:r.n?sum(r.em)/r.n:0,
+    mods:r.bn?(r.bn[0]+r.bn[1]):0, tagsIn:sum(r.tb), tagsOut:sum(r.to)};
+  const a=ARCH.find(a=>a.test(x));
+  const E=meta.emotes||{}, low={}; Object.keys(E).forEach(n=>low[n.toLowerCase()]=n);
+  let en=null; for(const c of a.emo){ const m=E[c]?c:low[c.toLowerCase()]; if(m){ en=m; break; } }
+  if(!en && r.em && r.em[0] && E[r.em[0][0]]) en=r.em[0][0];
+  return {label:a.label, tag:a.tag, ic:a.ic, why:a.why(x).slice(0,3), emote:en};
+}
+
+// ---------- favorite game: join per-day message counts (r.dc) with the site's VOD chapter data
+// r.dc = { "2026-03-04": 123, ... }  (UTC day -> messages)  — or an array of ["2026-03-04",123] pairs
+const NOT_A_GAME = new Set(['unknown','just chatting','no category','']);
+function gameStats(r){
+  try{
+    if(typeof allStreams==='undefined'||!Array.isArray(allStreams)||typeof getCategoryDurations!=='function') return null;
+    const byDay={}; allStreams.forEach(s=>{ if(s&&s.day) byDay[s.day]=s; });
+    const out={rank:[],matched:0,total:0,bestGame:null};
+    if(r.bd&&byDay[r.bd[0]]&&typeof getDominantGame==='function'){
+      const g=getDominantGame(byDay[r.bd[0]]); if(g){ const t=(typeof translateGameLabel==='function'?translateGameLabel(g):g)||g; if(!NOT_A_GAME.has(String(t).toLowerCase())) out.bestGame=t; }
+    }
+    const dc=r.dc?(Array.isArray(r.dc)?r.dc:Object.entries(r.dc)):[];
+    const agg={};
+    dc.forEach(([day,c])=>{
+      c=+c; if(!(c>0)) return; out.total++;
+      const st=byDay[day]; if(!st) return;
+      const d=getCategoryDurations(st), all=Object.values(d).reduce((t,v)=>t+v,0);
+      if(!(all>0)) return;
+      let hit=false;
+      for(const [lbl,sec] of Object.entries(d)){
+        if(NOT_A_GAME.has(String(lbl).toLowerCase().trim())||!(sec>0)) continue;
+        const e=agg[lbl]||(agg[lbl]={msgs:0,days:0}); e.msgs+=c*sec/all; e.days++; hit=true;
+      }
+      if(hit) out.matched++;
+    });
+    out.rank=Object.entries(agg).map(([g,e])=>[g,Math.round(e.msgs),e.days]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    return out;
+  }catch(e){ console.warn('[wrapped] gameStats',e); return null; }
+}
+const boxArt = g => (typeof chapterBoxArtSrc==='function')?chapterBoxArtSrc(g):'';
+
 function bars(vals, labels, opts={}){
   const max = Math.max(...vals,1), pk = peakIdx(vals);
   const col = vals.map((v,i)=>`<div class="wr-col"><div class="wr-b${i===pk?' pk':''}" style="--h:${Math.max(v/max*100,2)}%;--d:${i*(opts.stag||40)}ms"></div></div>`).join('');
@@ -3027,55 +3109,79 @@ function buildSlides(r, meta){
   const lh = localHours(r.h), ph = peakIdx(lh), mi = peakIdx(r.m);
   const liveP = r.n ? Math.round(r.lv/r.n*100) : 0;
   const topPct = Math.max(r.r/meta.totalChatters*100, 0.01);
-  const S = [];
-  S.push({t:T('#6d28d9','#fff','#ff4fa3','#c6ff3d'), h:()=>`
+  const S = [], gs = gameStats(r);
+  S.push({t:T('#3b2a73','#f1ecfb','#a8487f','#9db35c'), h:()=>`
     <div style="--i:0">${av(WR.login,'l')}</div>
     <div class="wr-lead" style="--i:1">Hey ${esc(r.d)} 👋</div>
     <div class="wr-h xl" style="--i:2">Your ${meta.year}<br>in Shibez's chat</div>
     <div class="wr-small" style="--i:3">Tap to go through · hold to pause</div>
     <div style="--i:4"><span class="wr-pill" style="font-size:15px">${fmt(meta.totalChatters)} chatters · ${fmt(meta.totalMessages)} messages</span></div>`});
-  if(r.f) S.push({t:T('#c6ff3d','#1a0b3d','#fff','#7c3aed'), h:()=>{ const d=new Date(r.f[0]); return `
+  if(r.f) S.push({t:T('#2f4636','#eaf1e4','#7f9a58','#c9b66a'), h:()=>{ const d=new Date(r.f[0]); return `
     <div class="wr-lead" style="--i:0">It all started with</div>
     <div class="wr-bubble" style="--i:1">${esc(r.f[1])||'<i>(emote only)</i>'}</div>
     <div class="wr-sub" style="--i:2">your first message of ${meta.year}</div>
     <div class="wr-small" style="--i:3"><b>${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</b> · ${d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</div>`;}});
-  S.push({t:T('#ff4fa3','#fff','#5b0f8a','#fde047'), h:()=>`
+  S.push({t:T('#7a3459','#f8ecf3','#43183c','#d2b560'), h:()=>`
     <div class="wr-lead" style="--i:0">This year you sent</div>
     <div style="--i:1">${bigNum(r.n)}</div>
     <div class="wr-h sm" style="--i:2">messages in chat</div>
     <div style="--i:3"><span class="wr-sticker">#${fmt(r.r)}</span> <span class="wr-sub">of ${fmt(meta.totalChatters)} chatters</span></div>
     <div style="--i:4"><span class="wr-pill">Top ${topPct<1?topPct.toFixed(2):topPct<10?topPct.toFixed(1):Math.round(topPct)}% of chat</span></div>
     <div class="wr-small" style="--i:5">That's <b>${pct(r.n,meta.totalMessages,2)}%</b> of every message · ${fmt(r.ch)} characters</div>`});
-  S.push({t:T('#f5d0fe','#3b0764','#fff','#7c3aed'), h:()=>`
+  S.push({t:T('#2f3347','#e9eaf3','#6b78b8','#d2b560'), h:()=>{
+    const A=Object.assign({n:meta.totalChatters?meta.totalMessages/meta.totalChatters:0}, meta.avg||{});
+    const ratio=A.n>0?r.n/A.n:0, fa=v=>v>=100?fmt(Math.round(v)):String(Math.round(v*10)/10);
+    const big=ratio>=1?`${ratio>=10?Math.round(ratio):ratio.toFixed(1).replace(/\.0$/,'')}×`:`${Math.round(ratio*100)}%`;
+    const verdict=ratio>=10?'Way above average 🚀':ratio>=2?'Above average 📈':ratio>=0.8?'Perfectly average 😌':'The quiet type 🤫';
+    const rows=[['Messages',r.n,A.n],['Streams you showed up',r.sp,A.sp],['Days in chat',r.ad,A.ad],['Longest streak',r.st,A.st],['Characters / message',r.n?r.ch/r.n:0,A.ch]]
+      .filter(x=>x[2]!=null&&isFinite(x[2])&&x[2]>0).slice(0,4);
+    return `
+    <div class="wr-lead" style="--i:0">You vs the average chatter</div>
+    <div class="wr-h xl" style="--i:1">${big}</div>
+    <div class="wr-sub" style="--i:2">${ratio>=1?'the messages of an <b>average</b> chatter':'of the <b>average</b> chatter\'s messages'}</div>
+    <div class="wr-vs" style="--i:3">${rows.map(([l,y,a])=>{ const m=Math.max(y,a,1e-9); return `<div><div class="hd"><span>${l}</span><span>you ${fa(y)} · avg ${fa(a)}</span></div><div class="tr you"><i style="--w:${Math.max(y/m*100,2)}%"></i></div><div class="tr avg"><i style="--w:${Math.max(a/m*100,2)}%"></i></div></div>`; }).join('')}</div>
+    <div style="--i:4"><span class="wr-pill">${verdict}</span></div>
+    <div class="wr-small" style="--i:5;font-size:13px;opacity:.75">Average = ${fmt(Math.round(A.n))} messages per chatter · ${fmt(meta.totalChatters)} chatters</div>`;}});
+  S.push({t:T('#2a2140','#e8def6','#7457b0','#b9a4e6'), h:()=>`
     <div class="wr-lead" style="--i:0">The month you couldn't stop typing</div>
     <div class="wr-h xl" style="--i:1">${r.m[mi]?MOF[mi]:'None'}</div>
     <div class="wr-sub" style="--i:2"><b>${fmt(r.m[mi])}</b> messages</div>
     <div style="--i:3;width:100%">${bars(r.m, MO.map(m=>m[0]), {stag:55})}</div>`});
-  if(r.bd) S.push({t:T('#7c3aed','#fff','#ff4fa3','#fde047'), h:()=>`
+  if(r.bd) S.push({t:T('#46338a','#f0ebfa','#a8487f','#d2b560'), h:()=>`
     <div class="wr-lead" style="--i:0">One day you really went for it</div>
     <div class="wr-h" style="--i:1;font-size:38px">${dayLabel(r.bd[0])}</div>
     <div style="--i:2">${bigNum(r.bd[1])}</div>
-    <div class="wr-sub" style="--i:3">messages in a single day</div>`});
-  S.push({t:T('#22d3ee','#082f49','#fff','#ff4fa3'), h:()=>`
+    <div class="wr-sub" style="--i:3">messages in a single day</div>
+    ${gs&&gs.bestGame?`<div class="wr-small" style="--i:4">…while Shibez was playing <b>${esc(gs.bestGame)}</b> 🎮</div>`:''}`});
+  if(gs&&gs.rank.length) S.push({t:T('#244238','#e6f2ec','#6fa586','#d2b560'), h:()=>{ const [g,m,d]=gs.rank[0], more=gs.rank.slice(1,5);
+    const src=boxArt(g);
+    return `
+    <div class="wr-lead" style="--i:0">The game you loved chatting through</div>
+    <div style="--i:1">${src?`<img class="wr-box" src="${esc(src)}" alt="${esc(g)}" onerror="this.outerHTML='<div class=&quot;wr-h xl&quot; style=&quot;font-size:90px;text-shadow:none&quot;>🎮</div>'">`:`<div class="wr-h xl" style="font-size:90px;text-shadow:none">🎮</div>`}</div>
+    <div class="wr-h" style="--i:2;font-size:${g.length>22?30:g.length>14?38:46}px;word-break:break-word">${esc(g)}</div>
+    <div class="wr-sub" style="--i:3">~<b>${fmt(m)}</b> messages across <b>${d}</b> stream${d===1?'':'s'}</div>
+    ${more.length?`<div class="wr-pills" style="--i:4">${more.map(x=>`<span class="wr-pill" style="font-size:16px">${esc(x[0])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`:''}
+    <div class="wr-small" style="--i:5;font-size:12.5px;opacity:.7">Estimated from when each category was live · Just Chatting not counted · ${gs.matched} of ${gs.total} chat days matched</div>`;}});
+  S.push({t:T('#1d4556','#e2f1f6','#4f93ab','#a8487f'), h:()=>`
     <div class="wr-lead" style="--i:0">The hour chat could count on you</div>
     <div class="wr-h xl" style="--i:1">${hLabel(ph)}</div>
     <div style="--i:2;width:100%">${bars(lh, lh.map((_,h)=>hShort(h)), {tight:true, every:6, stag:25})}</div>
     <div style="--i:3"><span class="wr-pill">${persona(ph)}</span></div>
     <div class="wr-small" style="--i:4">your local time</div>`});
-  S.push({t:T('#ff7a1a','#2a0a00','#fff','#fff'), h:()=>`
+  S.push({t:T('#7d4423','#faeee3','#38190a','#e0b98f'), h:()=>`
     <div class="wr-lead" style="--i:0">Live or offline?</div>
     <div class="wr-h" style="--i:1">${liveP}% ${livePersona(liveP)}</div>
     <div class="wr-split" style="--i:2;--w:${liveP}%"><i></i></div>
     <div class="wr-lr" style="--i:3"><span><b>${liveP}%</b> live · ${fmt(r.lv)}</span><span><b>${100-liveP}%</b> offline · ${fmt(r.n-r.lv)}</span></div>
     <div class="wr-small" style="--i:4">${liveP>=50?'Most of your year happened right alongside the stream.':'You keep the chat alive even when the stream is off.'}</div>`});
-  S.push({t:T('#4c1d95','#fff','#c6ff3d','#c6ff3d'), h:()=>`
+  S.push({t:T('#2c2250','#efeaf9','#8aa356','#8aa356'), h:()=>`
     <div class="wr-lead" style="--i:0">Showing up</div>
     <div class="wr-h xl" style="--i:1">${r.sp} of ${meta.totalStreams}<br>streams</div>
     <div class="wr-small" style="--i:2">${r.sp>=meta.totalStreams&&r.sp>0?'You were there for every single one.':`That's <b>${pct(r.sp,meta.totalStreams,0)}%</b> of the streams.`}</div>
     <div style="--i:3;margin-top:8px"><div class="wr-streak">🔥${r.st}</div></div>
     <div class="wr-sub" style="--i:4">stream${r.st===1?'':'s'} in a row — your longest streak</div>
     <div class="wr-small" style="--i:5">${fmt(r.ad)} different days in chat</div>`});
-  S.push({t:T('#ffb3d9','#4a0d2e','#fff','#e11d48'), h:()=>{ const t=r.tb[0]; return t?`
+  S.push({t:T('#612a46','#f9e9f1','#2a0e1e','#c4506f'), h:()=>{ const t=r.tb[0]; return t?`
     <div class="wr-lead" style="--i:0">Your secret lover is…</div>
     <div style="--i:1">${av(t[0],'l')}</div>
     <div class="wr-h xl" style="--i:2;font-size:52px;word-break:break-word">@${esc(t[0])}</div>
@@ -3084,7 +3190,7 @@ function buildSlides(r, meta){
     <div class="wr-lead" style="--i:0">Your secret lover is…</div>
     <div class="wr-h xl" style="--i:1">nobody 🫥</div>
     <div class="wr-small" style="--i:2">Not a single @ in ${meta.year}. Be the main character next year.</div>`;}});
-  S.push({t:T('#5b21b6','#fff','#ff4fa3','#fde047'), h:()=>{ const t=r.to; if(!t.length) return `
+  S.push({t:T('#3a2970','#f0ebfa','#a8487f','#d2b560'), h:()=>{ const t=r.to; if(!t.length) return `
     <div class="wr-lead" style="--i:0">The chatters you @'d the most</div>
     <div class="wr-h xl" style="--i:1">No one 🐺</div>
     <div class="wr-small" style="--i:2">A lone wolf. You didn't tag a soul.</div>`;
@@ -3093,7 +3199,7 @@ function buildSlides(r, meta){
     <div class="wr-lead" style="--i:0">The chatters you @'d the most</div>
     <div class="wr-pod" style="--i:1">${order.map(i=>`<div class="p${i+1}" style="--d:${(2-i)*140}ms">${av(top3[i][0],i===0?'m':'s')}<div class="n">@${esc(top3[i][0])}</div><div class="c">${fmt(top3[i][1])}×</div><div class="blk">${i+1}</div></div>`).join('')}</div>
     ${t.length>3?`<div class="wr-rank" style="--i:2">${t.slice(3).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(x[0])}</span><span class="ct">${fmt(x[1])}</span></div>`).join('')}</div>`:''}`;}});
-  S.push({t:T('#7c3aed','#fff','#ff4fa3','#fde047'), h:()=>{ const t=r.em[0]; return t?`
+  S.push({t:T('#46338a','#f0ebfa','#a8487f','#d2b560'), h:()=>{ const t=r.em[0]; return t?`
     <div class="wr-lead" style="--i:0">The emote you couldn't put down</div>
     <div class="wr-rays" style="--i:1">${emo(t[0],'wr-emobig')||`<div class="wr-h xl" style="position:relative">${esc(t[0])}</div>`}</div>
     <div class="wr-h xl" style="--i:2">${esc(t[0])}</div>
@@ -3101,32 +3207,39 @@ function buildSlides(r, meta){
     <div class="wr-lead" style="--i:0">The emote you couldn't put down</div>
     <div class="wr-h xl" style="--i:1">None 📜</div>
     <div class="wr-small" style="--i:2">Pure text. Respect.</div>`;}});
-  if(r.em.length>1) S.push({t:T('#e9d5ff','#3b0764','#fff','#7c3aed'), h:()=>`
+  if(r.em.length>1) S.push({t:T('#2b2347','#ebe3f9','#6f56ab','#b9a4e6'), h:()=>`
     <div class="wr-lead" style="--i:0">Your top 10, in order</div>
     <div class="wr-emogrid" style="--i:1">${r.em.map(([n,c],i)=>`<div style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
     <div class="wr-sub" style="--i:2"><b>${fmt(r.ed)}</b> different emote${r.ed===1?'':'s'} used</div>`});
   const rw=(r.rw||[]).filter(x=>meta.rewards&&meta.rewards[x[0]]);
-  if(rw.length) S.push({t:T('#f59e0b','#2a1500','#fff','#7c3aed'), h:()=>`
+  if(rw.length) S.push({t:T('#74541d','#faf0da','#2a1b05','#b9a4e6'), h:()=>`
     <div class="wr-lead" style="--i:0">Your go-to channel point redeem</div>
     <div class="wr-h xl" style="--i:1;font-size:${meta.rewards[rw[0][0]].length>14?44:60}px;word-break:break-word">${esc(meta.rewards[rw[0][0]])}</div>
     <div class="wr-sub" style="--i:2">redeemed <b>${fmt(rw[0][1])}</b> time${rw[0][1]===1?'':'s'}</div>
     ${rw.length>1?`<div class="wr-pills" style="--i:3">${rw.slice(1).map(x=>`<span class="wr-pill">${esc(meta.rewards[x[0]])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`:''}`});
-  S.push({t:T('#0ea5e9','#fff','#1e1b4b','#fde047'), h:()=>{ const t=r.w[0]; return t?`
+  S.push({t:T('#1f4a70','#e6f1fa','#0e2540','#d2b560'), h:()=>{ const t=r.w[0]; return t?`
     <div class="wr-lead" style="--i:0">The word you kept coming back to</div>
     <div class="wr-h xl" style="--i:1;word-break:break-word;font-size:${t[0].length>9?50:68}px">${esc(t[0])}</div>
     <div class="wr-sub" style="--i:2">said <b>${fmt(t[1])}</b> time${t[1]===1?'':'s'}</div>
     <div class="wr-pills" style="--i:3">${r.w.slice(1,8).map(x=>`<span class="wr-pill">${esc(x[0])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`:`
     <div class="wr-lead" style="--i:0">The word you kept coming back to</div><div class="wr-h xl" style="--i:1">…none?</div>`;}});
-  S.push({t:T('#18181b','#fff','#ef4444','#ef4444'), h:()=>{ const [to,bn]=r.bn, tot=to+bn; return `
+  S.push({t:T('#18181b','#f0eef2','#a53f3f','#a53f3f'), h:()=>{ const [to,bn]=r.bn, tot=to+bn; return `
     <div class="wr-lead" style="--i:0">Run-ins with the mods</div>
     <div style="--i:1">${bigNum(tot)}</div>
     <div class="wr-h sm" style="--i:2">${tot===0?'Squeaky clean 😇':tot<4?'Just a little spicy 🌶️':'Certified menace 🔨'}</div>
     <div class="wr-small" style="--i:3">${tot===0?'No timeouts or bans this year.':`<b>${fmt(to)}</b> timeout${to===1?'':'s'} · <b>${fmt(bn)}</b> ban${bn===1?'':'s'} in ${meta.year}`}</div>`;}});
-  S.push({t:T('#6d28d9','#fff','#ff4fa3','#c6ff3d'), final:true, h:()=>{ const te=r.em[0], tw=r.w[0], sl=r.tb[0], tt=r.to[0]; return `
+  S.push({t:T('#5b2a5e','#f8ecf8','#2a0f2c','#d2b560'), h:()=>{ const pa=archetype(r,meta); return `
+    <div class="wr-lead" style="--i:0">Your chat personality is…</div>
+    <div class="wr-rays" style="--i:1">${pa.emote?emo(pa.emote,'wr-emobig'):`<div class="wr-h xl" style="position:relative;font-size:110px;text-shadow:none">${pa.ic}</div>`}</div>
+    <div class="wr-h" style="--i:2;font-size:${pa.label.length>15?38:46}px">${esc(pa.label)}</div>
+    <div class="wr-sub" style="--i:3">${esc(pa.tag)}</div>
+    <div class="wr-pills" style="--i:4">${pa.why.map(w=>`<span class="wr-pill" style="font-size:16px">${esc(w)}</span>`).join('')}</div>`;}});
+  S.push({t:T('#3b2a73','#f1ecfb','#a8487f','#9db35c'), final:true, h:()=>{ const te=r.em[0], tw=r.w[0], sl=r.tb[0], tt=r.to[0], pa=archetype(r,meta); return `
     <div class="wr-card" style="--i:0">
       <div class="ttl">Shibez Wrapped ${meta.year}</div>
       ${av(WR.login,'m')}
       <div class="nm">${esc(r.d)}</div>
+      <div class="wr-pill" style="font-size:15px;padding:5px 14px;display:inline-flex;align-items:center;gap:7px">${pa.emote?emo(pa.emote,'wr-pe'):pa.ic}<span>${esc(pa.label)}</span></div>
       <div class="wr-grid">
         <div class="wr-cell"><small>Messages</small><b>${fmt(r.n)}</b><em>#${fmt(r.r)} of ${fmt(meta.totalChatters)}</em></div>
         <div class="wr-cell"><small>Peak hour</small><b>${hLabel(ph)}</b><em>${persona(ph).replace(/ [^\w\s]+$/u,'')}</em></div>
@@ -3176,7 +3289,7 @@ function prev(){ show(WR.i-1); }
 function showIntro(msg){
   const me=(typeof _profUser!=='undefined' && _profUser && _profUser.login) || '';
   WR.slides = []; $('wrProg').innerHTML=''; $('wrCnt').textContent=''; $('wrappedModal').classList.remove('story');
-  setTheme(T('#6d28d9','#fff','#ff4fa3','#c6ff3d'));
+  setTheme(T('#3b2a73','#f1ecfb','#a8487f','#9db35c'));
   const top = WR.meta?.top || [];
   $('wrBody').innerHTML = `
     <div class="wr-lead" style="--i:0">${WR.meta?.year||WR.year} · the year in chat</div>
@@ -3221,24 +3334,31 @@ async function buildCardCanvas(){
   const r=WR.rec, meta=WR.meta, W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   const c=cv.getContext('2d'), lh=localHours(r.h), ph=peakIdx(lh), liveP=r.n?Math.round(r.lv/r.n*100):0;
   try{ await document.fonts.load('800 40px "Plus Jakarta Sans"'); }catch(_){}
-  c.fillStyle='#7c3aed'; c.fillRect(0,0,W,H);
-  c.fillStyle='rgba(255,255,255,.22)';
+  c.fillStyle='#3b2a73'; c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(255,255,255,.09)';
   for(let y=0;y<H;y+=26) for(let x=0;x<W;x+=26){ const f=Math.max(0,1-(x/W*0.6+ (1-y/H)*0.6)); if(f>.12){ c.beginPath(); c.arc(x+13,y+13,f*7,0,7); c.fill(); } }
-  c.fillStyle='#2e1065'; rr(c,64,64,W-110,H-110,64); c.fill();
-  c.fillStyle='#fff'; rr(c,48,48,W-96,H-96,70); c.fill();
-  const g=c.createLinearGradient(0,60,0,H-60); g.addColorStop(0,'#4c1d95'); g.addColorStop(1,'#2e1065'); c.fillStyle=g; rr(c,66,66,W-132,H-132,56); c.fill();
+  c.fillStyle='#1c1340'; rr(c,64,64,W-110,H-110,64); c.fill();
+  c.fillStyle='#e2dcee'; rr(c,48,48,W-96,H-96,70); c.fill();
+  const g=c.createLinearGradient(0,60,0,H-60); g.addColorStop(0,'#372765'); g.addColorStop(1,'#211745'); c.fillStyle=g; rr(c,66,66,W-132,H-132,56); c.fill();
   c.textAlign='center'; c.textBaseline='alphabetic';
-  const title=`Shibez Wrapped ${meta.year}`; fit(c,title,W-240,46); c.fillStyle='#ff4fa3'; c.fillText(title,W/2+3,160+3); c.fillStyle='#fff'; c.fillText(title,W/2,160);
+  const title=`Shibez Wrapped ${meta.year}`; fit(c,title,W-240,46); c.fillStyle='#a8487f'; c.fillText(title,W/2+3,160+3); c.fillStyle='#f1ecfb'; c.fillText(title,W/2,160);
   // avatar
   await fetchAvatars([WR.login]); const aimg=AV[WR.login]?await loadImg(AV[WR.login]):null;
   const ax=W/2, ay=275, ar=88;
-  c.fillStyle='#ff4fa3'; c.beginPath(); c.arc(ax+8,ay+8,ar+8,0,7); c.fill();
-  c.fillStyle='#fff'; c.beginPath(); c.arc(ax,ay,ar+8,0,7); c.fill();
+  c.fillStyle='#a8487f'; c.beginPath(); c.arc(ax+6,ay+6,ar+8,0,7); c.fill();
+  c.fillStyle='#e2dcee'; c.beginPath(); c.arc(ax,ay,ar+8,0,7); c.fill();
   c.save(); c.beginPath(); c.arc(ax,ay,ar,0,7); c.clip();
   if(aimg) c.drawImage(aimg,ax-ar,ay-ar,ar*2,ar*2); else { c.fillStyle='#9146ff'; c.fillRect(ax-ar,ay-ar,ar*2,ar*2); c.fillStyle='#fff'; c.font='800 110px "Plus Jakarta Sans",sans-serif'; c.fillText(r.d[0].toUpperCase(),ax,ay+38); }
   c.restore();
   // name
-  const ns=fit(c,r.d,W-240,104); c.fillStyle='#ff4fa3'; c.fillText(r.d,W/2+5,508+5); c.fillStyle='#fff'; c.fillText(r.d,W/2,508);
+  const ns=fit(c,r.d,W-240,104); c.fillStyle='#a8487f'; c.fillText(r.d,W/2+4,508+4); c.fillStyle='#f1ecfb'; c.fillText(r.d,W/2,508);
+  // personality badge
+  { const pa=archetype(r,meta), pImg=pa.emote?await loadImg(meta.emotes[pa.emote]):null;
+    c.textAlign='left'; c.font='800 32px "Plus Jakarta Sans",sans-serif';
+    const tw=c.measureText(pa.label).width, ih=40, iw=pImg?Math.min(pImg.width/pImg.height*ih,60)+12:0, tot=tw+iw, px=W/2-tot/2;
+    c.fillStyle='rgba(255,255,255,.14)'; rr(c,px-24,526,tot+48,54,27); c.fill();
+    if(pImg) c.drawImage(pImg,px,533,iw-12,ih);
+    c.fillStyle='#f1ecfb'; c.fillText(pa.label,px+iw,563); }
   // cells
   const te=r.em[0], tw=r.w[0], sl=r.tb[0], tt=r.to[0];
   const emoImg = te && meta.emotes[te[0]] ? await loadImg(meta.emotes[te[0]]) : null;
@@ -3251,16 +3371,16 @@ async function buildCardCanvas(){
     ['Live chat',liveP+'%',livePersona(liveP)],
     ['Secret lover',sl?'@'+sl[0]:'—',sl?fmt(sl[1])+' tags':'nobody'],
     ["Most @'d",tt?'@'+tt[0]:'—',tt?fmt(tt[1])+'×':'no one']];
-  const cx0=100, cw=(W-200-20)/2, chh=150, gap=16, cy0=556;
+  const cx0=100, cw=(W-200-20)/2, chh=140, gap=14, cy0=592;
   c.textAlign='left';
   cells.forEach((cl,i)=>{
     const x=cx0+(i%2)*(cw+20), y=cy0+Math.floor(i/2)*(chh+gap);
     c.fillStyle='rgba(255,255,255,.13)'; rr(c,x,y,cw,chh,26); c.fill();
-    c.fillStyle='rgba(255,255,255,.85)'; c.font='500 26px "Plus Jakarta Sans",sans-serif'; c.fillText(cl[0],x+26,y+40);
+    c.fillStyle='rgba(255,255,255,.85)'; c.font='500 26px "Plus Jakarta Sans",sans-serif'; c.fillText(cl[0],x+26,y+38);
     let tx=x+26, avail=cw-52;
-    if(cl[3]){ const ih=52, iw=Math.min(cl[3].width/cl[3].height*ih,90); c.drawImage(cl[3],tx,y+54,iw,ih); tx+=iw+12; avail-=iw+12; }
-    fit(c,cl[1],avail,54); c.fillStyle='#fff'; c.fillText(cl[1],tx,y+104);
-    c.fillStyle='rgba(255,255,255,.85)'; c.font='500 24px "Plus Jakarta Sans",sans-serif'; c.fillText(cl[2],x+26,y+136);
+    if(cl[3]){ const ih=46, iw=Math.min(cl[3].width/cl[3].height*ih,90); c.drawImage(cl[3],tx,y+46,iw,ih); tx+=iw+12; avail-=iw+12; }
+    fit(c,cl[1],avail,54); c.fillStyle='#f1ecfb'; c.fillText(cl[1],tx,y+96);
+    c.fillStyle='rgba(255,255,255,.85)'; c.font='500 24px "Plus Jakarta Sans",sans-serif'; c.fillText(cl[2],x+26,y+128);
   });
   c.textAlign='center'; c.fillStyle='rgba(255,255,255,.85)'; c.font='700 24px "Plus Jakarta Sans",sans-serif'; c.fillText(location.host||'',W/2,H-100);
   return cv;
