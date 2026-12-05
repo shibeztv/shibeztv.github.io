@@ -2978,7 +2978,7 @@ body.is-admin .grid-card-parts{left:40px}
 <script>
 (function(){
 'use strict';
-const WR = { year:2026, base:'wrapped-2026', meta:null, shards:{}, rec:null, login:'', slides:[], i:0, auto:!window.matchMedia('(prefers-reduced-motion: reduce)').matches, SLIDE_MS:9000, hold:false, btnPause:false };
+const WR = { year:2026, base:'wrapped-2026', meta:null, shards:{}, rec:null, login:'', slides:[], i:0, auto:!window.matchMedia('(prefers-reduced-motion: reduce)').matches, SLIDE_MS:9000, hold:false, btnPause:false, mode:'user' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n||0).toLocaleString('en-US');
@@ -3287,6 +3287,7 @@ function next(){ if(WR.i < WR.slides.length-1) show(WR.i+1); }
 function prev(){ show(WR.i-1); }
 
 function showIntro(msg){
+  WR.mode='user';
   const me=(typeof _profUser!=='undefined' && _profUser && _profUser.login) || '';
   WR.slides = []; $('wrProg').innerHTML=''; $('wrCnt').textContent=''; $('wrappedModal').classList.remove('story');
   setTheme(T('#5429a6','#fbf9ff','#d34c91','#b1d94c'));
@@ -3296,12 +3297,13 @@ function showIntro(msg){
     <div class="wr-h xl" style="--i:1;font-size:74px">Shibez<br>Wrapped</div>
     <div class="wr-small" style="--i:2">Your messages, emotes, streaks and secret admirers — in one card.</div>
     <div style="--i:3;display:flex;flex-direction:column;gap:12px;align-items:center;width:100%"><button class="wr-cta wr-twitch" id="wrLogin">${me?`Continue as ${esc(me)}`:'Log in with Twitch'}</button>
-      <span class="wr-link" id="wrManual">or look up a username</span></div>
+      <button class="wr-cta out" id="wrChan" style="font-size:15px;padding:10px 20px">🌐 The whole chat's year</button><span class="wr-link" id="wrManual">or look up a username</span></div>
     <form class="wr-in" id="wrForm" style="--i:3;display:none"><input id="wrName" placeholder="twitch username" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="25"><button class="wr-cta" type="submit">Go</button></form>
     <div class="wr-err" id="wrErr">${msg||''}</div>
     ${top.length?`<div style="--i:4"><div class="wr-small" style="margin-bottom:8px;font-weight:800">Top chatters</div><div class="wr-top10">${top.map(t=>`<span class="wr-pill" data-u="${esc(t[0])}">${esc(t[1])} · ${fmt(t[2])}</span>`).join('')}</div></div>`:''}`;
   const inp=$('wrName');
   $('wrLogin').onclick = () => { if(me) lookup(me); else wrLogin(); };
+  $('wrChan').onclick = () => openChannelStory();
   $('wrManual').onclick = () => { $('wrForm').style.display='flex'; $('wrManual').style.display='none'; inp.focus(); };
   if(msg){ $('wrForm').style.display='flex'; $('wrManual').style.display='none'; }
   $('wrForm').onsubmit = e => { e.preventDefault(); lookup(inp.value); };
@@ -3316,7 +3318,7 @@ async function lookup(raw){
     await loadMeta();
     const r = await loadRecord(login);
     if(!r){ showIntro(`No messages from "${esc(login)}" in ${WR.meta.year}. Check the spelling?`); return; }
-    WR.login = login; WR.rec = r;
+    WR.login = login; WR.rec = r; WR.mode='user';
     await Promise.race([fetchAvatars([login, r.tb[0]&&r.tb[0][0], ...r.to.slice(0,3).map(x=>x[0])]), new Promise(res=>setTimeout(res,1500))]);
     try{ history.replaceState(null,'',location.pathname+'?wrapped='+encodeURIComponent(login)+location.hash); }catch(_){}
     WR.slides = buildSlides(r, WR.meta); WR.btnPause=false; syncPause(); show(0);
@@ -3387,21 +3389,221 @@ async function buildCardCanvas(){
 }
 async function downloadCard(){
   toast('Building card…');
-  const cv=await buildCardCanvas();
-  cv.toBlob(b=>{ if(!b){ toast('Couldn\'t build the card.'); return; } const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`shibez-wrapped-${WR.meta.year}-${WR.login}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Saved!'); },'image/png');
+  const cv=WR.mode==='channel'?await buildChannelCanvas():await buildCardCanvas();
+  cv.toBlob(b=>{ if(!b){ toast('Couldn\'t build the card.'); return; } const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`shibez-wrapped-${WR.meta.year}-${WR.mode==='channel'?'chat':WR.login}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Saved!'); },'image/png');
 }
 function toast(t){ const e=$('wrToast'); if(e){ e.textContent=t; setTimeout(()=>{ if(e.textContent===t) e.textContent=''; },2500); } }
-function shareLink(){ return location.origin+location.pathname+'?wrapped='+encodeURIComponent(WR.login); }
+function shareLink(){ return location.origin+location.pathname+(WR.mode==='channel'?'?wrappedchannel=1':'?wrapped='+encodeURIComponent(WR.login)); }
 async function shareCard(){
-  const url=shareLink(), text=`My Shibez Wrapped ${WR.meta.year}`;
+  const url=shareLink(), text=WR.mode==='channel'?`Shibez chat's ${WR.meta.year} Wrapped`:`My Shibez Wrapped ${WR.meta.year}`;
   try{
     if(navigator.share){
       let data={title:text,text,url};
-      try{ const cv=await buildCardCanvas(); const blob=await new Promise(r=>cv.toBlob(r,'image/png')); const f=new File([blob],`shibez-wrapped-${WR.login}.png`,{type:'image/png'}); if(navigator.canShare&&navigator.canShare({files:[f]})) data={...data,files:[f]}; }catch(_){}
+      try{ const cv=WR.mode==='channel'?await buildChannelCanvas():await buildCardCanvas(); const blob=await new Promise(r=>cv.toBlob(r,'image/png')); const f=new File([blob],`shibez-wrapped-${WR.mode==='channel'?'chat':WR.login}.png`,{type:'image/png'}); if(navigator.canShare&&navigator.canShare({files:[f]})) data={...data,files:[f]}; }catch(_){}
       await navigator.share(data); return;
     }
   }catch(e){ if(e&&e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(url); toast('Link copied!'); }catch(_){ toast(url); }
+}
+
+// ---------- channel-wide wrapped ("the year in chat") — reads meta.top plus the optional meta.channel object
+function shortDay(k){ const [y,m,d]=String(k).split('-').map(Number); return (MO[m-1]||'')+' '+d; }
+function buildChannelSlides(meta){
+  const C=meta.channel||{}, S=[], Y=meta.year, top=meta.top||[], TM=meta.totalMessages, TC=meta.totalChatters, TS=meta.totalStreams;
+  const has=a=>Array.isArray(a)&&a.length>0, perStream=TS?Math.round(TM/TS):0, gs=gameStats({dc:C.dc,bd:C.bestDay});
+  const podium=(list,nm,ct)=>{ const t3=list.slice(0,3), order=t3.length===3?[1,0,2]:t3.map((_,i)=>i);
+    return `<div class="wr-pod" style="--i:1">${order.map(i=>`<div class="p${i+1}" style="--d:${(2-i)*140}ms">${av(t3[i][0],i===0?'m':'s')}<div class="n">@${esc(nm(t3[i]))}</div><div class="c">${ct(t3[i])}</div><div class="blk">${i+1}</div></div>`).join('')}</div>`; };
+
+  S.push({t:T('#5429a6','#fbf9ff','#d34c91','#b1d94c'), h:()=>`
+    <div class="wr-lead" style="--i:0">Shibez chat · ${Y}</div>
+    <div class="wr-h xl" style="--i:1">The year<br>in chat</div>
+    <div class="wr-small" style="--i:2">What all of you pulled off together · tap to go through · hold to pause</div>
+    <div style="--i:3"><span class="wr-pill" style="font-size:15px">${fmt(TC)} chatters · ${fmt(TM)} messages</span></div>`});
+
+  S.push({t:T('#c23c80','#fff6fa','#4e1478','#f0cf55'), h:()=>`
+    <div class="wr-lead" style="--i:0">Together, chat sent</div>
+    <div style="--i:1">${bigNum(TM)}</div>
+    <div class="wr-h sm" style="--i:2">messages in ${Y}</div>
+    <div class="wr-small" style="--i:3"><b>${fmt(TC)}</b> different chatters · about <b>${fmt(TC?Math.round(TM/TC):0)}</b> messages each</div>`});
+
+  S.push({t:T('#3c1f72','#faf7ff','#b4d44f','#b4d44f'), h:()=>`
+    <div class="wr-lead" style="--i:0">Streams this year</div>
+    <div class="wr-h xl" style="--i:1;font-size:100px">${fmt(TS)}</div>
+    <div class="wr-sub" style="--i:2">about <b>${fmt(perStream)}</b> messages per stream</div>
+    <div class="wr-pills" style="--i:3">${C.streamHours?`<span class="wr-pill">${fmt(Math.round(C.streamHours))} hours live</span>`:''}${has(C.longestStream)?`<span class="wr-pill">Longest: ${Math.floor(C.longestStream[1]/3600)}h ${Math.round(C.longestStream[1]%3600/60)}m<span>${shortDay(C.longestStream[0])}</span></span>`:''}</div>`});
+
+  if(top[0]) S.push({t:T('#b83a62','#fff0f5','#3d1029','#ff9fbf'), h:()=>{ const t=top[0]; return `
+    <div class="wr-lead" style="--i:0">The #1 chatter of ${Y}</div>
+    <div style="--i:1">${av(t[0],'l')}</div>
+    <div class="wr-h xl" style="--i:2;font-size:52px;word-break:break-word">@${esc(t[1])}</div>
+    <div class="wr-sub" style="--i:3">sent <b>${fmt(t[2])}</b> messages</div>
+    <div style="--i:4"><span class="wr-pill">${pct(t[2],TM,1)}% of everything said in chat</span></div>`;}});
+
+  if(top.length>1) S.push({t:T('#4a2593','#faf7ff','#d34c91','#ecd45a'), h:()=>`
+    <div class="wr-lead" style="--i:0">The top chatters of the year</div>
+    ${podium(top,t=>t[1],t=>fmt(t[2]))}
+    ${top.length>3?`<div class="wr-rank" style="--i:2">${top.slice(3,10).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(x[1])}</span><span class="ct">${fmt(x[2])}</span></div>`).join('')}</div>`:''}`});
+
+  if(has(C.months)&&C.months.length===12) S.push({t:T('#8d4fc4','#fbf3ff','#4a1f7a','#e9d5ff'), h:()=>{ const mi=peakIdx(C.months); return `
+    <div class="wr-lead" style="--i:0">The month chat never stopped</div>
+    <div class="wr-h xl" style="--i:1">${MOF[mi]}</div>
+    <div class="wr-sub" style="--i:2"><b>${fmt(C.months[mi])}</b> messages</div>
+    <div style="--i:3;width:100%">${bars(C.months, MO.map(m=>m[0]), {stag:55})}</div>`;}});
+
+  if(has(C.hours)&&C.hours.length===24) S.push({t:T('#1f8aa8','#f0fcff','#0b3d52','#ff7ab8'), h:()=>{ const lh=localHours(C.hours), ph=peakIdx(lh); return `
+    <div class="wr-lead" style="--i:0">The hour chat comes alive</div>
+    <div class="wr-h xl" style="--i:1">${hLabel(ph)}</div>
+    <div style="--i:2;width:100%">${bars(lh, lh.map((_,h)=>hShort(h)), {tight:true, every:6, stag:25})}</div>
+    <div class="wr-small" style="--i:3">your local time</div>`;}});
+
+  if(has(C.bestDay)) S.push({t:T('#6136bb','#faf7ff','#d34c91','#ecd45a'), h:()=>`
+    <div class="wr-lead" style="--i:0">The busiest day in chat</div>
+    <div class="wr-h" style="--i:1;font-size:38px">${dayLabel(C.bestDay[0])}</div>
+    <div style="--i:2">${bigNum(C.bestDay[1])}</div>
+    <div class="wr-sub" style="--i:3">messages in a single day</div>
+    ${gs&&gs.bestGame?`<div class="wr-small" style="--i:4">…while Shibez was playing <b>${esc(gs.bestGame)}</b> 🎮</div>`:''}`});
+
+  if(gs&&gs.rank.length) S.push({t:T('#2f7a58','#effff5','#0f3b28','#ecd45a'), h:()=>{ const [g,m,d]=gs.rank[0], more=gs.rank.slice(1,5), src=boxArt(g); return `
+    <div class="wr-lead" style="--i:0">The game chat loved most</div>
+    <div style="--i:1">${src?`<img class="wr-box" src="${esc(src)}" alt="${esc(g)}" onerror="this.outerHTML='<div class=&quot;wr-h xl&quot; style=&quot;font-size:90px;text-shadow:none&quot;>🎮</div>'">`:`<div class="wr-h xl" style="font-size:90px;text-shadow:none">🎮</div>`}</div>
+    <div class="wr-h" style="--i:2;font-size:${g.length>22?30:g.length>14?38:46}px;word-break:break-word">${esc(g)}</div>
+    <div class="wr-sub" style="--i:3">~<b>${fmt(m)}</b> messages across <b>${d}</b> stream${d===1?'':'s'}</div>
+    ${more.length?`<div class="wr-pills" style="--i:4">${more.map(x=>`<span class="wr-pill" style="font-size:16px">${esc(x[0])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`:''}
+    <div class="wr-small" style="--i:5;font-size:12.5px;opacity:.7">Estimated from when each category was live · Just Chatting not counted</div>`;}});
+
+  if(has(C.topEmotes)) S.push({t:T('#6136bb','#faf7ff','#d34c91','#ecd45a'), h:()=>{ const t=C.topEmotes[0]; return `
+    <div class="wr-lead" style="--i:0">Chat's emote of the year</div>
+    <div class="wr-rays" style="--i:1">${emo(t[0],'wr-emobig')||`<div class="wr-h xl" style="position:relative">${esc(t[0])}</div>`}</div>
+    <div class="wr-h xl" style="--i:2">${esc(t[0])}</div>
+    <div class="wr-sub" style="--i:3">used <b>${fmt(t[1])}</b> times</div>`;}});
+
+  if(has(C.topEmotes)&&C.topEmotes.length>1) S.push({t:T('#5a5fc7','#f5f4ff','#2a2f78','#c8c2ff'), h:()=>`
+    <div class="wr-lead" style="--i:0">Chat's top 10 emotes</div>
+    <div class="wr-emogrid" style="--i:1">${C.topEmotes.slice(0,10).map(([n,c],i)=>`<div style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
+    ${C.emoteKinds?`<div class="wr-sub" style="--i:2"><b>${fmt(C.emoteKinds)}</b> different emotes used</div>`:''}`});
+
+  if(has(C.topWords)) S.push({t:T('#1677ac','#f7fcff','#14285c','#ecd45a'), h:()=>{ const t=C.topWords[0]; return `
+    <div class="wr-lead" style="--i:0">The word chat kept saying</div>
+    <div class="wr-h xl" style="--i:1;word-break:break-word;font-size:${t[0].length>9?50:68}px">${esc(t[0])}</div>
+    <div class="wr-sub" style="--i:2">said <b>${fmt(t[1])}</b> times</div>
+    <div class="wr-pills" style="--i:3">${C.topWords.slice(1,8).map(x=>`<span class="wr-pill">${esc(x[0])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`;}});
+
+  if(has(C.topTagged)) S.push({t:T('#8a3a96','#fdf1ff','#35103c','#ecd45a'), h:()=>`
+    <div class="wr-lead" style="--i:0">The most @'d chatters</div>
+    ${podium(C.topTagged,t=>t[0],t=>fmt(t[1])+'×')}
+    ${C.topTagged.length>3?`<div class="wr-rank" style="--i:2">${C.topTagged.slice(3,8).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(x[0])}</span><span class="ct">${fmt(x[1])}</span></div>`).join('')}</div>`:''}`});
+
+  if(has(C.loyal)) S.push({t:T('#3d8f58','#f6fff8','#1f5a38','#d6f26a'), h:()=>`
+    <div class="wr-lead" style="--i:0">Never missed a stream</div>
+    <div class="wr-rank" style="--i:1;grid-template-columns:1fr">${C.loyal.slice(0,8).map((x,k)=>`<div><span>${k+1}</span><span class="nm">${esc(x[0])}</span><span class="ct">${x[1]} / ${TS}</span></div>`).join('')}</div>
+    ${has(C.streaks)?`<div class="wr-sub" style="--i:2">🔥 Longest streak: <b>@${esc(C.streaks[0][0])}</b> · ${C.streaks[0][1]} streams in a row</div>`:''}`});
+
+  const rw=(C.redeems||[]).filter(x=>meta.rewards&&meta.rewards[x[0]]);
+  if(rw.length) S.push({t:T('#a8680c','#fff9e6','#3d2403','#fff3c4'), h:()=>`
+    <div class="wr-lead" style="--i:0">Chat's favorite channel point redeem</div>
+    <div class="wr-h xl" style="--i:1;font-size:${meta.rewards[rw[0][0]].length>14?44:60}px;word-break:break-word">${esc(meta.rewards[rw[0][0]])}</div>
+    <div class="wr-sub" style="--i:2">redeemed <b>${fmt(rw[0][1])}</b> times</div>
+    ${rw.length>1?`<div class="wr-pills" style="--i:3">${rw.slice(1,6).map(x=>`<span class="wr-pill">${esc(meta.rewards[x[0]])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`:''}
+    ${C.totalRedeems?`<div class="wr-small" style="--i:4">${fmt(C.totalRedeems)} redeems in total</div>`:''}`});
+
+  if(typeof C.livePct==='number') S.push({t:T('#c9621c','#fff6ee','#4a1f06','#ffe2c4'), h:()=>{ const p=Math.round(C.livePct); return `
+    <div class="wr-lead" style="--i:0">Live or offline?</div>
+    <div class="wr-h" style="--i:1">${p}% ${p>=50?'live-chat energy':'offline gremlins'}</div>
+    <div class="wr-split" style="--i:2;--w:${p}%"><i></i></div>
+    <div class="wr-lr" style="--i:3"><span><b>${p}%</b> live</span><span><b>${100-p}%</b> offline</span></div>`;}});
+
+  if(C.newChatters>0&&C.newChatters<=TC) S.push({t:T('#3b4c9b','#f2f4ff','#161f55','#ecd45a'), h:()=>`
+    <div class="wr-lead" style="--i:0">Welcome to the family</div>
+    <div style="--i:1">${bigNum(C.newChatters)}</div>
+    <div class="wr-h sm" style="--i:2">chatters said their first-ever message in ${Y}</div>
+    <div class="wr-small" style="--i:3">${C.returning?`<b>${fmt(C.returning)}</b> more came back from earlier years`:`That's <b>${pct(C.newChatters,TC,0)}%</b> of all chatters`}</div>`});
+
+  if(has(C.mods)) S.push({t:T('#18181b','#fafafa','#cc4141','#cc4141'), h:()=>{ const [to,bn]=C.mods, tot=to+bn; return `
+    <div class="wr-lead" style="--i:0">What the mods handled</div>
+    <div style="--i:1">${bigNum(tot)}</div>
+    <div class="wr-h sm" style="--i:2">${tot===0?'Squeaky clean 😇':'timeouts and bans 🔨'}</div>
+    <div class="wr-small" style="--i:3">${tot===0?'No timeouts or bans this year.':`<b>${fmt(to)}</b> timeout${to===1?'':'s'} · <b>${fmt(bn)}</b> ban${bn===1?'':'s'}`}</div>`;}});
+
+  if(has(C.milestones)) S.push({t:T('#4a2593','#faf7ff','#d34c91','#ecd45a'), h:()=>`
+    <div class="wr-lead" style="--i:0">Milestones chat hit</div>
+    <div style="--i:1;width:100%;display:flex;flex-direction:column;gap:12px">${C.milestones.slice(0,6).map(m=>`<div class="wr-lr"><b>${esc(m[0])}</b><span>${shortDay(m[1])}</span></div>`).join('')}</div>`});
+
+  S.push({t:T('#5429a6','#fbf9ff','#d34c91','#b1d94c'), final:true, h:()=>{
+    const te=(C.topEmotes||[])[0], tw=(C.topWords||[])[0], tg=(C.topTagged||[])[0], t1=top[0], rwt=rw[0];
+    const ph=(has(C.hours)&&C.hours.length===24)?peakIdx(localHours(C.hours)):null, g1=gs&&gs.rank[0];
+    const cell=(l,v,s)=>`<div class="wr-cell"><small>${l}</small><b>${v}</b><em>${s}</em></div>`;
+    return `
+    <div class="wr-card" style="--i:0">
+      <div class="ttl">Shibez Chat Wrapped ${Y}</div>
+      <div class="nm" style="font-size:42px">${fmt(TM)}</div>
+      <div class="ft" style="font-size:14px">messages · ${fmt(TC)} chatters</div>
+      <div class="wr-grid">
+        ${cell('Streams',fmt(TS),fmt(perStream)+' msgs / stream')}
+        ${cell('Top chatter',t1?esc(t1[1]):'—',t1?fmt(t1[2])+' msgs':'')}
+        ${cell('Top emote',te?`${emo(te[0])}${esc(te[0])}`:'—',te?'×'+fmt(te[1]):'')}
+        ${cell('Top word',tw?esc(tw[0]):'—',tw?'×'+fmt(tw[1]):'')}
+        ${cell('Peak hour',ph!=null?hLabel(ph):'—',ph!=null?'chat peak':'')}
+        ${cell('Fav game',g1?esc(g1[0]):'—',g1?'~'+fmt(g1[1])+' msgs':'')}
+        ${cell("Most @'d",tg?'@'+esc(tg[0]):'—',tg?fmt(tg[1])+'×':'')}
+        ${cell('Top redeem',rwt?esc(meta.rewards[rwt[0]]):'—',rwt?fmt(rwt[1])+'×':'')}
+      </div>
+      <div class="ft">${esc(location.host||'')}</div>
+    </div>
+    <div class="wr-acts" style="--i:2"><button class="wr-cta" data-act="dl">Save image</button><button class="wr-cta" data-act="share">Share</button><button class="wr-cta out" data-act="replay">Replay</button></div>
+    <div class="wr-acts" style="--i:3"><span class="wr-link" data-act="another" style="pointer-events:auto">see your own Wrapped</span></div>
+    <div class="wr-toast" id="wrToast"></div>`;}});
+  return S;
+}
+
+async function openChannelStory(){
+  try{ await loadMeta(); }catch(e){ showIntro('Wrapped data isn\'t published yet — check back soon!'); return; }
+  const m=WR.meta, C=m.channel||{};
+  WR.mode='channel'; WR.login=''; WR.rec=null;
+  await Promise.race([fetchAvatars([...(m.top||[]).slice(0,10).map(t=>t[0]), ...(C.topTagged||[]).slice(0,3).map(t=>t[0])]), new Promise(res=>setTimeout(res,1500))]);
+  try{ history.replaceState(null,'',location.pathname+'?wrappedchannel=1'+location.hash); }catch(_){}
+  WR.slides=buildChannelSlides(m); WR.btnPause=false; syncPause(); show(0);
+}
+window.openWrappedChannel=async function(){ $('wrappedModal').classList.add('open'); WR.rec=null; showIntro(); await openChannelStory(); };
+
+async function buildChannelCanvas(){
+  const meta=WR.meta, C=meta.channel||{}, top=meta.top||[], W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'); try{ await document.fonts.load('800 40px "Plus Jakarta Sans"'); }catch(_){}
+  const gs=gameStats({dc:C.dc,bd:C.bestDay}), g1=gs&&gs.rank[0], te=(C.topEmotes||[])[0], tw=(C.topWords||[])[0], tg=(C.topTagged||[])[0];
+  const ph=(C.hours&&C.hours.length===24)?peakIdx(localHours(C.hours)):null, perStream=meta.totalStreams?Math.round(meta.totalMessages/meta.totalStreams):0;
+  const rwt=(C.redeems||[]).find(x=>meta.rewards&&meta.rewards[x[0]]);
+  c.fillStyle='#5429a6'; c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(255,255,255,.16)';
+  for(let y=0;y<H;y+=26) for(let x=0;x<W;x+=26){ const f=Math.max(0,1-(x/W*0.6+ (1-y/H)*0.6)); if(f>.12){ c.beginPath(); c.arc(x+13,y+13,f*7,0,7); c.fill(); } }
+  c.fillStyle='#25104f'; rr(c,64,64,W-110,H-110,64); c.fill();
+  c.fillStyle='#efebf7'; rr(c,48,48,W-96,H-96,70); c.fill();
+  const g=c.createLinearGradient(0,60,0,H-60); g.addColorStop(0,'#43217d'); g.addColorStop(1,'#291255'); c.fillStyle=g; rr(c,66,66,W-132,H-132,56); c.fill();
+  c.textAlign='center'; c.textBaseline='alphabetic';
+  const title=`Shibez Chat Wrapped ${meta.year}`; fit(c,title,W-240,50); c.fillStyle='#d34c91'; c.fillText(title,W/2+3,170+3); c.fillStyle='#fbf9ff'; c.fillText(title,W/2,170);
+  const big=fmt(meta.totalMessages); fit(c,big,W-200,170); c.fillStyle='#d34c91'; c.fillText(big,W/2+6,360+6); c.fillStyle='#fbf9ff'; c.fillText(big,W/2,360);
+  c.fillStyle='rgba(255,255,255,.88)'; c.font='700 34px "Plus Jakarta Sans",sans-serif'; c.fillText(`messages · ${fmt(meta.totalChatters)} chatters`,W/2,425);
+  const emoImg=te&&meta.emotes&&meta.emotes[te[0]]?await loadImg(meta.emotes[te[0]]):null;
+  const cells=[
+    ['Streams',fmt(meta.totalStreams),fmt(perStream)+' msgs / stream'],
+    ['Top chatter',top[0]?top[0][1]:'—',top[0]?fmt(top[0][2])+' msgs':''],
+    ['Top emote',te?te[0]:'—',te?'×'+fmt(te[1]):'',emoImg],
+    ['Top word',tw?tw[0]:'—',tw?'×'+fmt(tw[1]):''],
+    ['Peak hour',ph!=null?hLabel(ph):'—',ph!=null?'chat peak':''],
+    ['Fav game',g1?g1[0]:'—',g1?'~'+fmt(g1[1])+' msgs':''],
+    ["Most @'d",tg?'@'+tg[0]:'—',tg?fmt(tg[1])+'×':''],
+    ['Top redeem',rwt?meta.rewards[rwt[0]]:'—',rwt?fmt(rwt[1])+'×':'']];
+  const cx0=100, cw=(W-200-20)/2, chh=150, gap=16, cy0=475;
+  c.textAlign='left';
+  cells.forEach((cl,i)=>{
+    const x=cx0+(i%2)*(cw+20), y=cy0+Math.floor(i/2)*(chh+gap);
+    c.fillStyle='rgba(255,255,255,.13)'; rr(c,x,y,cw,chh,26); c.fill();
+    c.fillStyle='rgba(255,255,255,.85)'; c.font='500 26px "Plus Jakarta Sans",sans-serif'; c.fillText(cl[0],x+26,y+40);
+    let tx=x+26, avail=cw-52;
+    if(cl[3]){ const ih=52, iw=Math.min(cl[3].width/cl[3].height*ih,90); c.drawImage(cl[3],tx,y+54,iw,ih); tx+=iw+12; avail-=iw+12; }
+    fit(c,cl[1],avail,54); c.fillStyle='#fbf9ff'; c.fillText(cl[1],tx,y+104);
+    c.fillStyle='rgba(255,255,255,.85)'; c.font='500 24px "Plus Jakarta Sans",sans-serif'; c.fillText(cl[2],x+26,y+136);
+  });
+  c.textAlign='center'; c.fillStyle='rgba(255,255,255,.85)'; c.font='700 24px "Plus Jakarta Sans",sans-serif'; c.fillText(location.host||'',W/2,H-100);
+  return cv;
 }
 
 // ---------- login / open / close / events
@@ -3416,7 +3618,7 @@ window.openWrapped = async function(login){
   const me=login||((typeof _profUser!=='undefined' && _profUser && _profUser.login)||'');
   if(me) lookup(me);
 };
-window.wrappedClose = function(){ $('wrappedModal').classList.remove('open','story'); $('wrProg').innerHTML=''; WR.slides=[]; try{ const u=new URL(location.href); u.searchParams.delete('wrapped'); history.replaceState(null,'',u.pathname+u.search+u.hash); }catch(_){} };
+window.wrappedClose = function(){ $('wrappedModal').classList.remove('open','story'); $('wrProg').innerHTML=''; WR.slides=[]; try{ const u=new URL(location.href); u.searchParams.delete('wrapped'); u.searchParams.delete('wrappedchannel'); history.replaceState(null,'',u.pathname+u.search+u.hash); }catch(_){} };
 
 $('wrStage').addEventListener('click', e=>{
   const a=e.target.closest('[data-act]'); if(!a) return; const k=a.dataset.act;
@@ -3441,6 +3643,7 @@ document.addEventListener('keydown',e=>{
 });
 $('wrappedModal').addEventListener('click',e=>{ if(e.target===$('wrappedModal')) wrappedClose(); });
 
+try{ if(new URLSearchParams(location.search).get('wrappedchannel')!==null){ const go=()=>openWrappedChannel(); if(document.readyState==='complete') setTimeout(go,300); else window.addEventListener('load',()=>setTimeout(go,300)); } }catch(_){}
 try{ const q=new URLSearchParams(location.search).get('wrapped'); if(q!==null){ const go=()=>openWrapped(q.trim()||undefined); if(document.readyState==='complete') setTimeout(go,300); else window.addEventListener('load',()=>setTimeout(go,300)); } }catch(_){}
 })();
 </script>
