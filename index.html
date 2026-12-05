@@ -2961,6 +2961,11 @@ body.is-admin .grid-card-parts{left:40px}
 @media(prefers-reduced-motion:reduce){.wr-vs .tr i{animation:none!important}}
 @media(max-height:760px){.wr-big{font-size:104px}.wr-h{font-size:38px}.wr-h.xl{font-size:56px}.wr-bars{height:170px}.wr-body{padding-top:70px;gap:10px}.wr-emobig{height:150px;width:150px}.wr-streak{font-size:64px}}
 @media(prefers-reduced-motion:reduce){.wr-body>*,.wr-b,.wr-split i,.wr-pod>div,.wr-emogrid>div{animation:none!important}.wr-rays::before{animation:none}}
+
+.wr-wall{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;max-height:48vh;overflow:hidden;-webkit-mask-image:linear-gradient(#000 76%,transparent);mask-image:linear-gradient(#000 76%,transparent)}
+.wr-wall span{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--fg) 35%,transparent);background:color-mix(in srgb,var(--fg) 12%,transparent);animation:wrPop .5s both;animation-delay:calc(var(--k)*14ms)}
+.wr-wall span:nth-child(5n){background:var(--fg);color:var(--bg)}
+@media(prefers-reduced-motion:reduce){.wr-wall span{animation:none}}
 </style>
 
 <div id="wrappedModal" role="dialog" aria-modal="true" aria-label="Shibez Wrapped">
@@ -2980,6 +2985,9 @@ body.is-admin .grid-card-parts{left:40px}
 'use strict';
 const WR = { year:2026, base:'wrapped-2026', meta:null, shards:{}, rec:null, login:'', slides:[], i:0, auto:!window.matchMedia('(prefers-reduced-motion: reduce)').matches, SLIDE_MS:9000, hold:false, btnPause:false, mode:'user' };
 const $ = id => document.getElementById(id);
+// ---------- own url like the minigames: #wrapped2026, #wrapped2026/chat, #wrapped2026/user/name
+const wrSet = h => { try{ history.replaceState(null,'',location.pathname+location.search+'#'+h); }catch(_){} };
+const wrClearHash = () => { try{ if(/^#wrapped2026/i.test(location.hash)) history.replaceState(null,'',location.pathname+location.search); }catch(_){} };
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n||0).toLocaleString('en-US');
 const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -3287,7 +3295,7 @@ function next(){ if(WR.i < WR.slides.length-1) show(WR.i+1); }
 function prev(){ show(WR.i-1); }
 
 function showIntro(msg){
-  WR.mode='user';
+  WR.mode='user'; wrSet('wrapped2026');
   const me=(typeof _profUser!=='undefined' && _profUser && _profUser.login) || '';
   WR.slides = []; $('wrProg').innerHTML=''; $('wrCnt').textContent=''; $('wrappedModal').classList.remove('story');
   setTheme(T('#5429a6','#fbf9ff','#d34c91','#b1d94c'));
@@ -3320,7 +3328,7 @@ async function lookup(raw){
     if(!r){ showIntro(`No messages from "${esc(login)}" in ${WR.meta.year}. Check the spelling?`); return; }
     WR.login = login; WR.rec = r; WR.mode='user';
     await Promise.race([fetchAvatars([login, r.tb[0]&&r.tb[0][0], ...r.to.slice(0,3).map(x=>x[0])]), new Promise(res=>setTimeout(res,1500))]);
-    try{ history.replaceState(null,'',location.pathname+'?wrapped='+encodeURIComponent(login)+location.hash); }catch(_){}
+    wrSet('wrapped2026/user/'+encodeURIComponent(login));
     WR.slides = buildSlides(r, WR.meta); WR.btnPause=false; syncPause(); show(0);
   }catch(err){
     console.warn('[wrapped]',err);
@@ -3393,7 +3401,7 @@ async function downloadCard(){
   cv.toBlob(b=>{ if(!b){ toast('Couldn\'t build the card.'); return; } const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`shibez-wrapped-${WR.meta.year}-${WR.mode==='channel'?'chat':WR.login}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Saved!'); },'image/png');
 }
 function toast(t){ const e=$('wrToast'); if(e){ e.textContent=t; setTimeout(()=>{ if(e.textContent===t) e.textContent=''; },2500); } }
-function shareLink(){ return location.origin+location.pathname+(WR.mode==='channel'?'?wrappedchannel=1':'?wrapped='+encodeURIComponent(WR.login)); }
+function shareLink(){ return location.origin+location.pathname+'#wrapped2026/'+(WR.mode==='channel'?'chat':'user/'+encodeURIComponent(WR.login)); }
 async function shareCard(){
   const url=shareLink(), text=WR.mode==='channel'?`Shibez chat's ${WR.meta.year} Wrapped`:`My Shibez Wrapped ${WR.meta.year}`;
   try{
@@ -3414,6 +3422,21 @@ function buildChannelSlides(meta){
   const podium=(list,nm,ct)=>{ const t3=list.slice(0,3), order=t3.length===3?[1,0,2]:t3.map((_,i)=>i);
     return `<div class="wr-pod" style="--i:1">${order.map(i=>`<div class="p${i+1}" style="--d:${(2-i)*140}ms">${av(t3[i][0],i===0?'m':'s')}<div class="n">@${esc(nm(t3[i]))}</div><div class="c">${ct(t3[i])}</div><div class="blk">${i+1}</div></div>`).join('')}</div>`; };
 
+
+  // ---- new chat-wide slides (each only shows when its data exists in meta.channel)
+  const nm2=t=>t[1]||t[0];
+  const emoSlides=(list,leadTop,leadGrid,thTop,thGrid)=>{
+    if(!has(list)) return;
+    S.push({t:thTop, h:()=>{ const t=list[0]; return `
+    <div class="wr-lead" style="--i:0">${leadTop}</div>
+    <div class="wr-rays" style="--i:1">${emo(t[0],'wr-emobig')||`<div class="wr-h xl" style="position:relative">${esc(t[0])}</div>`}</div>
+    <div class="wr-h xl" style="--i:2">${esc(t[0])}</div>
+    <div class="wr-sub" style="--i:3">used <b>${fmt(t[1])}</b> times</div>`;}});
+    if(list.length>1) S.push({t:thGrid, h:()=>`
+    <div class="wr-lead" style="--i:0">${leadGrid}</div>
+    <div class="wr-emogrid" style="--i:1">${list.slice(0,10).map(([n,c],i)=>`<div style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>`});
+  };
+
   S.push({t:T('#5429a6','#fbf9ff','#d34c91','#b1d94c'), h:()=>`
     <div class="wr-lead" style="--i:0">Shibez chat · ${Y}</div>
     <div class="wr-h xl" style="--i:1">The year<br>in chat</div>
@@ -3426,11 +3449,23 @@ function buildChannelSlides(meta){
     <div class="wr-h sm" style="--i:2">messages in ${Y}</div>
     <div class="wr-small" style="--i:3"><b>${fmt(TC)}</b> different chatters · about <b>${fmt(TC?Math.round(TM/TC):0)}</b> messages each</div>`});
 
+  if(has(C.wall)) S.push({t:T('#2a1b6e','#f6f3ff','#ff5fa2','#ffd84d'), h:()=>`
+    <div class="wr-lead" style="--i:0">Every single one of you</div>
+    <div class="wr-wall" style="--i:1">${C.wall.slice(0,260).map((n,k)=>`<span style="--k:${Math.min(k,60)}">${esc(n)}</span>`).join('')}</div>
+    <div class="wr-sub" style="--i:2"><b>${fmt(TC)}</b> chatters showed up in ${Y}</div>`});
+
   S.push({t:T('#3c1f72','#faf7ff','#b4d44f','#b4d44f'), h:()=>`
     <div class="wr-lead" style="--i:0">Streams this year</div>
     <div class="wr-h xl" style="--i:1;font-size:100px">${fmt(TS)}</div>
     <div class="wr-sub" style="--i:2">about <b>${fmt(perStream)}</b> messages per stream</div>
     <div class="wr-pills" style="--i:3">${C.streamHours?`<span class="wr-pill">${fmt(Math.round(C.streamHours))} hours live</span>`:''}${has(C.longestStream)?`<span class="wr-pill">Longest: ${Math.floor(C.longestStream[1]/3600)}h ${Math.round(C.longestStream[1]%3600/60)}m<span>${shortDay(C.longestStream[0])}</span></span>`:''}</div>`});
+
+  if(has(C.peakViewers)) S.push({t:T('#0e7a6d','#f0fffc','#053b34','#ffe066'), h:()=>`
+    <div class="wr-lead" style="--i:0">The most people watching at once</div>
+    <div style="--i:1">${bigNum(C.peakViewers[1])}</div>
+    <div class="wr-h sm" style="--i:2">viewers 👀</div>
+    <div class="wr-small" style="--i:3"><b>${dayLabel(C.peakViewers[0])}</b>${C.peakViewers[2]?` · ${esc(C.peakViewers[2])}`:''}</div>
+    ${C.avgViewers?`<div style="--i:4"><span class="wr-pill" style="font-size:16px">${fmt(Math.round(C.avgViewers))} viewers on average</span></div>`:''}`});
 
   if(top[0]) S.push({t:T('#b83a62','#fff0f5','#3d1029','#ff9fbf'), h:()=>{ const t=top[0]; return `
     <div class="wr-lead" style="--i:0">The #1 chatter of ${Y}</div>
@@ -3463,6 +3498,16 @@ function buildChannelSlides(meta){
     <div class="wr-sub" style="--i:3">messages in a single day</div>
     ${gs&&gs.bestGame?`<div class="wr-small" style="--i:4">…while Shibez was playing <b>${esc(gs.bestGame)}</b> 🎮</div>`:''}`});
 
+  if(has(C.topDays)&&C.topDays.length>1) S.push({t:T('#7a2fb8','#fbf5ff','#2d0f4d','#ffd84d'), h:()=>`
+    <div class="wr-lead" style="--i:0">Chat's busiest days</div>
+    <div class="wr-rank" style="--i:1;grid-template-columns:1fr">${C.topDays.slice(0,6).map((x,k)=>`<div><span>${k+1}</span><span class="nm">${dayLabel(x[0])}</span><span class="ct">${fmt(x[1])}</span></div>`).join('')}</div>`});
+
+  if(has(C.weekdays)&&C.weekdays.length===7) S.push({t:T('#2f66c9','#f4f8ff','#0f2c66','#ffd84d'), h:()=>{ const wi=peakIdx(C.weekdays), DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']; return `
+    <div class="wr-lead" style="--i:0">Chat's favorite day of the week</div>
+    <div class="wr-h xl" style="--i:1;font-size:58px">${DAYS[wi]}</div>
+    <div class="wr-sub" style="--i:2"><b>${fmt(C.weekdays[wi])}</b> messages</div>
+    <div style="--i:3;width:100%">${bars(C.weekdays,['S','M','T','W','T','F','S'],{stag:70})}</div>`;}});
+
   if(gs&&gs.rank.length) S.push({t:T('#2f7a58','#effff5','#0f3b28','#ecd45a'), h:()=>{ const [g,m,d]=gs.rank[0], more=gs.rank.slice(1,5), src=boxArt(g); return `
     <div class="wr-lead" style="--i:0">The game chat loved most</div>
     <div style="--i:1">${src?`<img class="wr-box" src="${esc(src)}" alt="${esc(g)}" onerror="this.outerHTML='<div class=&quot;wr-h xl&quot; style=&quot;font-size:90px;text-shadow:none&quot;>🎮</div>'">`:`<div class="wr-h xl" style="font-size:90px;text-shadow:none">🎮</div>`}</div>
@@ -3482,6 +3527,8 @@ function buildChannelSlides(meta){
     <div class="wr-emogrid" style="--i:1">${C.topEmotes.slice(0,10).map(([n,c],i)=>`<div style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
     ${C.emoteKinds?`<div class="wr-sub" style="--i:2"><b>${fmt(C.emoteKinds)}</b> different emotes used</div>`:''}`});
 
+  emoSlides(C.channelEmotes,"Our own emote of the year","Our channel's top emotes",T('#c0357a','#fff5fa','#4a0f2c','#ffd84d'),T('#7b3fc4','#fbf6ff','#2f1060','#ffd84d'));
+
   if(has(C.topWords)) S.push({t:T('#1677ac','#f7fcff','#14285c','#ecd45a'), h:()=>{ const t=C.topWords[0]; return `
     <div class="wr-lead" style="--i:0">The word chat kept saying</div>
     <div class="wr-h xl" style="--i:1;word-break:break-word;font-size:${t[0].length>9?50:68}px">${esc(t[0])}</div>
@@ -3497,6 +3544,25 @@ function buildChannelSlides(meta){
     <div class="wr-lead" style="--i:0">Never missed a stream</div>
     <div class="wr-rank" style="--i:1;grid-template-columns:1fr">${C.loyal.slice(0,8).map((x,k)=>`<div><span>${k+1}</span><span class="nm">${esc(x[0])}</span><span class="ct">${x[1]} / ${TS}</span></div>`).join('')}</div>
     ${has(C.streaks)?`<div class="wr-sub" style="--i:2">🔥 Longest streak: <b>@${esc(C.streaks[0][0])}</b> · ${C.streaks[0][1]} streams in a row</div>`:''}`});
+
+  if(has(C.raidsIn)) S.push({t:T('#d6492f','#fff6f2','#4d1307','#ffd84d'), h:()=>`
+    <div class="wr-lead" style="--i:0">Who raided us the most</div>
+    ${podium(C.raidsIn,nm2,t=>t[2]+(t[2]===1?' raid':' raids'))}
+    ${C.raidsIn.length>3?`<div class="wr-rank" style="--i:2">${C.raidsIn.slice(3,8).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(nm2(x))}</span><span class="ct">${x[2]}×</span></div>`).join('')}</div>`:''}
+    ${C.totalRaids?`<div class="wr-small" style="--i:3"><b>${fmt(C.totalRaids)}</b> raids came through in ${Y}</div>`:''}`});
+
+  if(has(C.biggestRaid)) S.push({t:T('#a8221f','#fff4f0','#3a0707','#ffd84d'), h:()=>{ const r=C.biggestRaid; return `
+    <div class="wr-lead" style="--i:0">The biggest raid of the year</div>
+    <div style="--i:1">${av(r[1],'l')}</div>
+    <div class="wr-h" style="--i:2;font-size:42px;word-break:break-word">@${esc(r[2]||r[1])}</div>
+    <div style="--i:3">${bigNum(r[3])}</div>
+    <div class="wr-sub" style="--i:4">viewers hit chat 💥</div>
+    <div class="wr-small" style="--i:5">${dayLabel(r[0])}</div>`;}});
+
+  { const out=C.raidedOut||C.hosted; if(has(out)) S.push({t:T('#2d8f8a','#f1fffe','#07403c','#ffd84d'), h:()=>`
+    <div class="wr-lead" style="--i:0">Who we sent our chat to most</div>
+    ${podium(out,nm2,t=>t[2]+(t[2]===1?' raid':' raids'))}
+    ${out.length>3?`<div class="wr-rank" style="--i:2">${out.slice(3,8).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(nm2(x))}</span><span class="ct">${x[2]}×</span></div>`).join('')}</div>`:''}`}); }
 
   const rw=(C.redeems||[]).filter(x=>meta.rewards&&meta.rewards[x[0]]);
   if(rw.length) S.push({t:T('#a8680c','#fff9e6','#3d2403','#fff3c4'), h:()=>`
@@ -3524,6 +3590,12 @@ function buildChannelSlides(meta){
     <div class="wr-h sm" style="--i:2">${tot===0?'Squeaky clean 😇':'timeouts and bans 🔨'}</div>
     <div class="wr-small" style="--i:3">${tot===0?'No timeouts or bans this year.':`<b>${fmt(to)}</b> timeout${to===1?'':'s'} · <b>${fmt(bn)}</b> ban${bn===1?'':'s'}`}</div>`;}});
 
+  if(has(C.topMods)) S.push({t:T('#14532d','#f0fff6','#052e16','#fde047'), h:()=>`
+    <div class="wr-lead" style="--i:0">Best mods of ${Y} 🛡️</div>
+    ${podium(C.topMods,nm2,t=>fmt(t[2])+' actions')}
+    ${C.topMods.length>3?`<div class="wr-rank" style="--i:2">${C.topMods.slice(3,8).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(nm2(x))}</span><span class="ct">${fmt(x[2])}</span></div>`).join('')}</div>`:''}
+    <div class="wr-small" style="--i:3">timeouts, bans and deleted messages — thanks for keeping chat clean</div>`});
+
   if(has(C.milestones)) S.push({t:T('#4a2593','#faf7ff','#d34c91','#ecd45a'), h:()=>`
     <div class="wr-lead" style="--i:0">Milestones chat hit</div>
     <div style="--i:1;width:100%;display:flex;flex-direction:column;gap:12px">${C.milestones.slice(0,6).map(m=>`<div class="wr-lr"><b>${esc(m[0])}</b><span>${shortDay(m[1])}</span></div>`).join('')}</div>`});
@@ -3546,6 +3618,8 @@ function buildChannelSlides(meta){
         ${cell('Fav game',g1?esc(g1[0]):'—',g1?'~'+fmt(g1[1])+' msgs':'')}
         ${cell("Most @'d",tg?'@'+esc(tg[0]):'—',tg?fmt(tg[1])+'×':'')}
         ${cell('Top redeem',rwt?esc(meta.rewards[rwt[0]]):'—',rwt?fmt(rwt[1])+'×':'')}
+        ${has(C.peakViewers)?cell('Peak viewers',fmt(C.peakViewers[1]),shortDay(C.peakViewers[0])):''}
+        ${has(C.biggestRaid)?cell('Biggest raid',esc(C.biggestRaid[2]||C.biggestRaid[1]),fmt(C.biggestRaid[3])+' viewers'):''}
       </div>
       <div class="ft">${esc(location.host||'')}</div>
     </div>
@@ -3559,11 +3633,16 @@ async function openChannelStory(){
   try{ await loadMeta(); }catch(e){ showIntro('Wrapped data isn\'t published yet — check back soon!'); return; }
   const m=WR.meta, C=m.channel||{};
   WR.mode='channel'; WR.login=''; WR.rec=null;
-  await Promise.race([fetchAvatars([...(m.top||[]).slice(0,10).map(t=>t[0]), ...(C.topTagged||[]).slice(0,3).map(t=>t[0])]), new Promise(res=>setTimeout(res,1500))]);
-  try{ history.replaceState(null,'',location.pathname+'?wrappedchannel=1'+location.hash); }catch(_){}
+  await Promise.race([fetchAvatars([...(m.top||[]).slice(0,10).map(t=>t[0]), ...(C.topTagged||[]).slice(0,3).map(t=>t[0]), ...(C.raidsIn||[]).slice(0,3).map(t=>t[0]), ...(C.raidedOut||C.hosted||[]).slice(0,3).map(t=>t[0]), ...(C.topMods||[]).slice(0,3).map(t=>t[0]), C.biggestRaid&&C.biggestRaid[1]].filter(Boolean)), new Promise(res=>setTimeout(res,1500))]);
+  wrSet('wrapped2026/chat');
   WR.slides=buildChannelSlides(m); WR.btnPause=false; syncPause(); show(0);
 }
-window.openWrappedChannel=async function(){ $('wrappedModal').classList.add('open'); WR.rec=null; showIntro(); await openChannelStory(); };
+window.openWrappedChannel=async function(){
+  $('wrappedModal').classList.add('open'); WR.rec=null; WR.mode='channel'; WR.slides=[]; $('wrProg').innerHTML=''; $('wrCnt').textContent=''; $('wrappedModal').classList.remove('story');
+  setTheme(T('#5429a6','#fbf9ff','#d34c91','#b1d94c'));
+  $('wrBody').innerHTML='<div class="wr-lead" style="--i:0">Loading the year in chat…</div>';
+  await openChannelStory();
+};
 
 async function buildChannelCanvas(){
   const meta=WR.meta, C=meta.channel||{}, top=meta.top||[], W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
@@ -3618,7 +3697,7 @@ window.openWrapped = async function(login){
   const me=login||((typeof _profUser!=='undefined' && _profUser && _profUser.login)||'');
   if(me) lookup(me);
 };
-window.wrappedClose = function(){ $('wrappedModal').classList.remove('open','story'); $('wrProg').innerHTML=''; WR.slides=[]; try{ const u=new URL(location.href); u.searchParams.delete('wrapped'); u.searchParams.delete('wrappedchannel'); history.replaceState(null,'',u.pathname+u.search+u.hash); }catch(_){} };
+window.wrappedClose = function(){ $('wrappedModal').classList.remove('open','story'); $('wrProg').innerHTML=''; WR.slides=[]; try{ const u=new URL(location.href); u.searchParams.delete('wrapped'); u.searchParams.delete('wrappedchannel'); history.replaceState(null,'',u.pathname+u.search+(/^#wrapped2026/i.test(u.hash)?'':u.hash)); }catch(_){} };
 
 $('wrStage').addEventListener('click', e=>{
   const a=e.target.closest('[data-act]'); if(!a) return; const k=a.dataset.act;
@@ -3643,8 +3722,16 @@ document.addEventListener('keydown',e=>{
 });
 $('wrappedModal').addEventListener('click',e=>{ if(e.target===$('wrappedModal')) wrappedClose(); });
 
-try{ if(new URLSearchParams(location.search).get('wrappedchannel')!==null){ const go=()=>openWrappedChannel(); if(document.readyState==='complete') setTimeout(go,300); else window.addEventListener('load',()=>setTimeout(go,300)); } }catch(_){}
-try{ const q=new URLSearchParams(location.search).get('wrapped'); if(q!==null){ const go=()=>openWrapped(q.trim()||undefined); if(document.readyState==='complete') setTimeout(go,300); else window.addEventListener('load',()=>setTimeout(go,300)); } }catch(_){}
+function wrBoot(){
+  const sp=new URLSearchParams(location.search), h=decodeURIComponent(location.hash.slice(1));
+  const m=h.match(/^wrapped2026(?:\/(chat)|\/user\/([A-Za-z0-9_]{2,25}))?\/?$/i);
+  if(m){ if(m[1]) openWrappedChannel(); else if(m[2]) openWrapped(m[2].toLowerCase()); else openWrapped(); return; }
+  if(sp.get('wrappedchannel')!==null) openWrappedChannel();
+  else if(sp.get('wrapped')!==null) openWrapped((sp.get('wrapped')||'').trim()||undefined);
+}
+const wrRun = () => setTimeout(wrBoot,300);
+if(document.readyState==='complete') wrRun(); else window.addEventListener('load',wrRun);
+window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.hash)) wrBoot(); });
 })();
 </script>
 
