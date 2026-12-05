@@ -3123,7 +3123,8 @@ function buildSlides(r, meta){
     <div class="wr-lead" style="--i:1">Hey ${esc(r.d)} 👋</div>
     <div class="wr-h xl" style="--i:2">Your ${meta.year}<br>in Shibez's chat</div>
     <div class="wr-small" style="--i:3">Tap to go through · hold to pause</div>
-    <div style="--i:4"><span class="wr-pill" style="font-size:15px">${fmt(meta.totalChatters)} chatters · ${fmt(meta.totalMessages)} messages</span></div>`});
+    <div style="--i:4"><span class="wr-pill" style="font-size:15px">${fmt(meta.totalChatters)} chatters · ${fmt(meta.totalMessages)} messages</span></div>
+    <div style="--i:5"><span class="wr-link" data-act="chan" style="pointer-events:auto">🌐 see the whole chat's Wrapped</span></div>`});
   if(r.f) S.push({t:T('#3d8f58','#f6fff8','#1f5a38','#d6f26a'), h:()=>{ const d=new Date(r.f[0]); return `
     <div class="wr-lead" style="--i:0">It all started with</div>
     <div class="wr-bubble" style="--i:1">${esc(r.f[1])||'<i>(emote only)</i>'}</div>
@@ -3441,7 +3442,8 @@ function buildChannelSlides(meta){
     <div class="wr-lead" style="--i:0">Shibez chat · ${Y}</div>
     <div class="wr-h xl" style="--i:1">The year<br>in chat</div>
     <div class="wr-small" style="--i:2">What all of you pulled off together · tap to go through · hold to pause</div>
-    <div style="--i:3"><span class="wr-pill" style="font-size:15px">${fmt(TC)} chatters · ${fmt(TM)} messages</span></div>`});
+    <div style="--i:3"><span class="wr-pill" style="font-size:15px">${fmt(TC)} chatters · ${fmt(TM)} messages</span></div>
+    <div style="--i:4"><span class="wr-link" data-act="another" style="pointer-events:auto">see your own Wrapped</span></div>`});
 
   S.push({t:T('#c23c80','#fff6fa','#4e1478','#f0cf55'), h:()=>`
     <div class="wr-lead" style="--i:0">Together, chat sent</div>
@@ -3694,15 +3696,14 @@ window.openWrapped = async function(login){
   WR.rec=null; showIntro();
   try{ await loadMeta(); if($('wrappedModal').classList.contains('open') && !WR.rec && !WR.slides.length) showIntro(); }
   catch(e){ showIntro('Wrapped data isn\'t published yet — check back soon!'); }
-  const me=login||((typeof _profUser!=='undefined' && _profUser && _profUser.login)||'');
-  if(me) lookup(me);
+  if(login) lookup(login);
 };
 window.wrappedClose = function(){ $('wrappedModal').classList.remove('open','story'); $('wrProg').innerHTML=''; WR.slides=[]; try{ const u=new URL(location.href); u.searchParams.delete('wrapped'); u.searchParams.delete('wrappedchannel'); history.replaceState(null,'',u.pathname+u.search+(/^#wrapped2026/i.test(u.hash)?'':u.hash)); }catch(_){} };
 
 $('wrStage').addEventListener('click', e=>{
   const a=e.target.closest('[data-act]'); if(!a) return; const k=a.dataset.act;
   if(k==='dl') downloadCard(); else if(k==='share') shareCard();
-  else if(k==='replay') show(0); else if(k==='another'){ WR.rec=null; showIntro(); }
+  else if(k==='replay') show(0); else if(k==='another'){ WR.rec=null; showIntro(); } else if(k==='chan') openChannelStory();
 });
 $('wrPrev').addEventListener('click',()=>{ if(WR.slides.length) prev(); });
 $('wrNext').addEventListener('click',()=>{ if(WR.slides.length) next(); });
