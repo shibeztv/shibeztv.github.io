@@ -2834,6 +2834,426 @@ body.is-admin .grid-card-parts{left:40px}
 </head>
 <body>
 
+<!-- ═══════════════ SHIBEZ WRAPPED ═══════════════ -->
+<style>
+#wrappedModal{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;background:rgba(5,5,8,.92);backdrop-filter:blur(10px);font-family:var(--sans)}
+#wrappedModal.open{display:flex}
+.wr-btn-nav{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:.5px;color:#fff;padding:10px 18px;border-radius:4px;cursor:pointer;border:1.5px solid transparent;background:linear-gradient(var(--surface2),var(--surface2)) padding-box,linear-gradient(120deg,#7c5cfc,#fc5c7d,#f59e0b) border-box;transition:box-shadow .2s,transform .2s}
+.wr-btn-nav:hover{box-shadow:0 0 18px rgba(252,92,125,.35);transform:translateY(-1px)}
+.wr-btn-nav span{background:linear-gradient(120deg,#a78bfa,#fc5c7d,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wr-stage{--wa:#7c5cfc;--wb:#fc5c7d;position:relative;width:min(460px,100vw);height:min(860px,100dvh);overflow:hidden;border-radius:18px;color:#fff;
+  background:radial-gradient(120% 70% at 15% 0%,color-mix(in srgb,var(--wa) 55%,#0d0d0f),transparent 60%),radial-gradient(110% 70% at 100% 100%,color-mix(in srgb,var(--wb) 50%,#0d0d0f),transparent 60%),#0d0d0f;
+  box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.07);transition:--wa .5s;user-select:none;-webkit-user-select:none}
+@media(max-width:500px){.wr-stage{border-radius:0}}
+.wr-stage::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.07),transparent 30%),radial-gradient(circle at 80% 70%,rgba(255,255,255,.05),transparent 28%);animation:wrDrift 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes wrDrift{to{transform:translate(4%,3%) scale(1.08)}}
+.wr-prog{position:absolute;top:12px;left:14px;right:14px;display:flex;gap:4px;z-index:5}
+.wr-seg{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+.wr-seg i{display:block;height:100%;width:0;background:#fff}
+.wr-seg.done i{width:100%}
+.wr-seg.on i{animation:wrFill var(--dur,9s) linear forwards}
+.wr-seg.on.static i{animation:none;width:100%}
+.wr-stage.paused .wr-seg.on i{animation-play-state:paused}
+@keyframes wrFill{to{width:100%}}
+.wr-x{position:absolute;top:24px;right:14px;z-index:6;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:13px}
+.wr-x:hover{background:rgba(255,255,255,.2)}
+.wr-brand{position:absolute;top:28px;left:16px;z-index:5;font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:1.5px;opacity:.75}
+.wr-body{position:absolute;inset:0;padding:70px 26px 34px;display:flex;flex-direction:column;justify-content:center;gap:14px;overflow-y:auto;scrollbar-width:none}
+.wr-body::-webkit-scrollbar{display:none}
+.wr-body>*{animation:wrIn .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*110ms)}
+@keyframes wrIn{from{opacity:0;transform:translateY(16px)}}
+.wr-kick{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.8}
+.wr-h{font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.5px}
+.wr-big{font-size:84px;line-height:.95;font-weight:800;letter-spacing:-3px;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff,rgba(255,255,255,.7));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wr-big.sm{font-size:56px;letter-spacing:-2px}
+.wr-sub{font-size:16px;line-height:1.4;opacity:.85}
+.wr-sub b{color:#fff;opacity:1}
+.wr-mono{font-family:var(--mono)}
+.wr-chip{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18)}
+.wr-bubble{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:16px 16px 16px 4px;padding:16px 18px;font-size:19px;line-height:1.35;word-break:break-word;max-height:220px;overflow:auto}
+.wr-bubble img,.wr-emo img{height:1.5em;vertical-align:middle}
+.wr-bars{display:flex;align-items:flex-end;gap:4px;height:210px;padding-top:22px}
+.wr-bars.tight{gap:2px}
+.wr-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+.wr-col .v{font-family:var(--mono);font-size:11px;font-weight:800;margin-bottom:4px;white-space:nowrap;animation:wrIn .5s 1s both}
+.wr-b{width:100%;height:var(--h);min-height:3px;border-radius:5px 5px 2px 2px;background:rgba(255,255,255,.28);transform-origin:bottom;animation:wrGrow .8s calc(.25s + var(--d)) both cubic-bezier(.2,.8,.2,1)}
+.wr-b.pk{background:linear-gradient(180deg,#fff,#fde68a);box-shadow:0 0 22px rgba(253,230,138,.55)}
+@keyframes wrGrow{from{transform:scaleY(0)}}
+.wr-axis{display:flex;gap:4px;font-family:var(--mono);font-size:9.5px;opacity:.7;margin-top:-6px}
+.wr-axis.tight{gap:2px}
+.wr-axis span{flex:1;text-align:center;min-width:0}
+.wr-ring{position:relative;width:200px;height:200px;margin:4px auto}
+.wr-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.wr-ring circle{fill:none;stroke-width:16;stroke-linecap:round}
+.wr-ring .bg{stroke:rgba(255,255,255,.2)}
+.wr-ring .fg{stroke:#fff;stroke-dasharray:var(--c) 999;animation:wrRing 1.2s .3s both cubic-bezier(.2,.8,.2,1)}
+@keyframes wrRing{from{stroke-dasharray:0 999}}
+.wr-ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:38px;font-weight:800}
+.wr-ring .mid small{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;opacity:.8}
+.wr-meter{height:12px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+.wr-meter i{display:block;height:100%;width:var(--w);border-radius:99px;background:#fff;animation:wrMeter 1.1s .3s both cubic-bezier(.2,.8,.2,1)}
+@keyframes wrMeter{from{width:0}}
+.wr-list{display:flex;flex-direction:column;gap:6px}
+.wr-row{display:flex;align-items:center;gap:10px;font-size:15px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.09);position:relative;overflow:hidden}
+.wr-row::before{content:"";position:absolute;inset:0;width:var(--w);background:rgba(255,255,255,.1);animation:wrMeter 1s calc(.3s + var(--d)) both cubic-bezier(.2,.8,.2,1)}
+.wr-row>*{position:relative}
+.wr-row .rk{font-family:var(--mono);font-size:11px;font-weight:800;opacity:.65;width:20px}
+.wr-row .nm{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
+.wr-row .ct{font-family:var(--mono);font-size:12px;font-weight:800;opacity:.9}
+.wr-row img{height:26px;width:26px;object-fit:contain}
+.wr-row.hi{background:linear-gradient(90deg,rgba(253,230,138,.28),rgba(255,255,255,.1));border:1px solid rgba(253,230,138,.5);font-size:17px;padding:10px 12px}
+.wr-row.hi .rk{opacity:1;font-size:15px}
+.wr-pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:2px 0 6px}
+.wr-pod>div{flex:1;border-radius:12px 12px 4px 4px;padding:10px 6px 8px;text-align:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);min-width:0;animation:wrIn .6s calc(.3s + var(--d)) both}
+.wr-pod .m{font-size:22px}
+.wr-pod .n{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr-pod .c{font-family:var(--mono);font-size:11px;opacity:.85}
+.wr-pod .p1{padding-top:26px;background:linear-gradient(180deg,rgba(253,230,138,.4),rgba(255,255,255,.12));border-color:rgba(253,230,138,.6)}
+.wr-pod .p2{padding-top:14px}
+.wr-pod .p3{padding-top:6px}
+.wr-heart{font-size:64px;animation:wrBeat 1.2s ease-in-out infinite;display:inline-block;filter:drop-shadow(0 4px 18px rgba(255,80,120,.6))}
+@keyframes wrBeat{50%{transform:scale(1.14)}}
+.wr-emobig{height:110px;width:auto;max-width:100%;object-fit:contain;align-self:flex-start;filter:drop-shadow(0 8px 20px rgba(0,0,0,.4))}
+.wr-emogrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.wr-emogrid>div{background:rgba(255,255,255,.11);border-radius:12px;padding:8px 4px 6px;text-align:center;font-family:var(--mono);font-size:10px;min-width:0}
+.wr-emogrid img{height:34px;max-width:100%;object-fit:contain;display:block;margin:0 auto 3px}
+.wr-emogrid b{display:block;font-size:11px}
+.wr-emogrid span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.7;font-size:9px}
+.wr-hit{position:absolute;top:60px;bottom:0;z-index:3}
+.wr-hit.l{left:0;width:32%}.wr-hit.r{right:0;width:68%}
+.wr-body{z-index:4;pointer-events:none}.wr-body *{pointer-events:none}.wr-body button,.wr-body input,.wr-body form,.wr-body [data-u]{pointer-events:auto}.wr-body .wr-bubble{pointer-events:auto}
+.wr-in{display:flex;gap:8px}
+.wr-in input{flex:1;min-width:0;background:rgba(0,0,0,.4);border:1.5px solid rgba(255,255,255,.25);color:#fff;font-family:var(--mono);font-size:16px;padding:13px 14px;border-radius:10px;outline:none}
+.wr-in input:focus{border-color:#fff}
+.wr-cta{background:#fff;color:#111;border:0;font-family:var(--mono);font-weight:800;font-size:13px;letter-spacing:.5px;padding:13px 18px;border-radius:10px;cursor:pointer;transition:transform .15s}
+.wr-cta:hover{transform:scale(1.04)}
+.wr-cta.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.wr-err{font-family:var(--mono);font-size:12px;color:#fecaca;min-height:16px}
+.wr-top10{display:flex;flex-wrap:wrap;gap:6px}
+.wr-top10 .wr-chip{cursor:pointer}.wr-top10 .wr-chip:hover{background:rgba(255,255,255,.3)}
+.wr-card{background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.wr-card .t{display:flex;justify-content:space-between;align-items:baseline}
+.wr-card .t b{font-size:22px}
+.wr-card .t span{font-family:var(--mono);font-size:10px;opacity:.7;letter-spacing:1px}
+.wr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wr-cell{background:rgba(0,0,0,.25);border-radius:10px;padding:9px 10px;min-width:0}
+.wr-cell small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:1px;opacity:.65;text-transform:uppercase}
+.wr-cell b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.wr-cell b img{height:20px;vertical-align:middle;margin-right:4px}
+.wr-mini{display:flex;align-items:flex-end;gap:3px;height:34px}
+.wr-mini i{flex:1;background:rgba(255,255,255,.55);border-radius:2px 2px 0 0;min-height:2px}
+.wr-mini i.pk{background:#fde68a}
+.wr-acts{display:flex;gap:8px;flex-wrap:wrap}
+.wr-acts .wr-cta{flex:1;white-space:nowrap}
+.wr-toast{font-family:var(--mono);font-size:11px;opacity:.85;min-height:14px;text-align:center}
+@media(max-height:700px){.wr-big{font-size:64px}.wr-h{font-size:28px}.wr-bars{height:160px}.wr-body{padding-top:60px;gap:10px}}
+@media(prefers-reduced-motion:reduce){.wr-body>*,.wr-b,.wr-row::before,.wr-meter i,.wr-pod>div{animation:none!important}.wr-stage::before{animation:none}}
+</style>
+
+<div id="wrappedModal" role="dialog" aria-modal="true" aria-label="Shibez Wrapped">
+  <div class="wr-stage" id="wrStage">
+    <div class="wr-prog" id="wrProg"></div>
+    <div class="wr-brand">SHIBEZ WRAPPED</div>
+    <button class="wr-x" onclick="wrappedClose()" aria-label="Close">✕</button>
+    <div class="wr-hit l" id="wrHitL"></div><div class="wr-hit r" id="wrHitR"></div>
+    <div class="wr-body" id="wrBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const WR = { year:2026, base:'wrapped-2026', meta:null, shards:{}, rec:null, login:'', slides:[], i:0, auto:!window.matchMedia('(prefers-reduced-motion: reduce)').matches, SLIDE_MS:9000 };
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n||0).toLocaleString('en-US');
+const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MOF = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pct = (a,b,d=1) => b ? (a/b*100).toFixed(d).replace(/\.0+$/,'') : '0';
+function shardOf(login){let h=0x811c9dc5;for(let i=0;i<login.length;i++){h^=login.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return (h&255).toString(16).padStart(2,'0');}
+function ordinal(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+
+async function loadMeta(){
+  if(WR.meta) return WR.meta;
+  const r = await fetch(WR.base+'/index.json'); if(!r.ok) throw new Error('nodata');
+  WR.meta = await r.json(); return WR.meta;
+}
+async function loadRecord(login){
+  const k = shardOf(login);
+  if(!WR.shards[k]){ const r = await fetch(`${WR.base}/u/${k}.json`); WR.shards[k] = r.ok ? await r.json() : {}; }
+  return WR.shards[k][login] || null;
+}
+
+// ---------- emote / formatting helpers
+const emo = (name,cls) => { const u = WR.meta?.emotes?.[name]; return u ? `<img ${cls?`class="${cls}"`:''} src="${esc(u)}" alt="${esc(name)}" title="${esc(name)}" loading="lazy">` : ''; };
+function dayLabel(k){ const [y,m,d]=k.split('-').map(Number); return new Date(Date.UTC(y,m-1,d)).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'}); }
+function localHours(utc){ const off = Math.round(-new Date().getTimezoneOffset()/60); const o = Array(24).fill(0); utc.forEach((v,h)=>{o[((h+off)%24+24)%24]=v;}); return o; }
+const hLabel = h => (h%12||12)+(h<12?'am':'pm');
+function peakIdx(a){ let b=0; a.forEach((v,i)=>{ if(v>a[b]) b=i; }); return b; }
+
+function bars(vals, labels, opts={}){
+  const max = Math.max(...vals,1), pk = peakIdx(vals);
+  const col = vals.map((v,i)=>`<div class="wr-col">${i===pk&&v?`<span class="v">${fmt(v)}</span>`:''}<div class="wr-b${i===pk?' pk':''}" style="--h:${Math.max(v/max*100,1.5)}%;--d:${i*(opts.stag||40)}ms"></div></div>`).join('');
+  const ax = labels.map((l,i)=>`<span>${(opts.every?i%opts.every===0:true)?l:''}</span>`).join('');
+  return `<div class="wr-bars${opts.tight?' tight':''}">${col}</div><div class="wr-axis${opts.tight?' tight':''}">${ax}</div>`;
+}
+function rows(list, {emotes=false, hi=0, max, start=1}={}){
+  const mx = max || Math.max(...list.map(x=>x[1]),1);
+  return `<div class="wr-list">${list.map(([n,c],i)=>`<div class="wr-row${i<hi?' hi':''}" style="--w:${c/mx*100}%;--d:${i*60}ms"><span class="rk">${i+start}</span><span class="nm">${emotes?emo(n):''}${esc(n)}</span><span class="ct">${fmt(c)}</span></div>`).join('')}</div>`;
+}
+
+// ---------- slide definitions
+function buildSlides(r, meta){
+  const lh = localHours(r.h), ph = peakIdx(lh);
+  const mi = peakIdx(r.m);
+  const liveP = r.n ? Math.round(r.lv/r.n*100) : 0;
+  const topPct = Math.max(r.r/meta.totalChatters*100, 0.01);
+  const persona = ph<5?'Night owl 🦉':ph<9?'Early bird 🐦':ph<12?'Morning regular ☕':ph<17?'Afternoon regular 🌤️':ph<21?'Prime-time chatter 📺':'Night owl 🦉';
+  const S = [];
+  S.push({t:['#7c5cfc','#fc5c7d'], h:()=>`
+    <div class="wr-kick" style="--i:0">${meta.year} · Shibez's chat</div>
+    <div class="wr-h" style="--i:1;font-size:46px">Hey, <br>${esc(r.d)}.</div>
+    <div class="wr-sub" style="--i:2">Let's look back at your year in chat. Tap to go through — hold to pause.</div>
+    <div style="--i:3"><span class="wr-chip">${fmt(meta.totalChatters)} chatters · ${fmt(meta.totalMessages)} messages</span></div>`});
+  if(r.f) S.push({t:['#06b6d4','#6366f1'], h:()=>{ const d=new Date(r.f[0]); return `
+    <div class="wr-kick" style="--i:0">Where it all began</div>
+    <div class="wr-h" style="--i:1">Your first message of ${meta.year}</div>
+    <div class="wr-bubble" style="--i:2">${esc(r.f[1])||'<i>(emote only)</i>'}</div>
+    <div class="wr-sub" style="--i:3">Sent on <b>${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</b> at <b>${d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</b>.</div>`;}});
+  S.push({t:['#f59e0b','#ef4444'], h:()=>`
+    <div class="wr-kick" style="--i:0">You typed</div>
+    <div class="wr-big" style="--i:1" data-count="${r.n}">0</div>
+    <div class="wr-sub" style="--i:2">messages this year — that's <b>${fmt(r.ch)}</b> characters and <b>${fmt(r.ad)}</b> days with you in chat.</div>
+    <div style="--i:3;margin-top:8px"><div class="wr-kick" style="margin-bottom:6px">Chatter rank</div>
+      <div class="wr-h" style="font-size:44px">#${fmt(r.r)} <span style="font-size:18px;opacity:.7">of ${fmt(meta.totalChatters)}</span></div></div>
+    <div class="wr-meter" style="--i:4;--w:${100-Math.min(topPct,100)}%"><i></i></div>
+    <div class="wr-sub" style="--i:5">Top <b>${topPct<1?topPct.toFixed(2):topPct.toFixed(1)}%</b> of all chatters · <b>${pct(r.n,meta.totalMessages,2)}%</b> of every message in chat.</div>`});
+  S.push({t:['#8b5cf6','#ec4899'], h:()=>`
+    <div class="wr-kick" style="--i:0">Month by month</div>
+    <div class="wr-h" style="--i:1">${r.m[mi]?`<b>${MOF[mi]}</b> was your month.`:'Quiet year.'}</div>
+    <div style="--i:2">${bars(r.m, MO, {tight:true, stag:55})}</div>
+    <div class="wr-sub" style="--i:3">${fmt(r.m[mi])} messages in ${MOF[mi]} — ${pct(r.m[mi],r.n,0)}% of your whole year.</div>`});
+  if(r.bd) S.push({t:['#10b981','#3b82f6'], h:()=>`
+    <div class="wr-kick" style="--i:0">Your biggest day</div>
+    <div class="wr-h" style="--i:1;font-size:30px">${dayLabel(r.bd[0])}</div>
+    <div class="wr-big" style="--i:2" data-count="${r.bd[1]}">0</div>
+    <div class="wr-sub" style="--i:3">messages in a single day. Were you okay?? 😅</div>`});
+  S.push({t:['#6366f1','#0ea5e9'], h:()=>`
+    <div class="wr-kick" style="--i:0">When you type</div>
+    <div class="wr-h" style="--i:1">Peak hour: <b>${hLabel(ph)}</b></div>
+    <div style="--i:2">${bars(lh, lh.map((_,h)=>hLabel(h)), {tight:true, every:3, stag:25})}</div>
+    <div class="wr-sub" style="--i:3">${persona} <span style="opacity:.6">· your local time</span></div>`});
+  S.push({t:['#ef4444','#f59e0b'], h:()=>{ const C=2*Math.PI*80; return `
+    <div class="wr-kick" style="--i:0">Live vs. offline</div>
+    <div class="wr-h" style="--i:1">${liveP>=50?'You\'re a live-chat regular.':'You haunt the offline chat.'}</div>
+    <div class="wr-ring" style="--i:2"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="80"/><circle class="fg" cx="100" cy="100" r="80" style="--c:${C*liveP/100}"/></svg>
+      <div class="mid"><span data-count="${liveP}" data-suffix="%">0%</span><small>LIVE</small></div></div>
+    <div class="wr-sub" style="--i:3"><b>${fmt(r.lv)}</b> messages while Shibez was live<br><b>${fmt(r.n-r.lv)}</b> while offline <span style="opacity:.6">(${100-liveP}%)</span></div>`;}});
+  S.push({t:['#14b8a6','#22c55e'], h:()=>`
+    <div class="wr-kick" style="--i:0">Showing up</div>
+    <div class="wr-big" style="--i:1"><span data-count="${r.sp}">0</span><span style="font-size:36px;letter-spacing:0;opacity:.6"> / ${meta.totalStreams}</span></div>
+    <div class="wr-sub" style="--i:2">streams you chatted in (<b>${pct(r.sp,meta.totalStreams,0)}%</b>).</div>
+    <div class="wr-meter" style="--i:3;--w:${meta.totalStreams?r.sp/meta.totalStreams*100:0}%"><i></i></div>
+    <div style="--i:4;margin-top:12px"><div class="wr-kick">Longest streak</div>
+      <div class="wr-h" style="font-size:52px">🔥 ${r.st} <span style="font-size:18px;font-weight:600;opacity:.75">stream${r.st===1?'':'s'} in a row</span></div></div>`});
+  S.push({t:['#ec4899','#be123c'], h:()=>{ const t=r.tb[0]; return t?`
+    <div class="wr-kick" style="--i:0">Your secret lover</div>
+    <div style="--i:1"><span class="wr-heart">💘</span></div>
+    <div class="wr-h" style="--i:2;font-size:44px;word-break:break-word">@${esc(t[0])}</div>
+    <div class="wr-sub" style="--i:3">tagged you <b>${fmt(t[1])}</b> time${t[1]===1?'':'s'} — more than anyone else. Suspicious. 👀</div>
+    ${r.tb.length>1?`<div style="--i:4">${rows(r.tb.slice(1).map(x=>['@'+x[0],x[1]]),{max:t[1],start:2})}</div>`:''}`:`
+    <div class="wr-kick" style="--i:0">Your secret lover</div>
+    <div style="--i:1"><span class="wr-heart">🫥</span></div>
+    <div class="wr-h" style="--i:2">Nobody tagged you.</div>
+    <div class="wr-sub" style="--i:3">Not once in ${meta.year}. Be the main character next year — get yourself @'d.</div>`;}});
+  S.push({t:['#f43f5e','#a855f7'], h:()=>{ const t=r.to; if(!t.length) return `
+    <div class="wr-kick" style="--i:0">Who you @'d</div>
+    <div class="wr-h" style="--i:1">You didn't tag a soul.</div>
+    <div class="wr-sub" style="--i:2">A lone wolf. 🐺</div>`;
+    const med=['🥇','🥈','🥉'], top3=t.slice(0,3);
+    const order=top3.length===3?[1,0,2]:top3.map((_,i)=>i);
+    return `
+    <div class="wr-kick" style="--i:0">Who you @'d the most</div>
+    <div class="wr-pod" style="--i:1">${order.map(i=>`<div class="p${i+1}" style="--d:${(2-i)*150}ms"><div class="m">${med[i]}</div><div class="n">@${esc(top3[i][0])}</div><div class="c">${fmt(top3[i][1])}×</div></div>`).join('')}</div>
+    ${t.length>3?`<div style="--i:3">${rows(t.slice(3).map(x=>['@'+x[0],x[1]]),{max:t[0][1],start:4})}</div>`:''}`;}});
+  S.push({t:['#f59e0b','#84cc16'], h:()=>{ const t=r.em[0]; return t?`
+    <div class="wr-kick" style="--i:0">Your signature emote</div>
+    <div style="--i:1">${emo(t[0],'wr-emobig')||`<div class="wr-h">${esc(t[0])}</div>`}</div>
+    <div class="wr-h" style="--i:2;font-size:28px">${esc(t[0])} <span style="opacity:.7;font-size:18px">× ${fmt(t[1])}</span></div>
+    <div class="wr-sub" style="--i:3">You used <b>${fmt(r.ed)}</b> different emote${r.ed===1?'':'s'} this year.</div>
+    <div class="wr-emogrid" style="--i:4">${r.em.map(([n,c],i)=>`<div title="${esc(n)}">${emo(n)||''}<b>${fmt(c)}</b><span>${esc(n)}</span></div>`).join('')}</div>`:`
+    <div class="wr-kick" style="--i:0">Your signature emote</div>
+    <div class="wr-h" style="--i:1">Zero emotes. Pure text. 📜</div>`;}});
+  S.push({t:['#3b82f6','#8b5cf6'], h:()=>{ const t=r.w[0]; return t?`
+    <div class="wr-kick" style="--i:0">Your most-said word</div>
+    <div class="wr-big sm" style="--i:1;word-break:break-word">“${esc(t[0])}”</div>
+    <div class="wr-sub" style="--i:2">You said it <b>${fmt(t[1])}</b> time${t[1]===1?'':'s'}.</div>
+    <div style="--i:3">${rows(r.w.slice(1),{max:t[1],start:2})}</div>`:`
+    <div class="wr-kick" style="--i:0">Your most-said word</div><div class="wr-h" style="--i:1">…no words?</div>`;}});
+  S.push({t:['#475569','#dc2626'], h:()=>{ const [to,bn]=r.bn, tot=to+bn; return `
+    <div class="wr-kick" style="--i:0">Run-ins with the mods</div>
+    <div class="wr-big" style="--i:1" data-count="${tot}">0</div>
+    <div class="wr-sub" style="--i:2">${tot===0?'times timed out or banned. <b>Squeaky clean.</b> 😇':`times timed out or banned in ${meta.year}.<br><b>${fmt(to)}</b> timeout${to===1?'':'s'} · <b>${fmt(bn)}</b> ban${bn===1?'':'s'}`}</div>
+    <div class="wr-sub" style="--i:3;opacity:.7">${tot===0?'The mods thank you.':tot<4?'Just a little spicy.':'Certified menace. 🔨'}</div>`;}});
+  S.push({t:['#7c5cfc','#fc5c7d'], final:true, h:()=>{ const te=r.em[0], tw=r.w[0], sl=r.tb[0], tt=r.to[0]; return `
+    <div class="wr-card" style="--i:0">
+      <div class="t"><b>${esc(r.d)}</b><span>WRAPPED ${meta.year}</span></div>
+      <div class="wr-grid">
+        <div class="wr-cell"><small>Messages</small><b>${fmt(r.n)}</b></div>
+        <div class="wr-cell"><small>Chat rank</small><b>#${fmt(r.r)} <span style="font-size:11px;opacity:.6">/ ${fmt(meta.totalChatters)}</span></b></div>
+        <div class="wr-cell"><small>Streams</small><b>${r.sp} / ${meta.totalStreams}</b></div>
+        <div class="wr-cell"><small>Best streak</small><b>🔥 ${r.st}</b></div>
+        <div class="wr-cell"><small>Top emote</small><b>${te?`${emo(te[0])}${esc(te[0])}`:'—'}</b></div>
+        <div class="wr-cell"><small>Top word</small><b>${tw?esc(tw[0]):'—'}</b></div>
+        <div class="wr-cell"><small>Secret lover</small><b>${sl?'@'+esc(sl[0]):'—'}</b></div>
+        <div class="wr-cell"><small>Most @'d</small><b>${tt?'@'+esc(tt[0]):'—'}</b></div>
+        <div class="wr-cell"><small>Peak hour</small><b>${hLabel(ph)}</b></div>
+        <div class="wr-cell"><small>Live chat</small><b>${liveP}%</b></div>
+      </div>
+      <div class="wr-mini">${(()=>{const mx=Math.max(...r.m,1);return r.m.map((v,i)=>`<i class="${i===mi?'pk':''}" style="height:${Math.max(v/mx*100,6)}%"></i>`).join('');})()}</div>
+    </div>
+    <div class="wr-acts" style="--i:2"><button class="wr-cta" data-act="dl">⬇ DOWNLOAD CARD</button><button class="wr-cta ghost" data-act="link">🔗 COPY LINK</button></div>
+    <div class="wr-acts" style="--i:3"><button class="wr-cta ghost" data-act="replay">↺ REPLAY</button><button class="wr-cta ghost" data-act="another">🔍 LOOK UP SOMEONE</button></div>
+    <div class="wr-toast" id="wrToast"></div>`;}});
+  return S;
+}
+
+// ---------- rendering
+function renderProgress(){
+  $('wrProg').innerHTML = WR.slides.map((s,i)=>`<div class="wr-seg ${i<WR.i?'done':i===WR.i?'on'+((!WR.auto||s.final)?' static':''):''}" style="--dur:${WR.SLIDE_MS}ms"><i></i></div>`).join('');
+  const on = $('wrProg').querySelector('.wr-seg.on:not(.static) i');
+  if(on) on.addEventListener('animationend', () => next(), {once:true});
+}
+function countUp(root){
+  root.querySelectorAll('[data-count]').forEach(el=>{
+    const to=+el.dataset.count, suf=el.dataset.suffix||'', t0=performance.now(), dur=Math.min(1400,500+to*2);
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=fmt(to)+suf;return;}
+    (function f(t){ const p=Math.min((t-t0)/dur,1), e=1-Math.pow(1-p,3); el.textContent=fmt(Math.round(to*e))+suf; if(p<1) requestAnimationFrame(f); })(t0);
+  });
+}
+function show(i){
+  WR.i = Math.max(0, Math.min(i, WR.slides.length-1));
+  const s = WR.slides[WR.i], st = $('wrStage');
+  st.style.setProperty('--wa', s.t[0]); st.style.setProperty('--wb', s.t[1]);
+  const b = $('wrBody'); b.innerHTML = s.h(); b.scrollTop = 0;
+  b.classList.remove('nopt');
+  renderProgress(); countUp(b);
+}
+function next(){ if(WR.i < WR.slides.length-1) show(WR.i+1); }
+function prev(){ show(WR.i-1); }
+
+function showIntro(msg){
+  WR.slides = []; $('wrProg').innerHTML='';
+  const st=$('wrStage'); st.style.setProperty('--wa','#7c5cfc'); st.style.setProperty('--wb','#fc5c7d');
+  const top = WR.meta?.top || [];
+  $('wrBody').innerHTML = `
+    <div class="wr-kick" style="--i:0">${WR.meta?.year||WR.year} · the year in chat</div>
+    <div class="wr-h" style="--i:1;font-size:50px;line-height:1">Shibez<br>Wrapped</div>
+    <div class="wr-sub" style="--i:2">Your messages, emotes, streaks and secret admirers — all in one card. Type your Twitch name.</div>
+    <form class="wr-in" id="wrForm" style="--i:3"><input id="wrName" placeholder="twitch username" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="25"><button class="wr-cta" type="submit">GO</button></form>
+    <div class="wr-err" id="wrErr">${msg||''}</div>
+    ${top.length?`<div style="--i:4"><div class="wr-kick" style="margin-bottom:8px">Top chatters</div><div class="wr-top10">${top.map(t=>`<span class="wr-chip" data-u="${esc(t[0])}">${esc(t[1])} · ${fmt(t[2])}</span>`).join('')}</div></div>`:''}`;
+  const inp=$('wrName'); const pre = (typeof _profUser!=='undefined' && _profUser && _profUser.login) || WR.login || '';
+  inp.value = pre; setTimeout(()=>inp.focus(), 50);
+  $('wrForm').onsubmit = e => { e.preventDefault(); lookup(inp.value); };
+  $('wrBody').querySelectorAll('[data-u]').forEach(c=>c.onclick=()=>lookup(c.dataset.u));
+}
+
+async function lookup(raw){
+  const login = String(raw||'').trim().replace(/^@/,'').toLowerCase();
+  if(!/^[a-z0-9_]{2,25}$/.test(login)){ const e=$('wrErr'); if(e) e.textContent='Enter a valid Twitch username.'; return; }
+  const e=$('wrErr'); if(e) e.textContent='Looking you up…';
+  try{
+    await loadMeta();
+    const r = await loadRecord(login);
+    if(!r){ showIntro(`No messages from "${esc(login)}" in ${WR.meta.year}. Check the spelling?`); return; }
+    WR.login = login; WR.rec = r;
+    try{ history.replaceState(null,'',location.pathname+'?wrapped='+encodeURIComponent(login)+location.hash); }catch(_){}
+    WR.slides = buildSlides(r, WR.meta); show(0);
+  }catch(err){
+    console.warn('[wrapped]',err);
+    showIntro(err.message==='nodata' ? 'Wrapped data isn\'t published yet — check back soon!' : 'Couldn\'t load Wrapped. Try again.');
+  }
+}
+
+// ---------- share card (canvas)
+function loadImg(u){ return new Promise(res=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=u; setTimeout(()=>res(null),4000); }); }
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+async function downloadCard(){
+  const r=WR.rec, meta=WR.meta, W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'), lh=localHours(r.h), ph=peakIdx(lh), mi=peakIdx(r.m);
+  const bg=c.createLinearGradient(0,0,W,H); bg.addColorStop(0,'#2a1a6b'); bg.addColorStop(.55,'#0d0d0f'); bg.addColorStop(1,'#6b1a3a'); c.fillStyle=bg; c.fillRect(0,0,W,H);
+  let g=c.createRadialGradient(150,100,0,150,100,600); g.addColorStop(0,'rgba(124,92,252,.55)'); g.addColorStop(1,'transparent'); c.fillStyle=g; c.fillRect(0,0,W,H);
+  g=c.createRadialGradient(W-100,H-80,0,W-100,H-80,650); g.addColorStop(0,'rgba(252,92,125,.5)'); g.addColorStop(1,'transparent'); c.fillStyle=g; c.fillRect(0,0,W,H);
+  c.fillStyle='#fff'; c.textBaseline='alphabetic';
+  c.font='800 26px "IBM Plex Mono",monospace'; c.globalAlpha=.7; c.fillText(`SHIBEZ WRAPPED ${meta.year}`,70,100); c.globalAlpha=1;
+  let fs=96; c.font=`800 ${fs}px Syne,sans-serif`; while(c.measureText(r.d).width>W-140&&fs>40){fs-=4;c.font=`800 ${fs}px Syne,sans-serif`;}
+  c.fillText(r.d,70,210);
+  c.font='600 30px "IBM Plex Mono",monospace'; c.globalAlpha=.8; c.fillText(`#${fmt(r.r)} of ${fmt(meta.totalChatters)} chatters · top ${(Math.max(r.r/meta.totalChatters*100,.01)).toFixed(r.r/meta.totalChatters<.01?2:1)}%`,70,262); c.globalAlpha=1;
+  const te=r.em[0], tw=r.w[0], sl=r.tb[0], tt=r.to[0];
+  const cells=[['MESSAGES',fmt(r.n)],['STREAMS',`${r.sp} / ${meta.totalStreams}`],['BEST STREAK',`${r.st} streams`],['LIVE CHAT',`${r.n?Math.round(r.lv/r.n*100):0}%`],
+    ['TOP EMOTE',te?te[0]:'—'],['TOP WORD',tw?tw[0]:'—'],['SECRET LOVER',sl?'@'+sl[0]:'—'],['MOST @\'D',tt?'@'+tt[0]:'—'],['BEST DAY',r.bd?`${r.bd[1]} msgs`:'—'],['PEAK HOUR',hLabel(ph)]];
+  const emoImg = te && meta.emotes[te[0]] ? await loadImg(meta.emotes[te[0]]) : null;
+  const cw=(W-140-24)/2, ch=140;
+  cells.forEach((cl,i)=>{
+    const x=70+(i%2)*(cw+24), y=320+Math.floor(i/2)*(ch+18);
+    c.fillStyle='rgba(255,255,255,.1)'; rr(c,x,y,cw,ch,24); c.fill(); c.strokeStyle='rgba(255,255,255,.18)'; c.lineWidth=2; c.stroke();
+    c.fillStyle='rgba(255,255,255,.65)'; c.font='700 22px "IBM Plex Mono",monospace'; c.fillText(cl[0],x+28,y+44);
+    c.fillStyle='#fff'; let f=52, tx=x+28, avail=cw-56;
+    if(cl[0]==='TOP EMOTE'&&emoImg){ const ih=64, iw=emoImg.width/emoImg.height*ih; c.drawImage(emoImg,tx,y+66,iw,ih); tx+=iw+14; avail-=iw+14; }
+    c.font=`800 ${f}px Syne,sans-serif`; while(c.measureText(cl[1]).width>avail&&f>20){f-=2;c.font=`800 ${f}px Syne,sans-serif`;}
+    c.fillText(cl[1],tx,y+118);
+  });
+  // monthly bars
+  const by=320+5*(ch+18)+10, bh=110, mx=Math.max(...r.m,1), bw=(W-140)/12;
+  c.fillStyle='rgba(255,255,255,.65)'; c.font='700 22px "IBM Plex Mono",monospace'; c.fillText('MESSAGES BY MONTH',70,by+10);
+  r.m.forEach((v,i)=>{ const h=Math.max(v/mx*bh,4); c.fillStyle=i===mi?'#fde68a':'rgba(255,255,255,.5)'; rr(c,70+i*bw+4,by+30+bh-h,bw-8,h,6); c.fill();
+    c.fillStyle='rgba(255,255,255,.6)'; c.font='600 17px "IBM Plex Mono",monospace'; c.textAlign='center'; c.fillText(MO[i],70+i*bw+bw/2,by+30+bh+24); c.textAlign='left'; });
+  c.fillStyle='rgba(255,255,255,.55)'; c.font='600 20px "IBM Plex Mono",monospace'; c.textAlign='right'; c.fillText(location.host||'shibez vod archive',W-70,H-22); c.textAlign='left';
+  cv.toBlob(b=>{ if(!b){ toast('Couldn\'t build the card.'); return; } const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`shibez-wrapped-${meta.year}-${WR.login}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Card downloaded!'); },'image/png');
+}
+function toast(t){ const e=$('wrToast'); if(e){ e.textContent=t; setTimeout(()=>{ if(e.textContent===t) e.textContent=''; },2500); } }
+function shareLink(){ return location.origin+location.pathname+'?wrapped='+encodeURIComponent(WR.login); }
+
+// ---------- open / close / events
+window.openWrapped = async function(login){
+  const m=$('wrappedModal'); m.classList.add('open'); document.body.dataset.wrPrevOverflow=document.body.style.overflow;
+  WR.rec=null; showIntro();
+  try{ await loadMeta(); if($('wrappedModal').classList.contains('open') && !WR.rec && !WR.slides.length) showIntro(); }
+  catch(e){ showIntro('Wrapped data isn\'t published yet — check back soon!'); }
+  if(login) lookup(login);
+};
+window.wrappedClose = function(){ $('wrappedModal').classList.remove('open'); $('wrProg').innerHTML=''; WR.slides=[]; try{ const u=new URL(location.href); u.searchParams.delete('wrapped'); history.replaceState(null,'',u.pathname+u.search+u.hash); }catch(_){} };
+
+$('wrStage').addEventListener('click', e=>{
+  const a=e.target.closest('[data-act]');
+  if(a){ const k=a.dataset.act;
+    if(k==='dl') downloadCard();
+    else if(k==='link'){ (navigator.clipboard?navigator.clipboard.writeText(shareLink()):Promise.reject()).then(()=>toast('Link copied!'),()=>toast(shareLink())); }
+    else if(k==='replay') show(0);
+    else if(k==='another'){ WR.rec=null; showIntro(); }
+    return; }
+});
+$('wrHitL').addEventListener('click',()=>{ if(WR.slides.length) prev(); });
+$('wrHitR').addEventListener('click',()=>{ if(WR.slides.length) next(); });
+const stage=$('wrStage');
+['pointerdown'].forEach(ev=>stage.addEventListener(ev,e=>{ if(WR.slides.length && !e.target.closest('button,input,a')) stage.classList.add('paused'); }));
+['pointerup','pointercancel','pointerleave'].forEach(ev=>stage.addEventListener(ev,()=>stage.classList.remove('paused')));
+document.addEventListener('visibilitychange',()=>stage.classList.toggle('paused',document.hidden));
+document.addEventListener('keydown',e=>{
+  if(!$('wrappedModal').classList.contains('open')) return;
+  if(e.key==='Escape'){ wrappedClose(); return; }
+  if(!WR.slides.length || e.target.tagName==='INPUT') return;
+  if(e.key==='ArrowRight'||e.key===' '){ e.preventDefault(); next(); }
+  else if(e.key==='ArrowLeft'){ prev(); }
+});
+$('wrappedModal').addEventListener('click',e=>{ if(e.target===$('wrappedModal')) wrappedClose(); });
+
+// deep link: ?wrapped=name
+try{ const q=new URLSearchParams(location.search).get('wrapped'); if(q!==null){ const go=()=>openWrapped(q.trim()||undefined); if(document.readyState==='complete') setTimeout(go,300); else window.addEventListener('load',()=>setTimeout(go,300)); } }catch(_){}
+})();
+</script>
+
 <!-- TOPBAR -->
 <nav class="topbar">
   <a class="logo" href="#" onclick="goHome(); return false;">
@@ -2914,6 +3334,7 @@ body.is-admin .grid-card-parts{left:40px}
     onmouseout="this.style.borderColor='var(--border)';this.style.color='#c9cdd8'">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg> SPACEBEZ
   </button>
+  <button onclick="openWrapped()" id="wrappedBtn" class="wr-btn-nav">🎁 <span>WRAPPED 2026</span></button>
   <!-- RECAP button moved down to the grid controls row, left of SHORTS -->
   <div class="navbar-spacer"></div>
   <button onclick="openWheelSpin()" id="wheelSpinBtn"
