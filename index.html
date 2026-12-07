@@ -2969,7 +2969,7 @@ a.wr-pill{color:inherit;text-decoration:none;cursor:pointer}
 /* Shorts podium + top-10 list */
 .wr-pod.sh .wr-tl{display:flex;justify-content:center;width:100%}
 .wr-sthumb{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;border:3px solid #efebf7;box-shadow:3px 3px 0 var(--ac);background:color-mix(in srgb,var(--fg) 14%,transparent)}
-.wr-pod.sh .p1 .wr-sthumb{max-width:112px}.wr-pod.sh .p2 .wr-sthumb,.wr-pod.sh .p3 .wr-sthumb{max-width:92px}
+.wr-pod.sh .p1 .wr-sthumb{max-width:92px}.wr-pod.sh .p2 .wr-sthumb,.wr-pod.sh .p3 .wr-sthumb{max-width:74px}
 .wr-pod.sh .n{font-size:12.5px;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .wr-pod.sh .c{font-size:13px}
 .wr-srank{display:grid;grid-template-columns:1fr;gap:2px;width:100%;text-align:left}
@@ -2978,6 +2978,14 @@ a.wr-pill{color:inherit;text-decoration:none;cursor:pointer}
 .wr-srow img{width:30px;height:30px;object-fit:cover;border-radius:6px;border:2px solid color-mix(in srgb,var(--fg) 55%,transparent);flex:none}
 .wr-srow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wr-srow .ct{font-weight:500;opacity:.9;flex:none}
+.wr-srank.low{margin-top:6px}.wr-srank.low .wr-srow{font-size:13.5px;padding:3px 0}.wr-srank.low .wr-srow img{width:24px;height:32px}
+/* Shorts top-10 grid (same look as the emote grid) */
+.wr-shgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 8px;width:100%}
+.wr-shgrid>a{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;color:inherit;text-decoration:none;animation:wrPop .5s calc(.2s + var(--d)) both}
+.wr-shgrid img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;border:2px solid var(--fg);background:color-mix(in srgb,var(--fg) 12%,transparent);transition:transform .15s}
+.wr-shgrid>a:hover img{transform:scale(1.06)}
+.wr-shgrid .rk{position:absolute;top:-7px;left:-5px;z-index:2;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--fg);color:var(--bg);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid var(--ac);pointer-events:none}
+.wr-shgrid b{font-weight:800;font-size:14px}
 /* Top 3 long videos */
 .wr-vpod{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;width:100%}
 .wr-vpod>div{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;animation:wrPop .65s calc(.35s + var(--d)) both cubic-bezier(.2,.9,.25,1.15)}
@@ -2994,7 +3002,7 @@ a.wr-pill{color:inherit;text-decoration:none;cursor:pointer}
 .wr-box{height:230px;width:auto;max-width:100%;border-radius:16px;border:5px solid #efebf7;box-shadow:4px 4px 0 var(--ac);object-fit:cover;background:color-mix(in srgb,var(--fg) 14%,transparent)}
 @media(prefers-reduced-motion:reduce){.wr-vs .tr i{animation:none!important}}
 @media(max-height:760px){.wr-big{font-size:104px}.wr-h{font-size:38px}.wr-h.xl{font-size:56px}.wr-bars{height:170px}.wr-body{padding-top:70px;gap:10px}.wr-emobig{height:150px;width:150px}.wr-streak{font-size:64px}}
-@media(prefers-reduced-motion:reduce){.wr-body>*,.wr-b,.wr-split i,.wr-pod>div,.wr-emogrid>div{animation:none!important}.wr-rays::before{animation:none}}
+@media(prefers-reduced-motion:reduce){.wr-body>*,.wr-b,.wr-split i,.wr-pod>div,.wr-emogrid>div,.wr-shgrid>a{animation:none!important}.wr-rays::before{animation:none}}
 
 .wr-wall{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;max-height:48vh;overflow:hidden;-webkit-mask-image:linear-gradient(#000 76%,transparent);mask-image:linear-gradient(#000 76%,transparent)}
 .wr-wall span{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--fg) 35%,transparent);background:color-mix(in srgb,var(--fg) 12%,transparent);animation:wrPop .5s both;animation-delay:calc(var(--k)*14ms)}
@@ -3200,17 +3208,51 @@ function buildSlides(r, meta){
     <div class="wr-vs" style="--i:3">${rows.map(([l,y,a])=>{ const m=Math.max(y,a,1e-9); return `<div><div class="hd"><span>${l}</span><span>you ${fa(y)} · avg ${fa(a)}</span></div><div class="tr you"><i style="--w:${Math.max(y/m*100,2)}%"></i></div><div class="tr avg"><i style="--w:${Math.max(a/m*100,2)}%"></i></div></div>`; }).join('')}</div>
     <div style="--i:4"><span class="wr-pill">${verdict}</span></div>
     <div class="wr-small" style="--i:5;font-size:13px;opacity:.75">Average = ${fmt(Math.round(A.n))} messages per chatter · ${fmt(meta.totalChatters)} chatters</div>`;}});
+  if(r.n>0&&r.ch>0) S.push({t:T('#2d8f8a','#f1fffe','#07403c','#ffd84d'), h:()=>{
+    const words=r.ch/5, mins=Math.round(words/40), avgC=r.ch/r.n, A=(meta.avg&&meta.avg.ch)||0;
+    return `
+    <div class="wr-lead" style="--i:0">All together you typed</div>
+    <div style="--i:1">${bigNum(r.ch)}</div>
+    <div class="wr-h sm" style="--i:2">characters ⌨️</div>
+    <div class="wr-sub" style="--i:3">about <b>${fmt(Math.round(words))}</b> words — roughly <b>${mins>=60?Math.floor(mins/60)+'h ':''}${mins%60}m</b> of non-stop typing</div>
+    <div class="wr-small" style="--i:4"><b>${Math.round(avgC)}</b> characters per message${A?` · chat average <b>${Math.round(A)}</b>`:''}</div>`;}});
+  if(Array.isArray(r.lm)&&r.lm[1]) S.push({k:'longest',t:T('#3d8f58','#f6fff8','#1f5a38','#d6f26a'), h:()=>{ const [ts,tx]=r.lm, len=[...String(tx)].length, d=ts?new Date(ts):null; return `
+    <div class="wr-lead" style="--i:0">Your longest message</div>
+    <div class="wr-bubble" style="--i:1;font-size:${len>220?15:len>120?19:25}px">${esc(tx)}</div>
+    <div class="wr-sub" style="--i:2"><b>${fmt(len)}</b> characters</div>
+    ${d?`<div class="wr-small" style="--i:3">${d.toLocaleDateString('en-US',{month:'long',day:'numeric'})}</div>`:''}`;}});
   S.push({t:T('#8d4fc4','#fbf3ff','#4a1f7a','#e9d5ff'), h:()=>`
     <div class="wr-lead" style="--i:0">The month you couldn't stop typing</div>
     <div class="wr-h xl" style="--i:1">${r.m[mi]?MOF[mi]:'None'}</div>
     <div class="wr-sub" style="--i:2"><b>${fmt(r.m[mi])}</b> messages</div>
     <div style="--i:3;width:100%">${bars(r.m, MO.map(m=>m[0]), {stag:55, tip:(v,i)=>`${MOF[i]} · ${fmt(v)} message${v===1?'':'s'} · ${pct(v,r.n,0)}% of your year`})}</div>`});
-  if(r.bd) S.push({t:T('#6136bb','#faf7ff','#d34c91','#ecd45a'), h:()=>`
-    <div class="wr-lead" style="--i:0">One day you really went for it</div>
+  if(r.bd) S.push({t:T('#6136bb','#faf7ff','#d34c91','#ecd45a'), h:()=>{
+    let st=null; try{ const l=(typeof allStreams!=='undefined'&&Array.isArray(allStreams))?allStreams.filter(x=>x&&x.day===r.bd[0]):[]; if(l.length===1) st=l[0]; }catch(_){}
+    return `
+    <div class="wr-lead" style="--i:0">${st?'The stream you really went for it':'One day you really went for it'}</div>
     <div class="wr-h" style="--i:1;font-size:38px">${dayLabel(r.bd[0])}</div>
     <div style="--i:2">${bigNum(r.bd[1])}</div>
-    <div class="wr-sub" style="--i:3">messages in a single day</div>
-    ${gs&&gs.bestGame?`<div class="wr-small" style="--i:4">…while Shibez was playing <b>${esc(gs.bestGame)}</b> 🎮</div>`:''}`});
+    <div class="wr-sub" style="--i:3">messages in a single ${st?'stream':'day'}</div>
+    ${st&&st.title?`<div class="wr-small" style="--i:4;word-break:break-word">“${esc(st.title)}”</div>`:''}
+    ${gs&&gs.bestGame?`<div class="wr-small" style="--i:5">…while Shibez was playing <b>${esc(gs.bestGame)}</b> 🎮</div>`:''}`;}});
+  // ---- extra personal slides (all computed from data every record already has)
+  { const dcs=(r.dc?(Array.isArray(r.dc)?r.dc:Object.entries(r.dc)):[]).map(([d,c])=>[d,+c]).filter(x=>x[1]>0);
+    if(dcs.length>=3){
+      const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], wd=Array(7).fill(0);
+      dcs.forEach(([d,c])=>{ const [y,m,dd]=d.split('-').map(Number); wd[new Date(Date.UTC(y,m-1,dd)).getUTCDay()]+=c; });
+      const wi=peakIdx(wd), wt=wd.reduce((t,v)=>t+v,0), wk=wd[0]+wd[6];
+      S.push({t:T('#2f66c9','#f4f8ff','#0f2c66','#ffd84d'), h:()=>`
+    <div class="wr-lead" style="--i:0">Your favorite day to chat</div>
+    <div class="wr-h xl" style="--i:1;font-size:58px">${DAYS[wi]}</div>
+    <div class="wr-sub" style="--i:2"><b>${fmt(wd[wi])}</b> messages · ${pct(wd[wi],wt,0)}% of your year</div>
+    <div style="--i:3;width:100%">${bars(wd,['S','M','T','W','T','F','S'],{stag:70, tip:(v,i)=>`${DAYS[i]} · ${fmt(v)} message${v===1?'':'s'} · ${pct(v,wt,0)}% of yours`})}</div>
+    <div style="--i:4"><span class="wr-pill">${wk/wt>=.5?'Weekend warrior 🎉':'Weekday regular 💼'}</span></div>`});
+      if(dcs.length>=5) S.push({t:T('#7a2fb8','#fbf5ff','#2d0f4d','#ffd84d'), h:()=>{ const td=[...dcs].sort((a,b)=>b[1]-a[1]).slice(0,5); return `
+    <div class="wr-lead" style="--i:0">Your biggest days in chat</div>
+    <div class="wr-rank" style="--i:1;grid-template-columns:1fr">${td.map((x,k)=>{ const g=dayGames(x[0],2); return `<div${g.length?' style="flex-wrap:wrap"':''}><span>${k+1}</span><span class="nm">${dayLabel(x[0])}</span><span class="ct">${fmt(x[1])}</span>${g.length?`<span class="gm">🎮 ${g.map(esc).join(' · ')}</span>`:''}</div>`; }).join('')}</div>
+    <div class="wr-small" style="--i:2">messages sent on those days</div>`;}});
+    }
+  }
   if(gs&&gs.rank.length) S.push({t:T('#2f7a58','#effff5','#0f3b28','#ecd45a'), h:()=>{ const [g,m,d]=gs.rank[0], more=gs.rank.slice(1,5);
     const src=boxArt(g);
     return `
@@ -3269,6 +3311,31 @@ function buildSlides(r, meta){
     <div class="wr-lead" style="--i:0">Your top 10, in order</div>
     <div class="wr-emogrid" style="--i:1">${r.em.map(([n,c],i)=>`<div data-tip="${esc(n)} · ${fmt(c)}×" style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
     <div class="wr-sub" style="--i:2"><b>${fmt(r.ed)}</b> different emote${r.ed===1?'':'s'} used</div>`});
+  // signature emote: your most-used emote that is NOT in chat's top 10 (or r.se=[name,yourCount,chatTotal] if the builder provides it)
+  { const CC=meta.channel||{}, G={}; [CC.topEmotes,CC.channelEmotes,CC.leastEmotes].forEach(l=>(l||[]).forEach(e=>{ if(e&&G[e[0]]==null) G[e[0]]=+e[1]; }));
+    const topSet=new Set((CC.topEmotes||[]).slice(0,10).map(e=>e[0])); let se=null;
+    if(Array.isArray(r.se)&&r.se[0]) se=[r.se[0],+r.se[1]||0,+r.se[2]||null];
+    else if(topSet.size&&r.em.length){
+      let best=null, bs=-1;                                       // r.em is sorted by your count, so with no chat totals the first non-top-10 emote wins
+      r.em.filter(x=>x&&!topSet.has(x[0])).forEach(e=>{ const g=G[e[0]], sh=(g&&g>=e[1])?e[1]/g:0; if(sh>bs){ bs=sh; best=e; } });
+      if(best) se=[best[0],best[1],G[best[0]]||null];
+    }
+    if(se) S.push({k:'sigEmote',t:T('#c0357a','#fff5fa','#4a0f2c','#ffd84d'), h:()=>{ const share=se[2]&&se[2]>=se[1]?se[1]/se[2]*100:0; return `
+    <div class="wr-lead" style="--i:0">Your signature emote</div>
+    <div class="wr-rays" style="--i:1">${emo(se[0],'wr-emobig')||`<div class="wr-h xl" style="position:relative">${esc(se[0])}</div>`}</div>
+    <div class="wr-h xl" style="--i:2">${esc(se[0])}</div>
+    <div class="wr-sub" style="--i:3">used <b>${fmt(se[1])}</b> time${se[1]===1?'':'s'}</div>
+    <div class="wr-small" style="--i:4">${share>=5?`that's <b>${Math.round(share)}%</b> of every use in chat — it's basically yours`:`not even in chat's top 10 — that one's all you`}</div>`;}});
+  }
+  { const mine=myClips(WR.login);
+    if(mine.length) S.push({k:'clips',t:T('#7b3fc4','#fbf6ff','#2f1060','#ffd84d'), h:()=>{ const b=mine[0], tv=mine.reduce((t,c)=>t+(c.view_count||0),0), ok=u=>/^https:\/\//.test(u||'')?u:'#'; return `
+    <div class="wr-lead" style="--i:0">Clips you made</div>
+    <div style="--i:1">${bigNum(mine.length)}</div>
+    <div class="wr-h sm" style="--i:2">clip${mine.length===1?'':'s'} of Shibez 🎬</div>
+    ${b.thumbnail_url?`<div style="--i:3"><a class="wr-tl" href="${esc(ok(b.url))}" target="_blank" rel="noopener" title="Watch your best clip"><img class="wr-thumb" src="${esc(ok(b.thumbnail_url))}" alt="" onerror="this.style.display='none'"></a></div>`:''}
+    <div class="wr-sub" style="--i:4;word-break:break-word">best: “${esc(b.title)}” · <b>${fmt(b.view_count)}</b> views</div>
+    <div class="wr-small" style="--i:5"><b>${fmt(tv)}</b> total views across your clips</div>`;}});
+  }
   const rw=(r.rw||[]).filter(x=>meta.rewards&&meta.rewards[x[0]]);
   if(rw.length||r.ps>0) S.push({t:T('#a8680c','#fff9e6','#3d2403','#fff3c4'), h:()=>rw.length?`
     <div class="wr-lead" style="--i:0">Your go-to channel point redeem</div>
@@ -3394,9 +3461,17 @@ async function lookup(raw){
     const r = await loadRecord(login);
     if(!r){ showIntro(`No messages from "${esc(login)}" in ${WR.meta.year}. Check the spelling?`); return; }
     WR.login = login; WR.rec = r; WR.mode='user';
+    getClips();
     await Promise.race([fetchAvatars([login, r.tb[0]&&r.tb[0][0], ...r.to.slice(0,3).map(x=>x[0])]), new Promise(res=>setTimeout(res,1500))]);
+    const clipsNow=await withTimeout(getClips(),8000); WR.clipsAll=clipsNow||[];
     wrSet('wrapped2026/user/'+encodeURIComponent(login));
     WR.slides = buildSlides(r, WR.meta); WR.btnPause=false; syncPause(); show(0);
+    if(!clipsNow) getClips().then(all=>{                          // clips were slow: add the card live instead of losing it
+      if(!all||!all.length||WR.mode!=='user'||WR.login!==login||WR.rec!==r||!WR.slides.length) return;
+      WR.clipsAll=all; const ns=buildSlides(r,WR.meta); if(ns.length===WR.slides.length) return;
+      const ci=ns.findIndex(x=>x.k==='clips'); WR.slides=ns; if(ci>=0&&WR.i>=ci) WR.i++;
+      renderProgress(); $('wrPrev').disabled=WR.i<=0; $('wrNext').disabled=WR.i>=WR.slides.length-1;
+    });
   }catch(err){
     console.warn('[wrapped]',err);
     showIntro(err.message==='nodata' ? 'Wrapped data isn\'t published yet — check back soon!' : 'Couldn\'t load Wrapped. Try again.');
@@ -3504,6 +3579,46 @@ async function loadViewerStats(Y){
   }catch(e){ console.warn('[wrapped] viewer stats',e); return null; }
 }
 const fmtDur=sec=>`${Math.floor(sec/3600)}h ${Math.round(sec%3600/60)}m`;
+// ---------- clips: pulled live from Helix with the same client id + bot-published app token the rest of the site uses
+// (only used when the published data has no meta.channel.clips). Helix returns clips sorted by views, up to 10 pages of 100.
+async function loadClipsAll(Y){
+  try{
+    const token=await fetchTwitchToken();
+    const H={'Client-ID':DEFAULTS.twitchClientId,'Authorization':'Bearer '+token};
+    const iso=d=>d.toISOString().replace('.000Z','Z');
+    // one window per month, fetched in parallel: each window gets its own 1000-clip Helix ceiling and the whole thing is ~10x faster than paging a whole year in a row
+    const month=async m=>{
+      const a=new Date(Date.UTC(Y,m,1)), b=new Date(Date.UTC(Y,m+1,1)); if(a.getTime()>Date.now()) return {rows:[],capped:false,ok:true};
+      const rows=[]; let cur='', capped=false;
+      for(let p=0;p<10;p++){
+        const u=`https://api.twitch.tv/helix/clips?broadcaster_id=${SHLBEZ_TWITCH_ID}&first=100&started_at=${iso(a)}&ended_at=${iso(b)}${cur?'&after='+cur:''}`;
+        const r=await fetch(u,{headers:H}); if(!r.ok) return {rows,capped,ok:rows.length>0||p>0};
+        const d=await r.json(); if(!d.data||!d.data.length) break;
+        rows.push(...d.data); cur=(d.pagination&&d.pagination.cursor)||''; if(!cur) break; if(p===9) capped=true;
+      }
+      return {rows,capped,ok:true};
+    };
+    const parts=await Promise.all(Array.from({length:12},(_,m)=>month(m).catch(()=>({rows:[],capped:false,ok:false}))));
+    if(!parts.some(x=>x.ok)) return null;                     // every window failed (bad token, offline…) → treat as "no data", not "no clips"
+    const seen=new Set(), out=[];
+    parts.forEach(x=>x.rows.forEach(c=>{ if(c&&!seen.has(c.id)){ seen.add(c.id); out.push(c); } }));
+    out.sort((a,b)=>b.view_count-a.view_count); out.capped=parts.some(x=>x.capped);
+    return out;
+  }catch(e){ console.warn('[wrapped] clips',e); return null; }
+}
+// a failed load (null) is not cached, so the next call retries
+const getClips=()=>WR.clipsP||(WR.clipsP=loadClipsAll(WR.year).then(r=>{ if(!r) WR.clipsP=null; return r; }));
+const withTimeout=(pr,ms)=>Promise.race([pr,new Promise(res=>setTimeout(()=>res(null),ms))]);
+function clipSummary(all){
+  if(!all||!all.length) return null;
+  return {top:all.slice(0,10).map(c=>[c.id,c.title,c.creator_name,c.view_count,(c.created_at||'').slice(0,10),c.thumbnail_url,c.url]), total:all.length, more:!!all.capped};
+}
+function myClips(login){
+  const all=WR.clipsAll||[]; let me=null;
+  try{ if(typeof _profUser!=='undefined'&&_profUser&&_profUser.login===login) me=_profUser.id; }catch(_){}
+  const dn=String((WR.rec&&WR.rec.d)||'').toLowerCase();
+  return all.filter(c=>{ const n=String(c.creator_name||'').toLowerCase(); return n===login||(dn&&n===dn)||(me&&c.creator_id===me); });
+}
 function buildChannelSlides(meta){
   const C=meta.channel||{}, S=[], Y=meta.year, top=meta.top||[], TM=meta.totalMessages, TC=meta.totalChatters, TS=meta.totalStreams;
   const ss=streamStats(meta.year);
@@ -3514,6 +3629,9 @@ function buildChannelSlides(meta){
 
   // ---- new chat-wide slides (each only shows when its data exists in meta.channel)
   const nm2=t=>t[1]||t[0];
+  // sub emotes are locked to subscribers, so they can't be "forgotten" by chat — keep them out of the least-used slide
+  const subSet=new Set([...(C.subOnly?(C.channelEmotes||[]).map(e=>e[0]):[]), ...(C.subEmoteNames||[])].map(n=>String(n).toLowerCase()));
+  const least=(C.leastEmotes||[]).filter(e=>e&&!subSet.has(String(e[0]).toLowerCase()));
   const emoSlides=(list,leadTop,leadGrid,thTop,thGrid)=>{
     if(!has(list)) return;
     S.push({k:'subTop',t:thTop, h:()=>{ const t=list[0]; return `
@@ -3670,9 +3788,9 @@ function buildChannelSlides(meta){
     ${out.length>3?`<div class="wr-rank" style="--i:2">${out.slice(3,8).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(nm2(x))}</span><span class="ct">${x[2]}×</span></div>`).join('')}</div>`:''}`}); }
 
   // ---- extra chat-wide slides: least-used emotes, subs, gifts, bits, channel points, TTS
-  if(has(C.leastEmotes)) S.push({k:'leastEmotes',t:T('#5d6b8a','#f5f8ff','#232c45','#ffd84d'), h:()=>`
+  if(least.length>=3) S.push({k:'leastEmotes',t:T('#5d6b8a','#f5f8ff','#232c45','#ffd84d'), h:()=>`
     <div class="wr-lead" style="--i:0">The emotes chat forgot about</div>
-    <div class="wr-emogrid" style="--i:1">${C.leastEmotes.slice(0,10).map(([n,c],i)=>`<div data-tip="${esc(n)} · ${fmt(c)}×" style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
+    <div class="wr-emogrid" style="--i:1">${least.slice(0,10).map(([n,c],i)=>`<div data-tip="${esc(n)} · ${fmt(c)}×" style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
     <div class="wr-sub" style="--i:2">our <b>least used</b> channel emotes 🥲</div>
     <div class="wr-small" style="--i:3">use them more, chat</div>`});
 
@@ -3743,7 +3861,7 @@ function buildChannelSlides(meta){
     <div class="wr-small" style="--i:3">the mods who ran the most commands in chat — thanks for keeping it running</div>`});
 
   // ---- YouTube Shorts + Twitch clips (only present when the builder was given --yt-key / --twitch-id, or channel-extra.json has them)
-  { const sh=C.shorts, cl=C.clips, safe=u=>/^https:\/\//.test(u||'')?u:'#', yt=id=>encodeURIComponent(id);
+  { const sh=C.shorts, cl=(C.clips&&has(C.clips.top))?C.clips:clipSummary(WR.clipsAll), safe=u=>/^https:\/\//.test(u||'')?u:'#', yt=id=>encodeURIComponent(id);
     if(C.videos&&has(C.videos.top)) S.push({k:'topVideos',t:T('#1d3f8a','#f3f7ff','#0a1c47','#ffd84d'), h:()=>{ const vd=C.videos, t3=vd.top.slice(0,3); return `
     <div class="wr-lead" style="--i:0">Your top ${t3.length>1?t3.length+' ':''}uploads of ${Y}</div>
     <div class="wr-vpod" style="--i:1">${t3.map(([id,title,v],i)=>`<div class="v${i+1}" style="--d:${i*140}ms"><a class="wr-tl" href="https://www.youtube.com/watch?v=${yt(id)}" target="_blank" rel="noopener" title="${esc(title)}"><span class="rb">${i+1}</span><img class="wr-vthumb" src="https://i.ytimg.com/vi/${yt(id)}/mqdefault.jpg" alt="" onerror="this.style.visibility='hidden'"></a><div class="n">${esc(title)}</div><div class="c">${fmt(v)} views${t3[i][3]?` · ${esc(shortDay(t3[i][3]))}`:''}</div></div>`).join('')}</div>
@@ -3758,11 +3876,12 @@ function buildChannelSlides(meta){
     if(sh&&has(sh.top)&&sh.top.length>=3) S.push({k:'topShort',t:T('#a81f1b','#fff4f2','#3a0807','#ffd84d'), h:()=>{ const t3=sh.top.slice(0,3), order=[1,0,2]; return `
     <div class="wr-lead" style="--i:0">Your most viewed Shorts</div>
     <div class="wr-pod sh" style="--i:1">${order.map(i=>{ const [id,title,v]=t3[i]; return `<div class="p${i+1}" style="--d:${(2-i)*140}ms"><a class="wr-tl" href="https://www.youtube.com/shorts/${yt(id)}" target="_blank" rel="noopener" title="${esc(title)}"><img class="wr-sthumb" src="https://i.ytimg.com/vi/${yt(id)}/hqdefault.jpg" alt="" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://i.ytimg.com/vi/${yt(id)}/mqdefault.jpg'}else{this.style.visibility='hidden'}"></a><div class="n">${esc(title)}</div><div class="c">${fmt(v)} views</div><div class="blk">${i+1}</div></div>`; }).join('')}</div>
-    <div class="wr-small" style="--i:2">tap a Short to watch</div>`;}});
+    ${sh.top.length>3?`<div class="wr-srank low" style="--i:2">${sh.top.slice(3,7).map((x,k)=>`<a class="wr-srow" href="https://www.youtube.com/shorts/${yt(x[0])}" target="_blank" rel="noopener"><span class="rk">${k+4}</span><img src="https://i.ytimg.com/vi/${yt(x[0])}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="nm">${esc(x[1])}</span><span class="ct">${fmt(x[2])}</span></a>`).join('')}</div>`:''}
+    <div class="wr-small" style="--i:3">tap a Short to watch</div>`;}});
 
-    if(sh&&has(sh.top)&&sh.top.length>3) S.push({k:'topShorts10',t:T('#8c1a17','#fff4f2','#2e0605','#ffd84d'), h:()=>`
+    if(sh&&has(sh.top)&&sh.top.length>7) S.push({k:'topShorts10',t:T('#8c1a17','#fff4f2','#2e0605','#ffd84d'), h:()=>`
     <div class="wr-lead" style="--i:0">Top ${Math.min(10,sh.top.length)} Shorts of ${Y}</div>
-    <div class="wr-srank" style="--i:1">${sh.top.slice(0,10).map((x,k)=>`<a class="wr-srow" href="https://www.youtube.com/shorts/${yt(x[0])}" target="_blank" rel="noopener"><span class="rk">${k+1}</span><img src="https://i.ytimg.com/vi/${yt(x[0])}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="nm">${esc(x[1])}</span><span class="ct">${fmt(x[2])}</span></a>`).join('')}</div>
+    <div class="wr-shgrid" style="--i:1">${sh.top.slice(0,10).map((x,k)=>`<a href="https://www.youtube.com/shorts/${yt(x[0])}" target="_blank" rel="noopener" title="${esc(x[1])} · ${fmt(x[2])} views" style="--d:${k*60}ms"><span class="rk">${k+1}</span><img src="https://i.ytimg.com/vi/${yt(x[0])}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${fmt(x[2])}</b></a>`).join('')}</div>
     <div class="wr-small" style="--i:2;font-size:13px;opacity:.75">views · tap one to watch</div>`});
 
     if(sh&&has(sh.top)&&sh.top.length<3) S.push({k:'topShort',t:T('#a81f1b','#fff4f2','#3a0807','#ffd84d'), h:()=>{ const [id,title,v,d]=sh.top[0], more=sh.top.slice(1,4); return `
@@ -3818,11 +3937,12 @@ function buildChannelSlides(meta){
     <div class="wr-toast" id="wrToast"></div>`;}});
   // ---- slide order: edit this list to reorder. Slides that aren't listed go just before the final card; the final card is always last.
   { const ORDER=[
-      'intro','total','wall',                                   // the channel at a glance
-      'streams','streamMonth','game','peakViewers','viewersMonthly','topVideos','shorts','topShort','topShorts10',   // what Shibez streamed + who watched
-      'chatMonth','chatHour','weekday','bestDay','topDays','live','clip1','clips5',      // when chat shows up + its clips
-      'word','emote1','emoteTop10','subTop','subGrid','leastEmotes',    // how chat talks
-      'tagged','loyal','newChatters','raidsIn','bigRaid','raidsOut',    // the community
+      'intro','total','wall','newChatters',                     // the channel at a glance + welcome
+      'streams','streamMonth','game','peakViewers','viewersMonthly',   // what Shibez streamed + who watched
+      'topVideos','shorts','topShort','topShorts10','clip1','clips5',   // the content: videos, Shorts, clips
+      'chatMonth','chatHour','weekday','bestDay','topDays','live',      // when chat shows up
+      'word','emote1','emoteTop10','subTop','subGrid','leastEmotes',    // how chat talks (forgotten emotes = the punchline)
+      'tagged','loyal','raidsIn','bigRaid','raidsOut',                  // the community
       'topSubs','subsYear','gifters','cheerers','spenders','redeem','tts', // supporting the channel
       'mods','topMods',                                         // keeping chat clean
       'milestones','top1','topChatters'                         // big finish
@@ -3838,6 +3958,7 @@ async function openChannelStory(){
   const m=WR.meta, C=m.channel||{};
   WR.mode='channel'; WR.login=''; WR.rec=null;
   WR.vs=await Promise.race([loadViewerStats(m.year), new Promise(res=>setTimeout(()=>res(null),5000))]);
+  if(!(C.clips&&Array.isArray(C.clips.top)&&C.clips.top.length)) WR.clipsAll=await withTimeout(getClips(),7000);
   await Promise.race([fetchAvatars([...(m.top||[]).slice(0,10).map(t=>t[0]), ...(C.topTagged||[]).slice(0,3).map(t=>t[0]), ...(C.raidsIn||[]).slice(0,3).map(t=>t[0]), ...(C.raidedOut||C.hosted||[]).slice(0,3).map(t=>t[0]), ...(C.topMods||[]).slice(0,3).map(t=>t[0]), C.biggestRaid&&C.biggestRaid[1]].filter(Boolean)), new Promise(res=>setTimeout(res,1500))]);
   wrSet('wrapped2026/chat');
   WR.slides=buildChannelSlides(m); WR.btnPause=false; syncPause(); show(0);
@@ -3897,7 +4018,7 @@ try{ if(sessionStorage.getItem('shibez_wrapped_after_login')){ let n=0; const iv
 window.openWrapped = async function(login){
   $('wrappedModal').classList.add('open');
   WR.rec=null; showIntro();
-  try{ await loadMeta(); if($('wrappedModal').classList.contains('open') && !WR.rec && !WR.slides.length) showIntro(); }
+  try{ await loadMeta(); getClips(); if($('wrappedModal').classList.contains('open') && !WR.rec && !WR.slides.length) showIntro(); }
   catch(e){ showIntro('Wrapped data isn\'t published yet — check back soon!'); }
   if(login) lookup(login);
 };
