@@ -2911,6 +2911,7 @@ body.is-admin .grid-card-parts{left:40px}
 .wr-rank div{display:flex;gap:8px;align-items:baseline;font-weight:800;font-size:18px;border-bottom:1px solid color-mix(in srgb,var(--fg) 30%,transparent);padding:5px 0}
 .wr-rank .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wr-rank .ct{font-weight:500;opacity:.9}
+.wr-rank .gm{flex-basis:100%;font-weight:500;font-size:13px;opacity:.8;padding-left:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wr-rays{position:relative;display:flex;align-items:center;justify-content:center;width:100%}
 .wr-rays::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--fg) 15%,transparent) 0 8deg,transparent 8deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 20%,transparent 68%);mask-image:radial-gradient(circle,#000 20%,transparent 68%);animation:wrSpin 40s linear infinite}
 @keyframes wrSpin{to{transform:rotate(360deg)}}
@@ -3107,6 +3108,20 @@ function gameStats(r){
     out.rank=Object.entries(agg).map(([g,e])=>[g,Math.round(e.msgs),e.days]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
     return out;
   }catch(e){ console.warn('[wrapped] gameStats',e); return null; }
+}
+// categories (games) streamed on one UTC day, longest first — used under each of chat's busiest days
+function dayGames(day,max=3){
+  try{
+    if(typeof allStreams==='undefined'||!Array.isArray(allStreams)||typeof getCategoryDurations!=='function') return [];
+    let st=null; allStreams.forEach(s=>{ if(s&&s.day===day) st=s; });
+    if(!st) return [];
+    const seen=new Set(), out=[];
+    Object.entries(getCategoryDurations(st)).filter(([l,sec])=>sec>0&&!NOT_A_GAME.has(String(l).toLowerCase().trim())).sort((a,b)=>b[1]-a[1]).forEach(([l])=>{
+      const t=(typeof translateGameLabel==='function'?translateGameLabel(l):l)||l;
+      if(!seen.has(t)){ seen.add(t); out.push(t); }
+    });
+    return out.slice(0,max);
+  }catch(e){ return []; }
 }
 const boxArt = g => (typeof chapterBoxArtSrc==='function')?chapterBoxArtSrc(g):'';
 
@@ -3561,7 +3576,7 @@ function buildChannelSlides(meta){
 
   if(has(C.topDays)&&C.topDays.length>1) S.push({t:T('#7a2fb8','#fbf5ff','#2d0f4d','#ffd84d'), h:()=>`
     <div class="wr-lead" style="--i:0">Chat's busiest days</div>
-    <div class="wr-rank" style="--i:1;grid-template-columns:1fr">${C.topDays.slice(0,6).map((x,k)=>`<div><span>${k+1}</span><span class="nm">${dayLabel(x[0])}</span><span class="ct">${fmt(x[1])}</span></div>`).join('')}</div>`});
+    <div class="wr-rank" style="--i:1;grid-template-columns:1fr">${C.topDays.slice(0,6).map((x,k)=>{ const g=dayGames(x[0]); return `<div${g.length?' style="flex-wrap:wrap"':''}><span>${k+1}</span><span class="nm">${dayLabel(x[0])}</span><span class="ct">${fmt(x[1])}</span>${g.length?`<span class="gm">🎮 ${g.map(esc).join(' · ')}</span>`:''}</div>`; }).join('')}</div>`});
 
   if(has(C.weekdays)&&C.weekdays.length===7) S.push({t:T('#2f66c9','#f4f8ff','#0f2c66','#ffd84d'), h:()=>{ const wi=peakIdx(C.weekdays), DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']; return `
     <div class="wr-lead" style="--i:0">Chat's favorite day of the week</div>
@@ -3588,7 +3603,6 @@ function buildChannelSlides(meta){
     <div class="wr-emogrid" style="--i:1">${C.topEmotes.slice(0,10).map(([n,c],i)=>`<div data-tip="${esc(n)} · ${fmt(c)}×" style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
     ${C.emoteKinds?`<div class="wr-sub" style="--i:2"><b>${fmt(C.emoteKinds)}</b> different emotes used</div>`:''}`});
 
-  emoSlides(C.channelEmotes,"Our own emote of the year","Our channel's top emotes",T('#c0357a','#fff5fa','#4a0f2c','#ffd84d'),T('#7b3fc4','#fbf6ff','#2f1060','#ffd84d'));
 
   if(has(C.topWords)) S.push({t:T('#1677ac','#f7fcff','#14285c','#ecd45a'), h:()=>{ const t=C.topWords[0]; return `
     <div class="wr-lead" style="--i:0">The word chat kept saying</div>
