@@ -2903,11 +2903,11 @@ body.is-admin .grid-card-parts{left:40px}
 .wr-streak{font-size:84px;font-weight:800;letter-spacing:-4px;line-height:1;text-shadow:4px 4px 0 var(--ac)}
 .wr-pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;width:100%}
 .wr-pod>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;animation:wrPop .65s calc(.35s + var(--d)) both cubic-bezier(.2,.9,.25,1.15)}
-.wr-pod .n{font-weight:800;font-size:18px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr-pod .n{font-weight:800;font-size:15px;line-height:1.12;max-width:100%;overflow-wrap:anywhere;text-align:center}
 .wr-pod .c{font-weight:500;font-size:15px;opacity:.9}
 .wr-pod .blk{width:100%;border-radius:14px 14px 0 0;border:2.5px solid var(--fg);border-bottom:0;background:color-mix(in srgb,var(--fg) 14%,transparent);font-size:42px;font-weight:800;padding-top:4px}
 .wr-pod .p1 .blk{height:92px;background:var(--fg);color:var(--bg);box-shadow:4px 4px 0 var(--ac)}.wr-pod .p2 .blk{height:62px}.wr-pod .p3 .blk{height:42px}
-.wr-rank{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;width:100%;text-align:left}
+.wr-rank{display:grid;grid-template-columns:1fr;gap:3px;width:100%;text-align:left}
 .wr-rank div{display:flex;gap:8px;align-items:baseline;font-weight:800;font-size:18px;border-bottom:1px solid color-mix(in srgb,var(--fg) 30%,transparent);padding:5px 0}
 .wr-rank .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wr-rank .ct{font-weight:500;opacity:.9}
@@ -2947,6 +2947,10 @@ body.is-admin .grid-card-parts{left:40px}
 .wr-nav:hover{transform:scale(1.08)}
 .wr-nav:disabled{opacity:.25;cursor:default;transform:none}
 @media(max-width:640px){#wrappedModal.story .wr-nav{display:none}}
+.wr-body [data-tip]{pointer-events:auto;cursor:default}
+.wr-col:hover .wr-b{filter:brightness(1.3)}
+.wr-emogrid>div[data-tip]:hover img,.wr-emogrid>div[data-tip]:hover .ph{transform:scale(1.12);transition:transform .15s}
+.wr-tip{position:absolute;z-index:20;display:none;transform:translate(-50%,-100%);background:#fff;color:#1a0b3d;font-weight:800;font-size:14px;padding:7px 13px;border-radius:12px;box-shadow:3px 3px 0 var(--ac);white-space:nowrap;pointer-events:none;max-width:92%}
 .wr-hit{position:absolute;top:70px;bottom:0;z-index:3}
 .wr-hit.l{left:0;width:32%}.wr-hit.r{right:0;width:68%}
 .wr-toast{font-size:14px;font-weight:700;min-height:18px}
@@ -2974,6 +2978,7 @@ body.is-admin .grid-card-parts{left:40px}
     <div class="wr-prog" id="wrProg"></div>
     <div class="wr-cnt" id="wrCnt"></div>
     <div class="wr-ctl"><button id="wrPause" aria-label="Pause">❚❚</button><button onclick="wrappedClose()" aria-label="Close">✕</button></div>
+    <div class="wr-tip" id="wrTip"></div>
     <div class="wr-hit l" id="wrHitL"></div><div class="wr-hit r" id="wrHitR"></div>
     <div class="wr-body" id="wrBody"></div>
   </div>
@@ -3107,7 +3112,7 @@ const boxArt = g => (typeof chapterBoxArtSrc==='function')?chapterBoxArtSrc(g):'
 
 function bars(vals, labels, opts={}){
   const max = Math.max(...vals,1), pk = peakIdx(vals);
-  const col = vals.map((v,i)=>`<div class="wr-col"><div class="wr-b${i===pk?' pk':''}" style="--h:${Math.max(v/max*100,2)}%;--d:${i*(opts.stag||40)}ms"></div></div>`).join('');
+  const col = vals.map((v,i)=>`<div class="wr-col"${opts.tip?` data-tip="${esc(opts.tip(v,i))}"`:''}><div class="wr-b${i===pk?' pk':''}" style="--h:${Math.max(v/max*100,2)}%;--d:${i*(opts.stag||40)}ms"></div></div>`).join('');
   const ax = labels.map((l,i)=>`<span>${(opts.every?i%opts.every===0:true)?l:''}</span>`).join('');
   return `<div class="wr-bars${opts.tight?' tight':''}">${col}</div><div class="wr-axis${opts.tight?' tight':''}">${ax}</div>`;
 }
@@ -3155,7 +3160,7 @@ function buildSlides(r, meta){
     <div class="wr-lead" style="--i:0">The month you couldn't stop typing</div>
     <div class="wr-h xl" style="--i:1">${r.m[mi]?MOF[mi]:'None'}</div>
     <div class="wr-sub" style="--i:2"><b>${fmt(r.m[mi])}</b> messages</div>
-    <div style="--i:3;width:100%">${bars(r.m, MO.map(m=>m[0]), {stag:55})}</div>`});
+    <div style="--i:3;width:100%">${bars(r.m, MO.map(m=>m[0]), {stag:55, tip:(v,i)=>`${MOF[i]} · ${fmt(v)} message${v===1?'':'s'} · ${pct(v,r.n,0)}% of your year`})}</div>`});
   if(r.bd) S.push({t:T('#6136bb','#faf7ff','#d34c91','#ecd45a'), h:()=>`
     <div class="wr-lead" style="--i:0">One day you really went for it</div>
     <div class="wr-h" style="--i:1;font-size:38px">${dayLabel(r.bd[0])}</div>
@@ -3174,7 +3179,7 @@ function buildSlides(r, meta){
   S.push({t:T('#1f8aa8','#f0fcff','#0b3d52','#ff7ab8'), h:()=>`
     <div class="wr-lead" style="--i:0">The hour chat could count on you</div>
     <div class="wr-h xl" style="--i:1">${hLabel(ph)}</div>
-    <div style="--i:2;width:100%">${bars(lh, lh.map((_,h)=>hShort(h)), {tight:true, every:6, stag:25})}</div>
+    <div style="--i:2;width:100%">${bars(lh, lh.map((_,h)=>hShort(h)), {tight:true, every:6, stag:25, tip:(v,i)=>`${hLabel(i)} – ${hLabel((i+1)%24)} · ${fmt(v)} message${v===1?'':'s'} · ${pct(v,r.n,0)}% of yours`})}</div>
     <div style="--i:3"><span class="wr-pill">${persona(ph)}</span></div>
     <div class="wr-small" style="--i:4">your local time</div>`});
   S.push({t:T('#c9621c','#fff6ee','#4a1f06','#ffe2c4'), h:()=>`
@@ -3218,20 +3223,36 @@ function buildSlides(r, meta){
     <div class="wr-small" style="--i:2">Pure text. Respect.</div>`;}});
   if(r.em.length>1) S.push({t:T('#5a5fc7','#f5f4ff','#2a2f78','#c8c2ff'), h:()=>`
     <div class="wr-lead" style="--i:0">Your top 10, in order</div>
-    <div class="wr-emogrid" style="--i:1">${r.em.map(([n,c],i)=>`<div style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
+    <div class="wr-emogrid" style="--i:1">${r.em.map(([n,c],i)=>`<div data-tip="${esc(n)} · ${fmt(c)}×" style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
     <div class="wr-sub" style="--i:2"><b>${fmt(r.ed)}</b> different emote${r.ed===1?'':'s'} used</div>`});
   const rw=(r.rw||[]).filter(x=>meta.rewards&&meta.rewards[x[0]]);
-  if(rw.length) S.push({t:T('#a8680c','#fff9e6','#3d2403','#fff3c4'), h:()=>`
+  if(rw.length||r.ps>0) S.push({t:T('#a8680c','#fff9e6','#3d2403','#fff3c4'), h:()=>rw.length?`
     <div class="wr-lead" style="--i:0">Your go-to channel point redeem</div>
     <div class="wr-h xl" style="--i:1;font-size:${meta.rewards[rw[0][0]].length>14?44:60}px;word-break:break-word">${esc(meta.rewards[rw[0][0]])}</div>
     <div class="wr-sub" style="--i:2">redeemed <b>${fmt(rw[0][1])}</b> time${rw[0][1]===1?'':'s'}</div>
-    ${rw.length>1?`<div class="wr-pills" style="--i:3">${rw.slice(1).map(x=>`<span class="wr-pill">${esc(meta.rewards[x[0]])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`:''}`});
+    ${rw.length>1?`<div class="wr-pills" style="--i:3">${rw.slice(1).map(x=>`<span class="wr-pill">${esc(meta.rewards[x[0]])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`:''}
+    ${r.ps?`<div class="wr-small" style="--i:4">you spent <b>${fmt(r.ps)}</b> channel points on redeems shown in chat</div>`:''}`:`
+    <div class="wr-lead" style="--i:0">Channel points you spent</div>
+    <div style="--i:1">${bigNum(r.ps)}</div>
+    <div class="wr-small" style="--i:2">on redeems that showed up in chat</div>`});
+  if(r.sb>0||r.gf>0||r.bt>0) S.push({t:T('#7a3fc0','#fbf5ff','#35105f','#ffd84d'), h:()=>`
+    <div class="wr-lead" style="--i:0">${r.sb>0?'Your sub streak':'How you showed support'}</div>
+    ${r.sb>0?`<div style="--i:1">${bigNum(r.sb)}</div><div class="wr-h sm" style="--i:2">month${r.sb===1?'':'s'} subscribed 💜</div>`:`<div class="wr-h xl" style="--i:1">💜</div>`}
+    <div class="wr-pills" style="--i:3">${r.gf?`<span class="wr-pill">🎁 ${fmt(r.gf)} gifted sub${r.gf===1?'':'s'}</span>`:''}${r.bt?`<span class="wr-pill">💎 ${fmt(r.bt)} bits cheered</span>`:''}</div>`});
   S.push({t:T('#1677ac','#f7fcff','#14285c','#ecd45a'), h:()=>{ const t=r.w[0]; return t?`
     <div class="wr-lead" style="--i:0">The word you kept coming back to</div>
     <div class="wr-h xl" style="--i:1;word-break:break-word;font-size:${t[0].length>9?50:68}px">${esc(t[0])}</div>
     <div class="wr-sub" style="--i:2">said <b>${fmt(t[1])}</b> time${t[1]===1?'':'s'}</div>
     <div class="wr-pills" style="--i:3">${r.w.slice(1,8).map(x=>`<span class="wr-pill">${esc(x[0])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`:`
     <div class="wr-lead" style="--i:0">The word you kept coming back to</div><div class="wr-h xl" style="--i:1">…none?</div>`;}});
+  if(r.tw) S.push({t:T('#0f7b8a','#f0feff','#053d45','#ffe066'), h:()=>`
+    <div class="wr-lead" style="--i:0">Your chat twin 👯</div>
+    <div style="--i:1">${av(r.tw[0],'l')}</div>
+    <div class="wr-h xl" style="--i:2;font-size:48px;word-break:break-word">@${esc(r.tw[1]||r.tw[0])}</div>
+    <div class="wr-sub" style="--i:3"><b>${r.tw[2]}%</b> match — you two chat the same way</div>
+    ${r.tw[3]&&r.tw[3].length?`<div class="wr-pills" style="--i:4">${r.tw[3].map(x=>`<span class="wr-pill">${esc(x)}</span>`).join('')}</div>`:''}
+    <div class="wr-small" style="--i:5">same favorite emotes, words and people to @</div>
+    <div style="--i:6"><span class="wr-link" data-act="twin" style="pointer-events:auto">see their Wrapped →</span></div>`});
   S.push({t:T('#18181b','#fafafa','#cc4141','#cc4141'), h:()=>{ const [to,bn]=r.bn, tot=to+bn; return `
     <div class="wr-lead" style="--i:0">Run-ins with the mods</div>
     <div style="--i:1">${bigNum(tot)}</div>
@@ -3289,6 +3310,7 @@ function show(i){
   WR.i = Math.max(0, Math.min(i, WR.slides.length-1));
   const s = WR.slides[WR.i];
   setTheme(s.t);
+  try{ hideTip(); }catch(_){}
   const b = $('wrBody'); b.innerHTML = s.h(); b.scrollTop = 0;
   renderProgress(); countUp(b); hydrateAvatars(b);
 }
@@ -3417,8 +3439,30 @@ async function shareCard(){
 
 // ---------- channel-wide wrapped ("the year in chat") — reads meta.top plus the optional meta.channel object
 function shortDay(k){ const [y,m,d]=String(k).split('-').map(Number); return (MO[m-1]||'')+' '+d; }
+function streamStats(Y){
+  try{
+    if(typeof allStreams==='undefined'||!Array.isArray(allStreams)) return null;
+    const list=allStreams.filter(s=>s&&s.day&&String(s.day).startsWith(Y+'-')&&s.totalDuration>0); if(!list.length) return null;
+    const months=Array(12).fill(0), cnt=Array(12).fill(0), days=new Set(); let tot=0, longest=null;
+    list.forEach(s=>{ const m=+String(s.day).slice(5,7)-1; months[m]+=s.totalDuration/3600; cnt[m]++; tot+=s.totalDuration; days.add(s.day); if(!longest||s.totalDuration>longest[1]) longest=[s.day,s.totalDuration]; });
+    let best=0,run=0,prev=null; [...days].sort().forEach(d=>{ const t=Date.parse(d+'T00:00:00Z'); run=(prev!==null&&t-prev===86400000)?run+1:1; if(run>best) best=run; prev=t; });
+    return {hours:tot/3600,count:list.length,months,cnt,longest,avg:tot/list.length,streak:best};
+  }catch(e){ console.warn('[wrapped] streamStats',e); return null; }
+}
+async function loadViewerStats(Y){
+  try{
+    if(typeof _rcFetchViewerStats!=='function') return null;
+    const res=await Promise.all(Array.from({length:12},(_,i)=>_rcFetchViewerStats(`${Y}-${String(i+1).padStart(2,'0')}`).catch(()=>null)));
+    if(!res.some(Boolean)) return null;
+    let peak=null, sum=0, n=0;
+    res.forEach(m=>{ if(!m) return; sum+=m.avg*m.samples; n+=m.samples; Object.entries(m.perDay||{}).forEach(([d,v])=>{ if(!peak||v.peak>peak[1]) peak=[d,v.peak]; }); });
+    return {months:res, peak, avg:n?Math.round(sum/n):0};
+  }catch(e){ console.warn('[wrapped] viewer stats',e); return null; }
+}
+const fmtDur=sec=>`${Math.floor(sec/3600)}h ${Math.round(sec%3600/60)}m`;
 function buildChannelSlides(meta){
   const C=meta.channel||{}, S=[], Y=meta.year, top=meta.top||[], TM=meta.totalMessages, TC=meta.totalChatters, TS=meta.totalStreams;
+  const ss=streamStats(meta.year);
   const has=a=>Array.isArray(a)&&a.length>0, perStream=TS?Math.round(TM/TS):0, gs=gameStats({dc:C.dc,bd:C.bestDay});
   const podium=(list,nm,ct)=>{ const t3=list.slice(0,3), order=t3.length===3?[1,0,2]:t3.map((_,i)=>i);
     return `<div class="wr-pod" style="--i:1">${order.map(i=>`<div class="p${i+1}" style="--d:${(2-i)*140}ms">${av(t3[i][0],i===0?'m':'s')}<div class="n">@${esc(nm(t3[i]))}</div><div class="c">${ct(t3[i])}</div><div class="blk">${i+1}</div></div>`).join('')}</div>`; };
@@ -3435,7 +3479,7 @@ function buildChannelSlides(meta){
     <div class="wr-sub" style="--i:3">used <b>${fmt(t[1])}</b> times</div>`;}});
     if(list.length>1) S.push({t:thGrid, h:()=>`
     <div class="wr-lead" style="--i:0">${leadGrid}</div>
-    <div class="wr-emogrid" style="--i:1">${list.slice(0,10).map(([n,c],i)=>`<div style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>`});
+    <div class="wr-emogrid" style="--i:1">${list.slice(0,10).map(([n,c],i)=>`<div data-tip="${esc(n)} · ${fmt(c)}×" style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>`});
   };
 
   S.push({t:T('#5429a6','#fbf9ff','#d34c91','#b1d94c'), h:()=>`
@@ -3460,14 +3504,29 @@ function buildChannelSlides(meta){
     <div class="wr-lead" style="--i:0">Streams this year</div>
     <div class="wr-h xl" style="--i:1;font-size:100px">${fmt(TS)}</div>
     <div class="wr-sub" style="--i:2">about <b>${fmt(perStream)}</b> messages per stream</div>
-    <div class="wr-pills" style="--i:3">${C.streamHours?`<span class="wr-pill">${fmt(Math.round(C.streamHours))} hours live</span>`:''}${has(C.longestStream)?`<span class="wr-pill">Longest: ${Math.floor(C.longestStream[1]/3600)}h ${Math.round(C.longestStream[1]%3600/60)}m<span>${shortDay(C.longestStream[0])}</span></span>`:''}</div>`});
+    <div class="wr-pills" style="--i:3">${(()=>{ const h=ss?ss.hours:C.streamHours, lg=ss&&ss.longest?ss.longest:(has(C.longestStream)?[C.longestStream[0],C.longestStream[1]]:null); return `${h?`<span class="wr-pill">${fmt(Math.round(h))} hours live</span>`:''}${lg?`<span class="wr-pill">Longest: ${fmtDur(lg[1])}<span>${shortDay(lg[0])}</span></span>`:''}${ss?`<span class="wr-pill">Avg ${fmtDur(ss.avg)}</span>`:''}`; })()}</div>`});
 
-  if(has(C.peakViewers)) S.push({t:T('#0e7a6d','#f0fffc','#053b34','#ffe066'), h:()=>`
+  if(ss&&ss.hours>0) S.push({t:T('#2f7a58','#effff5','#0f3b28','#ecd45a'), h:()=>{ const mi=peakIdx(ss.months); return `
+    <div class="wr-lead" style="--i:0">The month Shibez streamed the most</div>
+    <div class="wr-h xl" style="--i:1">${MOF[mi]}</div>
+    <div class="wr-sub" style="--i:2"><b>${fmt(Math.round(ss.months[mi]))}</b> hours live · ${ss.cnt[mi]} stream${ss.cnt[mi]===1?'':'s'}</div>
+    <div style="--i:3;width:100%">${bars(ss.months.map(v=>Math.round(v*10)/10), MO.map(m=>m[0]), {stag:55, tip:(v,i)=>`${MOF[i]} · ${v} hours · ${ss.cnt[i]} stream${ss.cnt[i]===1?'':'s'}`})}</div>
+    <div class="wr-small" style="--i:4"><b>${fmt(Math.round(ss.hours))}</b> hours in total${ss.streak>1?` · longest run: <b>${ss.streak}</b> days in a row`:''}</div>`;}});
+
+  const vs=WR.vs||null, pkv=has(C.peakViewers)?C.peakViewers:(vs&&vs.peak?vs.peak:null), avgv=C.avgViewers||(vs&&vs.avg)||0;
+  if(pkv) S.push({t:T('#0e7a6d','#f0fffc','#053b34','#ffe066'), h:()=>`
     <div class="wr-lead" style="--i:0">The most people watching at once</div>
-    <div style="--i:1">${bigNum(C.peakViewers[1])}</div>
+    <div style="--i:1">${bigNum(pkv[1])}</div>
     <div class="wr-h sm" style="--i:2">viewers 👀</div>
-    <div class="wr-small" style="--i:3"><b>${dayLabel(C.peakViewers[0])}</b>${C.peakViewers[2]?` · ${esc(C.peakViewers[2])}`:''}</div>
-    ${C.avgViewers?`<div style="--i:4"><span class="wr-pill" style="font-size:16px">${fmt(Math.round(C.avgViewers))} viewers on average</span></div>`:''}`});
+    ${pkv[0]?`<div class="wr-small" style="--i:3"><b>${dayLabel(pkv[0])}</b>${pkv[2]?` · ${esc(pkv[2])}`:''}</div>`:''}
+    <div class="wr-pills" style="--i:4">${avgv?`<span class="wr-pill">${fmt(Math.round(avgv))} viewers on average</span>`:''}${C.hoursWatched?`<span class="wr-pill">${fmt(Math.round(C.hoursWatched))} hours watched</span>`:''}</div>`});
+
+  if(vs&&vs.months.filter(Boolean).length>=2) S.push({t:T('#0e7a8a','#f0fdff','#053f49','#ffe066'), h:()=>{ const av=vs.months.map(m=>m?m.avg:0), mi=peakIdx(av); return `
+    <div class="wr-lead" style="--i:0">Viewers month by month</div>
+    <div class="wr-h xl" style="--i:1">${MOF[mi]}</div>
+    <div class="wr-sub" style="--i:2">had the most — <b>${fmt(av[mi])}</b> viewers on average</div>
+    <div style="--i:3;width:100%">${bars(av, MO.map(m=>m[0]), {stag:55, tip:(v,i)=>vs.months[i]?`${MOF[i]} · avg ${vs.months[i].avg} · peak ${vs.months[i].peak} viewers`:`${MOF[i]} · no data`})}</div>
+    <div class="wr-small" style="--i:4">sampled live while Shibez was streaming</div>`;}});
 
   if(top[0]) S.push({t:T('#b83a62','#fff0f5','#3d1029','#ff9fbf'), h:()=>{ const t=top[0]; return `
     <div class="wr-lead" style="--i:0">The #1 chatter of ${Y}</div>
@@ -3485,12 +3544,12 @@ function buildChannelSlides(meta){
     <div class="wr-lead" style="--i:0">The month chat never stopped</div>
     <div class="wr-h xl" style="--i:1">${MOF[mi]}</div>
     <div class="wr-sub" style="--i:2"><b>${fmt(C.months[mi])}</b> messages</div>
-    <div style="--i:3;width:100%">${bars(C.months, MO.map(m=>m[0]), {stag:55})}</div>`;}});
+    <div style="--i:3;width:100%">${bars(C.months, MO.map(m=>m[0]), {stag:55, tip:(v,i)=>`${MOF[i]} · ${fmt(v)} messages · ${pct(v,TM,0)}% of the year`})}</div>`;}});
 
   if(has(C.hours)&&C.hours.length===24) S.push({t:T('#1f8aa8','#f0fcff','#0b3d52','#ff7ab8'), h:()=>{ const lh=localHours(C.hours), ph=peakIdx(lh); return `
     <div class="wr-lead" style="--i:0">The hour chat comes alive</div>
     <div class="wr-h xl" style="--i:1">${hLabel(ph)}</div>
-    <div style="--i:2;width:100%">${bars(lh, lh.map((_,h)=>hShort(h)), {tight:true, every:6, stag:25})}</div>
+    <div style="--i:2;width:100%">${bars(lh, lh.map((_,h)=>hShort(h)), {tight:true, every:6, stag:25, tip:(v,i)=>`${hLabel(i)} – ${hLabel((i+1)%24)} · ${fmt(v)} messages · ${pct(v,TM,1)}% of chat`})}</div>
     <div class="wr-small" style="--i:3">your local time</div>`;}});
 
   if(has(C.bestDay)) S.push({t:T('#6136bb','#faf7ff','#d34c91','#ecd45a'), h:()=>`
@@ -3508,7 +3567,7 @@ function buildChannelSlides(meta){
     <div class="wr-lead" style="--i:0">Chat's favorite day of the week</div>
     <div class="wr-h xl" style="--i:1;font-size:58px">${DAYS[wi]}</div>
     <div class="wr-sub" style="--i:2"><b>${fmt(C.weekdays[wi])}</b> messages</div>
-    <div style="--i:3;width:100%">${bars(C.weekdays,['S','M','T','W','T','F','S'],{stag:70})}</div>`;}});
+    <div style="--i:3;width:100%">${bars(C.weekdays,['S','M','T','W','T','F','S'],{stag:70, tip:(v,i)=>`${DAYS[i]} · ${fmt(v)} messages · ${pct(v,TM,0)}% of chat`})}</div>`;}});
 
   if(gs&&gs.rank.length) S.push({t:T('#2f7a58','#effff5','#0f3b28','#ecd45a'), h:()=>{ const [g,m,d]=gs.rank[0], more=gs.rank.slice(1,5), src=boxArt(g); return `
     <div class="wr-lead" style="--i:0">The game chat loved most</div>
@@ -3526,7 +3585,7 @@ function buildChannelSlides(meta){
 
   if(has(C.topEmotes)&&C.topEmotes.length>1) S.push({t:T('#5a5fc7','#f5f4ff','#2a2f78','#c8c2ff'), h:()=>`
     <div class="wr-lead" style="--i:0">Chat's top 10 emotes</div>
-    <div class="wr-emogrid" style="--i:1">${C.topEmotes.slice(0,10).map(([n,c],i)=>`<div style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
+    <div class="wr-emogrid" style="--i:1">${C.topEmotes.slice(0,10).map(([n,c],i)=>`<div data-tip="${esc(n)} · ${fmt(c)}×" style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
     ${C.emoteKinds?`<div class="wr-sub" style="--i:2"><b>${fmt(C.emoteKinds)}</b> different emotes used</div>`:''}`});
 
   emoSlides(C.channelEmotes,"Our own emote of the year","Our channel's top emotes",T('#c0357a','#fff5fa','#4a0f2c','#ffd84d'),T('#7b3fc4','#fbf6ff','#2f1060','#ffd84d'));
@@ -3544,7 +3603,7 @@ function buildChannelSlides(meta){
 
   if(has(C.loyal)) S.push({t:T('#3d8f58','#f6fff8','#1f5a38','#d6f26a'), h:()=>`
     <div class="wr-lead" style="--i:0">Never missed a stream</div>
-    <div class="wr-rank" style="--i:1;grid-template-columns:1fr">${C.loyal.slice(0,8).map((x,k)=>`<div><span>${k+1}</span><span class="nm">${esc(x[0])}</span><span class="ct">${x[1]} / ${TS}</span></div>`).join('')}</div>
+    <div class="wr-rank" style="--i:1;grid-template-columns:1fr">${C.loyal.slice(0,10).map((x,k)=>`<div><span>${k+1}</span><span class="nm">${esc(x[0])}</span><span class="ct">${x[1]} / ${TS}</span></div>`).join('')}</div>
     ${has(C.streaks)?`<div class="wr-sub" style="--i:2">🔥 Longest streak: <b>@${esc(C.streaks[0][0])}</b> · ${C.streaks[0][1]} streams in a row</div>`:''}`});
 
   if(has(C.raidsIn)) S.push({t:T('#d6492f','#fff6f2','#4d1307','#ffd84d'), h:()=>`
@@ -3565,6 +3624,47 @@ function buildChannelSlides(meta){
     <div class="wr-lead" style="--i:0">Who we sent our chat to most</div>
     ${podium(out,nm2,t=>t[2]+(t[2]===1?' raid':' raids'))}
     ${out.length>3?`<div class="wr-rank" style="--i:2">${out.slice(3,8).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(nm2(x))}</span><span class="ct">${x[2]}×</span></div>`).join('')}</div>`:''}`}); }
+
+  // ---- extra chat-wide slides: least-used emotes, subs, gifts, bits, channel points, TTS
+  if(has(C.leastEmotes)) S.push({t:T('#5d6b8a','#f5f8ff','#232c45','#ffd84d'), h:()=>`
+    <div class="wr-lead" style="--i:0">The emotes chat forgot about</div>
+    <div class="wr-emogrid" style="--i:1">${C.leastEmotes.slice(0,10).map(([n,c],i)=>`<div data-tip="${esc(n)} · ${fmt(c)}×" style="--d:${i*60}ms">${emo(n)||`<div class="ph">${esc(n)}</div>`}<b>${fmt(c)}</b></div>`).join('')}</div>
+    <div class="wr-sub" style="--i:2">our <b>least used</b> channel emotes 🥲</div>
+    <div class="wr-small" style="--i:3">use them more, chat</div>`});
+
+  if(has(C.topSubs)) S.push({t:T('#7a3fc0','#fbf5ff','#35105f','#ffd84d'), h:()=>`
+    <div class="wr-lead" style="--i:0">The longest-running subscribers</div>
+    ${podium(C.topSubs,nm2,t=>t[2]+(t[2]===1?' month':' months'))}
+    ${C.topSubs.length>3?`<div class="wr-rank" style="--i:2">${C.topSubs.slice(3,8).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(nm2(x))}</span><span class="ct">${x[2]} mo</span></div>`).join('')}</div>`:''}
+    ${C.totalSubEvents?`<div class="wr-small" style="--i:3"><b>${fmt(C.totalSubEvents)}</b> subs, resubs and gifts in ${Y}</div>`:''}`});
+
+  if(has(C.topSubs)&&C.topSubs.some(x=>x[3]>0)) { const bySubs=[...C.topSubs].filter(x=>x[3]>0).sort((a,b)=>b[3]-a[3]); S.push({t:T('#2a6fb0','#f4f9ff','#0f2f54','#ffd84d'), h:()=>`
+    <div class="wr-lead" style="--i:0">Who subscribed the most in ${Y}</div>
+    ${podium(bySubs,nm2,t=>t[3]+(t[3]===1?' sub':' subs'))}
+    <div class="wr-small" style="--i:2">subs + resubs + gifted subs received</div>`}); }
+
+  if(has(C.topGifters)) S.push({t:T('#c2417c','#fff5fa','#4a0f2c','#ffe066'), h:()=>`
+    <div class="wr-lead" style="--i:0">The most generous gifters 🎁</div>
+    ${podium(C.topGifters,nm2,t=>fmt(t[2])+(t[2]===1?' gift':' gifts'))}
+    ${C.topGifters.length>3?`<div class="wr-rank" style="--i:2">${C.topGifters.slice(3,8).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(nm2(x))}</span><span class="ct">${fmt(x[2])}</span></div>`).join('')}</div>`:''}
+    ${C.totalGifts?`<div class="wr-small" style="--i:3"><b>${fmt(C.totalGifts)}</b> gifted subs this year</div>`:''}`});
+
+  if(has(C.topCheerers)) S.push({t:T('#6a3fd1','#f7f3ff','#2a1062','#4dd0e1'), h:()=>`
+    <div class="wr-lead" style="--i:0">The biggest cheerers 💎</div>
+    ${podium(C.topCheerers,nm2,t=>fmt(t[2])+' bits')}
+    ${C.totalBits?`<div class="wr-small" style="--i:2"><b>${fmt(C.totalBits)}</b> bits cheered in total</div>`:''}`});
+
+  if(has(C.topSpenders)) S.push({t:T('#b3730f','#fff9e8','#3d2403','#fff3c4'), h:()=>`
+    <div class="wr-lead" style="--i:0">Who spent the most channel points</div>
+    ${podium(C.topSpenders,nm2,t=>fmt(t[2])+' pts')}
+    ${C.pointsSpent?`<div class="wr-small" style="--i:2"><b>${fmt(C.pointsSpent)}</b> points spent on redeems that showed up in chat</div>`:''}`});
+
+  if(has(C.topVoices)) S.push({t:T('#0f7b8a','#f0feff','#053d45','#ffe066'), h:()=>{ const t=C.topVoices[0]; return `
+    <div class="wr-lead" style="--i:0">Chat's favorite TTS voice 🔊</div>
+    <div class="wr-h xl" style="--i:1;word-break:break-word;font-size:${t[0].length>9?50:68}px">${esc(t[0])}</div>
+    <div class="wr-sub" style="--i:2">used <b>${fmt(t[1])}</b> times</div>
+    ${C.topVoices.length>1?`<div class="wr-pills" style="--i:3">${C.topVoices.slice(1,7).map(x=>`<span class="wr-pill">${esc(x[0])}<span>${fmt(x[1])}</span></span>`).join('')}</div>`:''}
+    ${C.totalTts?`<div class="wr-small" style="--i:4"><b>${fmt(C.totalTts)}</b> TTS messages in ${Y}</div>`:''}`;}});
 
   const rw=(C.redeems||[]).filter(x=>meta.rewards&&meta.rewards[x[0]]);
   if(rw.length) S.push({t:T('#a8680c','#fff9e6','#3d2403','#fff3c4'), h:()=>`
@@ -3594,9 +3694,9 @@ function buildChannelSlides(meta){
 
   if(has(C.topMods)) S.push({t:T('#14532d','#f0fff6','#052e16','#fde047'), h:()=>`
     <div class="wr-lead" style="--i:0">Best mods of ${Y} 🛡️</div>
-    ${podium(C.topMods,nm2,t=>fmt(t[2])+' actions')}
+    ${podium(C.topMods,nm2,t=>fmt(t[2])+' commands')}
     ${C.topMods.length>3?`<div class="wr-rank" style="--i:2">${C.topMods.slice(3,8).map((x,k)=>`<div><span>${k+4}</span><span class="nm">${esc(nm2(x))}</span><span class="ct">${fmt(x[2])}</span></div>`).join('')}</div>`:''}
-    <div class="wr-small" style="--i:3">timeouts, bans and deleted messages — thanks for keeping chat clean</div>`});
+    <div class="wr-small" style="--i:3">the mods who ran the most commands in chat — thanks for keeping it running</div>`});
 
   if(has(C.milestones)) S.push({t:T('#4a2593','#faf7ff','#d34c91','#ecd45a'), h:()=>`
     <div class="wr-lead" style="--i:0">Milestones chat hit</div>
@@ -3635,6 +3735,7 @@ async function openChannelStory(){
   try{ await loadMeta(); }catch(e){ showIntro('Wrapped data isn\'t published yet — check back soon!'); return; }
   const m=WR.meta, C=m.channel||{};
   WR.mode='channel'; WR.login=''; WR.rec=null;
+  WR.vs=await Promise.race([loadViewerStats(m.year), new Promise(res=>setTimeout(()=>res(null),5000))]);
   await Promise.race([fetchAvatars([...(m.top||[]).slice(0,10).map(t=>t[0]), ...(C.topTagged||[]).slice(0,3).map(t=>t[0]), ...(C.raidsIn||[]).slice(0,3).map(t=>t[0]), ...(C.raidedOut||C.hosted||[]).slice(0,3).map(t=>t[0]), ...(C.topMods||[]).slice(0,3).map(t=>t[0]), C.biggestRaid&&C.biggestRaid[1]].filter(Boolean)), new Promise(res=>setTimeout(res,1500))]);
   wrSet('wrapped2026/chat');
   WR.slides=buildChannelSlides(m); WR.btnPause=false; syncPause(); show(0);
@@ -3703,7 +3804,7 @@ window.wrappedClose = function(){ $('wrappedModal').classList.remove('open','sto
 $('wrStage').addEventListener('click', e=>{
   const a=e.target.closest('[data-act]'); if(!a) return; const k=a.dataset.act;
   if(k==='dl') downloadCard(); else if(k==='share') shareCard();
-  else if(k==='replay') show(0); else if(k==='another'){ WR.rec=null; showIntro(); } else if(k==='chan') openChannelStory();
+  else if(k==='replay') show(0); else if(k==='another'){ WR.rec=null; showIntro(); } else if(k==='chan') openChannelStory(); else if(k==='twin'&&WR.rec&&WR.rec.tw) lookup(WR.rec.tw[0]);
 });
 $('wrPrev').addEventListener('click',()=>{ if(WR.slides.length) prev(); });
 $('wrNext').addEventListener('click',()=>{ if(WR.slides.length) next(); });
@@ -3711,7 +3812,16 @@ $('wrPause').addEventListener('click',()=>{ WR.btnPause=!WR.btnPause; syncPause(
 $('wrHitL').addEventListener('click',()=>{ if(WR.slides.length) prev(); });
 $('wrHitR').addEventListener('click',()=>{ if(WR.slides.length) next(); });
 const stage=$('wrStage');
-stage.addEventListener('pointerdown',e=>{ if(WR.slides.length && !e.target.closest('button,input,a,[data-act]')){ WR.hold=true; syncPause(); } });
+const tipEl=$('wrTip'); let tipT=0;
+function showTip(el){ const t=el.dataset.tip; if(!t) return; tipEl.textContent=t; tipEl.style.display='block';
+  const sr=stage.getBoundingClientRect(), r=el.getBoundingClientRect(), w=tipEl.offsetWidth;
+  const x=Math.min(Math.max(r.left+r.width/2-sr.left, w/2+8), sr.width-w/2-8);
+  tipEl.style.left=x+'px'; tipEl.style.top=Math.max(r.top-sr.top-8, tipEl.offsetHeight+6)+'px'; }
+function hideTip(){ tipEl.style.display='none'; }
+stage.addEventListener('mouseover',e=>{ const el=e.target.closest('[data-tip]'); if(el) showTip(el); });
+stage.addEventListener('mouseout',e=>{ if(e.target.closest('[data-tip]')) hideTip(); });
+stage.addEventListener('click',e=>{ const el=e.target.closest('[data-tip]'); if(el){ showTip(el); clearTimeout(tipT); tipT=setTimeout(hideTip,2200); } else hideTip(); });
+stage.addEventListener('pointerdown',e=>{ if(WR.slides.length && !e.target.closest('button,input,a,[data-act],[data-tip]')){ WR.hold=true; syncPause(); } });
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>stage.addEventListener(ev,()=>{ WR.hold=false; syncPause(); }));
 document.addEventListener('visibilitychange',syncPause);
 document.addEventListener('keydown',e=>{
