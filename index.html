@@ -4107,30 +4107,54 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
 
 <!-- NAVBAR -->
 <nav class="navbar" id="mainBtnRow">
-  <button onclick="openRandomClip()" id="randomClipBtn" class="nav-btn" style="--hv:var(--accent)">
+  <button onclick="openRandomClip()" id="randomClipBtn"
+    style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:0.5px;background:var(--surface2);border:1px solid var(--border);color:#c9cdd8;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap"
+    onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'"
+    onmouseout="this.style.borderColor='var(--border)';this.style.color='#c9cdd8'">
     🎲 RANDOM CLIP
   </button>
-  <button onclick="openShible()" id="shibleBtn" class="nav-btn" style="--hv:var(--accent2)">
+  <button onclick="openShible()" id="shibleBtn"
+    style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:0.5px;background:var(--surface2);border:1px solid var(--border);color:#c9cdd8;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap"
+    onmouseover="this.style.borderColor='var(--accent2)';this.style.color='var(--accent2)'"
+    onmouseout="this.style.borderColor='var(--border)';this.style.color='#c9cdd8'">
     📅 SHIB.LE
   </button>
-  <button onclick="openHigherLower()" id="higherLowerBtn" class="nav-btn" style="--hv:#f59e0b">
+  <button onclick="openHigherLower()" id="higherLowerBtn"
+    style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:0.5px;background:var(--surface2);border:1px solid var(--border);color:#c9cdd8;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap"
+    onmouseover="this.style.borderColor='#f59e0b';this.style.color='#f59e0b'"
+    onmouseout="this.style.borderColor='var(--border)';this.style.color='#c9cdd8'">
     📊 HIGHER OR LOWER
   </button>
-  <button onclick="openEmoteGuesser()" id="emoteGuesserBtn" class="nav-btn" style="--hv:#e879f9">
+  <button onclick="openEmoteGuesser()" id="emoteGuesserBtn"
+    style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:0.5px;background:var(--surface2);border:1px solid var(--border);color:#c9cdd8;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap"
+    onmouseover="this.style.borderColor='#e879f9';this.style.color='#e879f9'"
+    onmouseout="this.style.borderColor='var(--border)';this.style.color='#c9cdd8'">
     🎭 EMOTE GUESSER
   </button>
-  <button onclick="openAiOrNot()" id="aionBtn" class="nav-btn" style="--hv:#f472b6">
+  <button onclick="openAiOrNot()" id="aionBtn"
+    style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:0.5px;background:var(--surface2);border:1px solid var(--border);color:#c9cdd8;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap"
+    onmouseover="this.style.borderColor='#f472b6';this.style.color='#f472b6'"
+    onmouseout="this.style.borderColor='var(--border)';this.style.color='#c9cdd8'">
     🤖 AI OR NOT
   </button>
-  <button onclick="openFlappyShibez()" id="flappyBtn" class="nav-btn" style="--hv:#4ade80">
+  <button onclick="openFlappyShibez()" id="flappyBtn"
+    style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:0.5px;background:var(--surface2);border:1px solid var(--border);color:#c9cdd8;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap"
+    onmouseover="this.style.borderColor='#4ade80';this.style.color='#4ade80'"
+    onmouseout="this.style.borderColor='var(--border)';this.style.color='#c9cdd8'">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> FLAPPY SHIBEZ
   </button>
-  <button onclick="openSpacebez()" id="spaceBtn" class="nav-btn" style="--hv:#60a5fa">
+  <button onclick="openSpacebez()" id="spaceBtn"
+    style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:0.5px;background:var(--surface2);border:1px solid var(--border);color:#c9cdd8;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap"
+    onmouseover="this.style.borderColor='#60a5fa';this.style.color='#60a5fa'"
+    onmouseout="this.style.borderColor='var(--border)';this.style.color='#c9cdd8'">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg> SPACEBEZ
   </button>
   <!-- RECAP button moved down to the grid controls row, left of SHORTS -->
   <div class="navbar-spacer"></div>
-  <button onclick="openWheelSpin()" id="wheelSpinBtn" class="nav-btn nav-btn-gold" style="--hv:#e4b84d">
+  <button onclick="openWheelSpin()" id="wheelSpinBtn"
+    style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:0.5px;background:rgba(228,184,77,0.12);border:1.5px solid rgba(228,184,77,0.5);color:#e4b84d;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;box-shadow:0 0 10px rgba(228,184,77,0.1)"
+    onmouseover="this.style.borderColor='#e4b84d';this.style.color='#f7d374';this.style.background='rgba(228,184,77,0.22)';this.style.boxShadow='0 0 16px rgba(228,184,77,0.28)'"
+    onmouseout="this.style.borderColor='rgba(228,184,77,0.5)';this.style.color='#e4b84d';this.style.background='rgba(228,184,77,0.12)';this.style.boxShadow='0 0 10px rgba(228,184,77,0.1)'">
     <img src="https://cdn.7tv.app/emote/01F9C42KS80009N7XVDB6JDCAH/2x.webp" alt="" style="height:18px;width:18px;object-fit:contain;vertical-align:middle"> <b>WHEEL SPIN</b>
   </button>
 </nav>
@@ -4147,7 +4171,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
       </div>
       <div id="liveBannerStreamTitle" style="font-family:var(--mono);font-size:14px;font-weight:700;color:#9aa0ac;display:none;text-align:center;max-width:700px;line-height:1.3"></div>
       <div class="live-banner-meta" id="liveBannerMeta" style="font-family:var(--mono);font-size:13px;font-weight:700;color:#eee;display:none"></div>
-      <div class="live-stage"><div class="live-banner-embed" id="liveBannerEmbed"></div><aside class="live-chat" id="liveChatPanel" aria-label="Live chat"><div class="live-chat-head"><span class="live-chat-dot"></span>Live chat<a href="https://www.twitch.tv/popout/shlbez/chat?popout=" target="_blank" rel="noopener" title="Pop out chat">Pop out ↗</a></div><iframe id="liveChatFrame" title="Twitch live chat" loading="lazy"></iframe></aside></div>
+      <div class="live-banner-embed" id="liveBannerEmbed"></div>
     </div>
     <!-- SHORTS MODAL — lightbox style -->
     <div id="shortsModal" style="display:none;position:fixed;top:var(--bars-h);left:0;right:0;bottom:0;z-index:9000;background:rgba(5,7,14,0.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden;touch-action:none" onclick="if(event.target===this)closeShorts()">
@@ -4666,10 +4690,16 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
         <span class="grid-header-title">ARCHIVED STREAMS <span class="grid-header-count" id="gridCount"></span></span>
         <div class="grid-controls-row" style="display:flex;align-items:center;gap:10px">
           <button onclick="openWrapped()" id="wrappedBtn" class="wr-btn-nav"><span>WRAPPED 2026</span></button>
-          <button onclick="openStreamSummary()" id="recapBtn" class="tb-btn tb-recap">
+          <button onclick="openStreamSummary()" id="recapBtn"
+            style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:0.8px;background:rgba(52,211,153,0.1);border:1.5px solid rgba(52,211,153,0.45);color:#34d399;padding:9px 22px;border-radius:6px;cursor:pointer;transition:all 0.15s;box-shadow:0 0 10px rgba(52,211,153,0.08);white-space:nowrap"
+            onmouseover="this.style.borderColor='#34d399';this.style.color='#6ee7b7';this.style.background='rgba(52,211,153,0.18)';this.style.boxShadow='0 0 14px rgba(52,211,153,0.2)'"
+            onmouseout="this.style.borderColor='rgba(52,211,153,0.45)';this.style.color='#34d399';this.style.background='rgba(52,211,153,0.1)';this.style.boxShadow='0 0 10px rgba(52,211,153,0.08)'">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="18" y1="20" x2="18" y2="14"/></svg> RECAP
           </button>
-          <a href="https://www.youtube.com/@ShibezYT/shorts" target="_blank" rel="noopener" onclick="if(typeof closeAllGameModals==='function')closeAllGameModals();openRandomShort();return false;" id="shortsBtn" class="tb-btn tb-shorts">
+          <a href="https://www.youtube.com/@ShibezYT/shorts" target="_blank" rel="noopener" onclick="if(typeof closeAllGameModals==='function')closeAllGameModals();openRandomShort();return false;" id="shortsBtn"
+            style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:0.8px;background:rgba(255,68,68,0.1);border:1.5px solid rgba(255,68,68,0.45);color:#ff7070;padding:9px 22px;border-radius:6px;cursor:pointer;transition:all 0.15s;box-shadow:0 0 10px rgba(255,68,68,0.08);text-decoration:none"
+            onmouseover="this.style.borderColor='#ff4444';this.style.color='#ff4444';this.style.background='rgba(255,68,68,0.18)';this.style.boxShadow='0 0 14px rgba(255,68,68,0.2)'"
+            onmouseout="this.style.borderColor='rgba(255,68,68,0.45)';this.style.color='#ff7070';this.style.background='rgba(255,68,68,0.1)';this.style.boxShadow='0 0 10px rgba(255,68,68,0.08)'">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="2" y="3" width="20" height="18" rx="2"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="2" y1="8" x2="7" y2="8"/><line x1="2" y1="16" x2="7" y2="16"/><line x1="17" y1="8" x2="22" y2="8"/><line x1="17" y1="16" x2="22" y2="16"/></svg> SHORTS
           </a>
           <div class="grid-search-wrap" style="position:relative;display:flex;align-items:center">
@@ -22012,195 +22042,5 @@ setInterval(function(){ if (typeof _adminChapRefreshVisibility === 'function') _
 setTimeout(function(){ if (typeof _adminChapRefreshVisibility === 'function') _adminChapRefreshVisibility(); }, 300);
 </script>
 
-<style id="pro-refresh">
-/* ===== PRO REFRESH: design layer (overrides only; no logic touched) ===== */
-:root{
-  --bg:#0b0b0e; --surface:#121216; --surface2:#18181d; --border:#25252c;
-  --accent:#8b6cff; --accent2:#ff6b8b; --text:#ececf2; --muted:#8a8a99;
-  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --mono:'IBM Plex Mono',ui-monospace,monospace;
-  --topbar-h:56px; --navbar-h:52px;
-  --r-sm:8px; --r-md:12px; --r-lg:16px;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.28);
-}
-body{font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
-
-/* Top bar */
-.topbar{background:rgba(18,18,22,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:0 24px;gap:16px}
-.logo{font-size:16px;font-weight:700;letter-spacing:-.2px}
-.topbar-divider{opacity:.5}
-.social-link{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-sm);color:var(--muted);transition:background .15s,color .15s}
-.social-link:hover{background:var(--surface2);color:var(--text)}
-.topbar-avatar img{border-radius:50%;box-shadow:0 0 0 2px var(--border);transition:box-shadow .15s}
-.topbar-avatar:hover img{box-shadow:0 0 0 2px var(--accent)}
-
-/* Nav bar: uniform pill buttons, one accent per button via --hv */
-.navbar{background:var(--bg);padding:0 24px;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-.navbar::-webkit-scrollbar{display:none}
-.nav-btn{--hv:var(--accent);flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;font:500 13px/1 var(--sans);white-space:nowrap;cursor:pointer;
-  padding:9px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:#c4c4d0;
-  transition:background .15s,border-color .15s,color .15s,transform .05s}
-.nav-btn:hover{background:var(--surface2);border-color:var(--hv);color:var(--hv)}
-.nav-btn:active{transform:translateY(1px)}
-.nav-btn svg,.nav-btn img{flex-shrink:0}
-.nav-btn-gold{background:rgba(228,184,77,.1);border-color:rgba(228,184,77,.45);color:#e9c565;font-weight:600}
-.nav-btn-gold:hover{background:rgba(228,184,77,.18)}
-
-/* Archive grid */
-.grid-view{background:var(--bg)}
-.grid-header-title{font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
-.grid-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;
-  transition:transform .18s ease,border-color .18s,box-shadow .18s}
-.grid-card:hover{transform:translateY(-2px);border-color:#3a3a48;box-shadow:var(--shadow)}
-.grid-card-title{font-family:var(--sans);font-weight:600;line-height:1.35}
-.grid-card-dur,.grid-card-date-badge,.grid-card-parts{font-family:var(--sans);font-weight:600;border-radius:6px;letter-spacing:.02em}
-.grid-card-chapters-btn{border-radius:999px}
-
-/* Live banner */
-.live-banner{border-radius:var(--r-lg);border:1px solid rgba(255,68,68,.28);box-shadow:var(--shadow)}
-
-/* Watch view */
-.video-title{font-family:var(--sans);font-weight:700;letter-spacing:-.2px;line-height:1.3}
-.chapters-btn,.theater-btn{border-radius:999px;font-family:var(--sans);font-weight:500}
-.stream-item{border-bottom:1px solid var(--border)}
-.stream-item.active{background:rgba(139,108,255,.1)}
-
-/* Inputs */
-input[type=text],input[type=search],input[type=number],select{font-family:var(--sans)}
-input[type=text]:focus,input[type=search]:focus,select:focus{outline:none;border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(139,108,255,.18)}
-#streamSearch::placeholder{color:var(--muted);opacity:.9}
-
-/* Modals: one consistent scrim */
-#shortsModal,#profileModal,#spaceModal,#egModal,#holModal,#aionModal,#flappyModal,#shibleModal,#clipModal{background:rgba(6,6,10,.78)!important}
-
-
-/* Toolbar action buttons */
-.tb-btn{display:inline-flex;align-items:center;gap:7px;cursor:pointer;text-decoration:none;white-space:nowrap}
-.tb-recap{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4);color:#34d399}
-.tb-shorts{background:rgba(255,68,68,.1);border:1px solid rgba(255,68,68,.4);color:#ff7070}
-
-/* ===== Cards: 2-line titles instead of clipped one-liners ===== */
-.grid-card-title{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px}
-.grid-card-body{padding:10px!important;gap:10px!important}
-
-/* ===== Pagination ===== */
-.pagination{gap:6px;padding:28px 0 24px}
-.page-btn{font-family:var(--sans)!important;font-weight:500;border-radius:var(--r-sm)!important;min-width:36px;height:36px;color:var(--muted);transition:background .15s,color .15s,border-color .15s}
-.page-btn:hover{background:var(--surface2);color:var(--text);border-color:#3a3a48}
-.page-btn.active{color:#fff!important}
-
-/* ===== Latest video + Shorts section ===== */
-.yt-latest-section{margin-top:28px;padding-top:32px}
-.yt-latest-title{font-family:var(--sans)!important;font-size:18px!important;font-weight:700!important;letter-spacing:-.2px!important;text-transform:none!important;color:var(--text)}
-.yt-header-btn,.yt-header-btn-shorts{font-family:var(--sans)!important;font-weight:600!important;border-radius:999px!important;letter-spacing:0!important}
-.yt-main-card{border-radius:var(--r-md)!important;overflow:hidden;transition:transform .18s,box-shadow .18s}
-.yt-main-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
-.yt-main-label{font-family:var(--sans)!important;font-weight:600!important;letter-spacing:.06em!important}
-.yt-main-title,.yt-short-title{font-family:var(--sans)!important;font-weight:600!important;line-height:1.35}
-.yt-short-card{border-radius:var(--r-md)!important;transition:transform .18s,border-color .18s,box-shadow .18s}
-.yt-short-card:hover{transform:translateY(-2px);border-color:#3a3a48!important;box-shadow:var(--shadow)}
-.yt-short-arrow{border-radius:var(--r-sm)!important}
-
-/* ===== Footer ===== */
-.site-footer{font-family:var(--sans)!important;font-size:12px;color:var(--muted);padding:32px 0 28px;border-top:1px solid var(--border);margin-top:24px}
-
-/* ===== Top bar status text ===== */
-.stream-status,.stream-status *{font-family:var(--sans)!important}
-.stream-status{font-size:13px;font-weight:500;letter-spacing:0}
-.stream-status.live-status{color:#ff6b6b}
-.stream-status.offline-status{color:var(--muted)}
-
-/* ===== Watch page ===== */
-.player-topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 20px!important;gap:12px}
-.back-btn{font-family:var(--sans)!important;font-size:13px!important;font-weight:500!important;color:var(--text)!important;border:1px solid var(--border)!important;
-  background:var(--surface2)!important;padding:7px 14px!important;border-radius:999px!important;transition:border-color .15s,background .15s}
-.back-btn:hover{border-color:var(--accent)!important;background:rgba(139,108,255,.12)!important}
-.player-topbar-date{font-family:var(--sans)!important;font-size:13px!important;color:var(--muted)!important}
-
-.video-meta{padding:20px 24px!important;background:var(--bg)!important}
-.video-title{font-size:20px!important}
-.video-date-badge{font-family:var(--sans)!important;font-size:13px!important;color:var(--muted)!important;font-weight:500}
-.video-stats{font-family:var(--sans);color:var(--muted);font-size:13px;gap:20px!important}
-.segments-label,.parts-label{font-family:var(--sans)!important;font-size:11px!important;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)!important}
-#theaterBarWrap{background:var(--surface)!important;padding:8px 16px!important}
-#theaterBarWrap span,#theaterBarWrap input{font-family:var(--sans)!important}
-#theaterBarWrap input{border-radius:var(--r-sm)!important;padding:4px 8px!important}
-.theater-btn{padding:7px 14px;font-size:13px}
-
-/* Chat replay panel */
-.chat-panel{background:var(--surface);border-left:1px solid var(--border)}
-.chat-header{padding:12px 16px!important;background:var(--surface)}
-.chat-header-title{font-family:var(--sans)!important;font-size:12px!important;font-weight:600!important;letter-spacing:.08em!important;color:var(--text)}
-#chatHeaderNote{font-family:var(--sans)!important;font-size:12px!important;color:var(--muted)!important;margin-left:auto}
-.chat-footer{font-family:var(--sans)!important;font-size:12px!important;background:var(--surface)}
-.chat-panel .site-footer{margin-top:0;padding:10px 0;border-top:1px solid var(--border)}
-.resize-handle{background:var(--border)}
-.resize-handle:hover{background:var(--accent)}
-/* Mobile */
-@media (max-width:700px){
-  .topbar{padding:0 12px;gap:10px}.navbar{padding:0 12px}
-  .social-link{width:30px;height:30px}
-}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-
-/* ===== Live banner: clean stage with player + chat ===== */
-.live-banner{align-items:center;gap:10px;padding:20px 24px 28px;background:linear-gradient(180deg,rgba(255,64,64,.08),transparent 70%);border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none}
-.live-banner>*{width:100%;max-width:1480px}
-.live-banner-header{gap:10px}
-.live-banner-title{font-size:20px!important;font-weight:700!important;letter-spacing:-.2px!important}
-.live-banner-title img{height:20px!important}
-.live-banner-dot{width:9px;height:9px}
-#liveBannerStreamTitle{font-family:var(--sans)!important;font-size:15px!important;font-weight:500!important;color:#b9b9c6!important;text-align:left!important;max-width:none!important}
-#liveBannerMeta{font-family:var(--sans)!important;font-size:13px!important;font-weight:500!important;color:var(--muted)!important}
-.live-stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;align-items:stretch;margin-top:4px}
-.live-banner-embed{width:100%!important;border:1px solid rgba(255,64,64,.45)!important;border-radius:var(--r-md)!important;animation:none!important;box-shadow:0 10px 40px rgba(0,0,0,.45)!important;background:#000}
-.live-chat{display:flex;flex-direction:column;min-height:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
-.live-chat-head{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
-.live-chat-head a{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted);text-decoration:none}
-.live-chat-head a:hover{color:var(--text)}
-.live-chat-dot{width:6px;height:6px;border-radius:50%;background:#ff4040}
-.live-chat iframe{flex:1;width:100%;min-height:0;border:0;background:var(--surface)}
-@media (max-width:1000px){
-  .live-stage{grid-template-columns:1fr}
-  .live-chat{height:440px}
-}
-
-/* ===== Archive header: title row, then one tidy toolbar ===== */
-.grid-header{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:end;margin:20px 0 22px}
-.grid-header>div:first-child{display:contents!important}
-.grid-header-title{grid-column:1/-1;font-size:22px!important;font-weight:700!important;letter-spacing:-.3px!important;text-transform:none;color:var(--text)!important}
-.grid-header-count{font-size:14px;font-weight:500;color:var(--muted);margin-left:6px}
-.grid-controls-row{grid-column:1;display:flex!important;flex-wrap:wrap;align-items:center;gap:8px!important}
-.grid-controls-row .grid-search-wrap:has(#streamSearch){order:1;flex:1 1 260px;max-width:420px}
-.grid-controls-row .grid-search-wrap:has(#gameFilterBtn){order:2}
-#wrappedBtn{order:3}#recapBtn{order:4}#shortsBtn{order:5}
-#streamSearch{width:100%!important;font-family:var(--sans)!important;font-size:14px!important;padding:10px 32px 10px 14px!important;border-radius:var(--r-sm)!important}
-.game-filter-btn{font-family:var(--sans)!important;font-size:14px!important;padding:10px 14px!important;border-radius:var(--r-sm)!important}
-.grid-controls-row #recapBtn,.grid-controls-row #shortsBtn,.grid-controls-row #wrappedBtn{
-  font-family:var(--sans)!important;font-size:13px!important;font-weight:600!important;letter-spacing:0!important;
-  padding:9px 14px!important;border-radius:var(--r-sm)!important;box-shadow:none!important;border-width:1px!important;text-transform:none}
-.grid-controls-row #recapBtn:hover{background:rgba(52,211,153,.2)!important;color:#6ee7b7!important}
-.grid-controls-row #shortsBtn:hover{background:rgba(255,68,68,.2)!important;color:#ff8a8a!important}
-#dateFilterWrap{grid-column:2;margin-left:0!important;font-family:var(--sans)!important;align-self:end}
-#dateFilterWrap input[type=date]{font-family:var(--sans)!important;font-size:12px!important;padding:7px 8px!important;border-radius:var(--r-sm)!important}
-#dateFilterWrap span{font-family:var(--sans)!important;letter-spacing:.06em!important}
-@media (max-width:900px){.grid-header{grid-template-columns:1fr}#dateFilterWrap{grid-column:1}.grid-controls-row .grid-search-wrap:has(#streamSearch){max-width:none;flex-basis:100%}}
-</style>
-
-<script>
-(function(){
-  var b=document.getElementById('liveBanner'),f=document.getElementById('liveChatFrame');
-  if(!b||!f) return;
-  function sync(){
-    var live=b.classList.contains('visible');
-    if(live&&!f.getAttribute('src')){
-      f.src='https://www.twitch.tv/embed/shlbez/chat?parent='+(location.hostname||'localhost')+'&darkpopout';
-    } else if(!live&&f.getAttribute('src')){ f.removeAttribute('src'); }
-  }
-  new MutationObserver(sync).observe(b,{attributes:true,attributeFilter:['class']});
-  sync();
-})();
-</script>
 </body>
 </html>
