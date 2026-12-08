@@ -21,7 +21,7 @@
 <meta name="twitter:image" content="https://static-cdn.jtvnw.net/jtv_user_pictures/629b51ce-483d-4cf8-a1c4-c9a56074e6a7-profile_image-300x300.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;600&family=DM+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   #streamSearch::placeholder { color: var(--text); opacity: 0.65; }
   :root {
@@ -43,6 +43,7 @@
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  button, input, select, textarea { font-family: inherit; }
 
   html {
     overflow: hidden;
@@ -1161,7 +1162,7 @@
   }
   .grid-header-title {
     font-size: 16px;
-    font-weight: 900;
+    font-weight: 800;
     letter-spacing: 0.5px;
     color: #fff;
   }
@@ -1515,7 +1516,6 @@
     .grid-header { flex-wrap: wrap; gap: 6px; }
     .grid-header-title { font-size: 9px; letter-spacing: 0.3px; }
     .grid-header-count { font-size: 9px; }
-    .live-banner-embed { width: 80%; }
     #mainBtnRow { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; justify-content: flex-start; }
     #mainBtnRow button { font-size: 10px !important; padding: 7px 12px !important; flex-shrink: 0; }
     #mainBtnRow .navbar-spacer { display: none; }
@@ -1629,59 +1629,142 @@
   body.theater .theater-exit-btn { display: block; }
 
 
-  /* Live banner on grid */
-  .live-banner {
+  /* ── LIVE STAGE (player + live chat) ─────────────────────────────
+     --live-h is sized from the viewport so there is always room left for
+     one full row of archived streams underneath. "Large" mode lets the
+     viewer trade that row for a bigger player.                          */
+  .live-stage {
+    --chat-w: clamp(300px, 24vw, 400px);
+    --live-h: clamp(260px, calc(100vh - var(--bars-h) - 470px), 560px);
     display: none;
     flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 24px 24px;
-    background: linear-gradient(180deg, rgba(255,40,40,0.12) 0%, transparent 100%);
-    border-bottom: 1px solid rgba(255,64,64,0.25);
-    margin-bottom: 0;
-    overflow: hidden; /* contain glow so it doesn't bleed into vod grid */
-  }
-  .live-banner.visible { display: flex; }
-  .live-banner-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .live-banner-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: #ff4040;
-    box-shadow: 0 0 6px #ff4040;
-    animation: pulse 1.2s infinite;
-    flex-shrink: 0;
-  }
-  .live-banner-title {
-    font-size: 24px;
-    font-weight: 800;
-    color: var(--text);
-    letter-spacing: 0.3px;
-  }
-  .live-banner-game {
-    font-family: var(--mono);
-    font-size: 10px;
-    color: #ff6060;
-    margin-left: auto;
-  }
-  .live-banner-embed {
-    width: 32%;
-    max-width: none;
-    aspect-ratio: 16/9;
-    border-radius: 6px;
+    width: min(100%, calc(var(--live-h) * 16 / 9 + var(--chat-w)));
+    margin: 0 auto 22px;
+    background: var(--surface);
+    border: 1px solid rgba(255,68,68,0.38);
+    border-radius: 10px;
     overflow: hidden;
-    border: 2px solid rgba(255,64,64,0.7);
-    box-shadow: 0 0 0 4px rgba(255,40,40,0.25), 0 0 40px rgba(255,40,40,0.3), 0 0 80px rgba(255,40,40,0.12);
-    animation: liveGlow 2s ease-in-out infinite;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 40px rgba(255,68,68,0.08);
   }
-  @keyframes liveGlow {
-    0%, 100% { box-shadow: 0 0 0 4px rgba(255,40,40,0.25), 0 0 40px rgba(255,40,40,0.3), 0 0 80px rgba(255,40,40,0.12); }
-    50%       { box-shadow: 0 0 0 6px rgba(255,40,40,0.35), 0 0 60px rgba(255,40,40,0.45), 0 0 100px rgba(255,40,40,0.18); }
+  .live-stage.visible { display: flex; }
+  .live-stage.big { --live-h: clamp(260px, calc(100vh - var(--bars-h) - 130px), 900px); }
+
+  .live-stage-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 12px 9px 10px;
+    background: linear-gradient(90deg, rgba(255,68,68,0.14), rgba(255,68,68,0.03) 60%);
+    border-bottom: 1px solid rgba(255,68,68,0.22);
+    min-width: 0;
   }
-  .live-banner-embed iframe {
-    width: 100%; height: 100%; border: none; display: block;
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+    font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 1.2px;
+    color: #fff; background: var(--live);
+    padding: 4px 9px; border-radius: 4px;
+  }
+  .live-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.2s infinite; }
+  .live-stage-info { flex: 1; min-width: 0; }
+  .live-stage-title {
+    font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .live-stage-meta {
+    display: flex; align-items: center; gap: 8px; margin-top: 2px;
+    font-family: var(--mono); font-size: 11px; color: #b8bcc6;
+    white-space: nowrap; overflow: hidden;
+  }
+  .live-stage-meta a { color: #ff7a7a; text-decoration: none; }
+  .live-stage-meta a:hover { text-decoration: underline; }
+  .live-stage-meta .sep { opacity: 0.4; }
+  .live-stage-meta svg { vertical-align: -2px; margin-right: 3px; }
+  .live-stage-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .live-stage-btn {
+    font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.6px;
+    color: var(--text); background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 10px; cursor: pointer; text-decoration: none; white-space: nowrap;
+    transition: border-color .15s, color .15s;
+  }
+  .live-stage-btn:hover { border-color: var(--accent); color: #fff; }
+
+  .live-stage-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--chat-w);
+    height: var(--live-h);
+  }
+  .live-stage-player { position: relative; min-width: 0; min-height: 0; background: #000; }
+  .live-stage-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .live-stage-player .live-player-ph {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 0.5px;
+  }
+
+  .live-chat {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    border-left: 1px solid var(--border); background: var(--surface);
+  }
+  .live-chat-head {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    padding: 8px 10px; border-bottom: 1px solid var(--border);
+  }
+  .live-chat-tabs { display: flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .live-chat-tab {
+    font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.6px;
+    padding: 5px 10px; background: none; border: 0; color: var(--muted); cursor: pointer;
+    transition: background .12s, color .12s;
+  }
+  .live-chat-tab:hover { color: var(--text); }
+  .live-chat-tab.active { background: var(--accent); color: #fff; }
+  .live-chat-status {
+    margin-left: auto; display: flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+  }
+  .live-chat-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .live-chat-status.on i { background: #4ade80; }
+  .live-chat-status.on { color: #b8bcc6; }
+
+  .live-chat-pane { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .live-chat-msgs { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px 0 8px; overscroll-behavior: contain; }
+  .live-chat-msgs::-webkit-scrollbar { width: 4px; }
+  .live-chat-msgs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .live-chat .chat-msg { font-size: 13px; line-height: 1.55; padding: 2px 10px; }
+  .live-chat .chat-emote, .live-chat .chat-emote-animated { height: 22px; }
+  .live-chat .chat-msg-action .chat-msg-text { font-style: italic; }
+  .live-chat-note {
+    padding: 8px 10px; margin: 4px 8px; border-left: 2px solid var(--accent);
+    background: rgba(124,92,252,0.09); border-radius: 0 4px 4px 0;
+    font-family: var(--mono); font-size: 11px; line-height: 1.45; color: #cfd3dd;
+  }
+  .live-chat-note.sys { border-left-color: #ffb454; background: rgba(255,180,84,0.09); }
+  .live-chat-resume {
+    position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+    display: none; font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+    color: #fff; background: rgba(20,20,23,0.92); border: 1px solid var(--accent);
+    border-radius: 99px; padding: 6px 14px; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  }
+  .live-chat-resume.show { display: block; }
+  .live-chat-embed { flex: 1; min-height: 0; display: none; background: #18181b; }
+  .live-chat-embed iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .live-chat.tab-twitch .live-chat-pane { display: none; }
+  .live-chat.tab-twitch .live-chat-embed { display: block; }
+  .live-chat.tab-twitch .live-chat-foot { display: none; }
+  .live-chat-foot {
+    flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-top: 1px solid var(--border);
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+  }
+  .live-chat-foot a {
+    color: #fff; background: #9146ff; text-decoration: none; font-weight: 600; letter-spacing: 0.4px;
+    padding: 6px 10px; border-radius: 4px; white-space: nowrap;
+  }
+  .live-chat-foot a:hover { filter: brightness(1.12); }
+
+  @media (max-width: 980px) {
+    .live-stage, .live-stage.big { width: 100%; --live-h: auto; }
+    .live-stage-body { grid-template-columns: 1fr; height: auto; }
+    .live-stage-player { aspect-ratio: 16 / 9; }
+    .live-chat { height: 340px; border-left: 0; border-top: 1px solid var(--border); }
+    .live-stage-actions .live-size-btn { display: none; }
   }
 
 
@@ -1729,11 +1812,12 @@
   .resize-handle.hint-hidden .drag-hint { opacity: 0; }
 
 
-  /* Dates use DM Mono for uniform-height digits (no 6/9 ascenders) */
+  /* Dates / times / counters: same mono family as the rest of the UI
+     (was DM Mono, which made these look different from neighbouring labels) */
   .card-date, .video-date-badge, .player-topbar-date,
   .seg-time, .chat-msg-time, .stat,
   .grid-header-count, #statusText {
-    font-family: 'DM Mono', monospace;
+    font-family: var(--mono);
     font-variant-numeric: lining-nums tabular-nums;
   }
 
@@ -4164,15 +4248,40 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
 
   <!-- GRID VIEW -->
   <div class="grid-view" id="gridView">
-    <div class="live-banner" id="liveBanner">
-      <div class="live-banner-header">
-        <span class="live-banner-dot"></span>
-        <span class="live-banner-title"><a href="https://twitch.tv/shlbez" target="_blank" style="color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.3);padding-bottom:1px;cursor:pointer;">Shibez is LIVE! <img src="https://cdn.7tv.app/emote/01F6N0NRYR000AR0YATR3Q3CPR/2x.webp" style="height:22px;vertical-align:middle;margin-left:2px" alt=""></a></span>
+    <section class="live-stage" id="liveBanner" aria-label="Shibez is live">
+      <div class="live-stage-head">
+        <span class="live-pill"><span class="live-pill-dot"></span>LIVE</span>
+        <div class="live-stage-info">
+          <div class="live-stage-title" id="liveBannerStreamTitle"></div>
+          <div class="live-stage-meta" id="liveBannerMeta"></div>
+        </div>
+        <div class="live-stage-actions">
+          <button type="button" class="live-stage-btn live-size-btn" id="liveSizeBtn" onclick="liveStageToggleSize()" title="Make the player bigger or smaller">&#10530; LARGE</button>
+          <a class="live-stage-btn" href="https://twitch.tv/shlbez" target="_blank" rel="noopener">OPEN ON TWITCH &#8599;</a>
+        </div>
       </div>
-      <div id="liveBannerStreamTitle" style="font-family:var(--mono);font-size:14px;font-weight:700;color:#9aa0ac;display:none;text-align:center;max-width:700px;line-height:1.3"></div>
-      <div class="live-banner-meta" id="liveBannerMeta" style="font-family:var(--mono);font-size:13px;font-weight:700;color:#eee;display:none"></div>
-      <div class="live-banner-embed" id="liveBannerEmbed"></div>
-    </div>
+      <div class="live-stage-body">
+        <div class="live-stage-player" id="liveBannerEmbed"></div>
+        <aside class="live-chat" id="liveChat">
+          <div class="live-chat-head">
+            <div class="live-chat-tabs">
+              <button type="button" class="live-chat-tab active" data-tab="site" onclick="liveChatTab('site')">LIVE CHAT</button>
+              <button type="button" class="live-chat-tab" data-tab="twitch" onclick="liveChatTab('twitch')" title="Twitch's own chat, if you want to log in and talk">TWITCH</button>
+            </div>
+            <span class="live-chat-status" id="liveChatStatus"><i></i><span>connecting</span></span>
+          </div>
+          <div class="live-chat-pane">
+            <div class="live-chat-msgs" id="liveChatMsgs"></div>
+            <button type="button" class="live-chat-resume" id="liveChatResume" onclick="liveChatResume()">&#8595; NEW MESSAGES</button>
+          </div>
+          <div class="live-chat-embed" id="liveChatEmbed"></div>
+          <div class="live-chat-foot">
+            <span>read-only here</span>
+            <a href="https://www.twitch.tv/popout/shlbez/chat?popout=" target="_blank" rel="noopener">CHAT ON TWITCH &#8599;</a>
+          </div>
+        </aside>
+      </div>
+    </section>
     <!-- SHORTS MODAL — lightbox style -->
     <div id="shortsModal" style="display:none;position:fixed;top:var(--bars-h);left:0;right:0;bottom:0;z-index:9000;background:rgba(5,7,14,0.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden;touch-action:none" onclick="if(event.target===this)closeShorts()">
 
@@ -9583,69 +9692,8 @@ function toggleChat() {
   }
 }
 
-async function checkLiveStatus() {
-  try {
-    const token = await fetchTwitchToken();
-    const [userResp, streamResp] = await Promise.all([
-      fetch('https://api.twitch.tv/helix/users?login=shlbez', {
-        headers: { 'Client-ID': config.twitchClientId, 'Authorization': 'Bearer ' + token }
-      }),
-      fetch('https://api.twitch.tv/helix/streams?user_login=shlbez', {
-        headers: { 'Client-ID': config.twitchClientId, 'Authorization': 'Bearer ' + token }
-      })
-    ]);
-    const userData = await userResp.json();
-    const streamData = await streamResp.json();
-
-    if (userData.data && userData.data.length > 0) {
-      const pfp = userData.data[0].profile_image_url;
-      const img = document.getElementById('topbarAvatarImg');
-      if (img) { img.src = pfp; img.style.display = 'block'; }
-    }
-
-    const statusEl = document.getElementById('streamStatus');
-    const statusText = document.getElementById('streamStatusText');
-    const dot = document.querySelector('.logo-dot');
-    const banner = document.getElementById('liveBanner');
-    const bannerGame = document.getElementById('liveBannerGame');
-    const bannerEmbed = document.getElementById('liveBannerEmbed');
-
-    if (streamData.data && streamData.data.length > 0) {
-      const stream = streamData.data[0];
-      if (statusEl) statusEl.className = 'stream-status live-status';
-      if (statusText) statusText.innerHTML = `<a href="https://www.twitch.tv/shlbez" target="_blank" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;"><span class="live-dot"></span>Shibez is LIVE! <img src="https://cdn.7tv.app/emote/01F6N0NRYR000AR0YATR3Q3CPR/2x.webp" class="status-emote" alt=""></a>`;
-      const meta1 = document.getElementById('liveBannerMeta');
-      const titleEl1 = document.getElementById('liveBannerStreamTitle');
-      if (titleEl1) { titleEl1.textContent = stream.title || ''; titleEl1.style.display = stream.title ? 'block' : 'none'; }
-      if (meta1) {
-        const g1 = stream.game_name || 'streaming';
-        const slug1 = g1.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-        meta1.innerHTML = `<a href="https://www.twitch.tv/directory/category/${slug1}" target="_blank" style="color:#ff6060;text-decoration:none;border-bottom:1px solid rgba(255,96,96,0.4)">Category: ${g1}</a> · ⏱ ${formatUptime(stream.started_at)} · <svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="5" fill="#ff6060"/><path d="M4 22c0-5 3.6-8.5 8-8.5s8 3.5 8 8.5" stroke="#ff6060" stroke-width="3.6" stroke-linecap="round" fill="none"/></svg> ${(stream.viewer_count||0).toLocaleString()} viewers`;
-        meta1.style.display = 'block';
-      }
-      if (dot) dot.classList.add('live');
-      if (banner && !banner.classList.contains('visible')) {
-        banner.classList.add('visible');
-        if (bannerGame) bannerGame.textContent = stream.game_name || '';
-        if (bannerEmbed) {
-          const parent = location.hostname || 'localhost';
-          bannerEmbed.innerHTML = `<iframe src="https://player.twitch.tv/?channel=shlbez&parent=${parent}&autoplay=false" allowfullscreen></iframe>`;
-        }
-      }
-    } else {
-      if (statusEl) statusEl.className = 'stream-status offline-status';
-      if (statusText) statusText.innerHTML = 'Shibez is currently offline <img src="https://cdn.7tv.app/emote/01GB8HJ61R0000X4MX5ZF49QE8/2x.webp" class="status-emote" alt="">';
-      if (dot) dot.classList.remove('live');
-      if (banner) { banner.classList.remove('visible'); if (bannerEmbed) bannerEmbed.innerHTML = ''; }
-      const titleElOff1 = document.getElementById('liveBannerStreamTitle');
-      if (titleElOff1) titleElOff1.style.display = 'none';
-    }
-  } catch(e) {
-    console.warn('Live check failed:', e.message);
-  }
-}
-
-
+// (legacy name — the real 30s poll is demoLiveAsBadgeInsider, which drives the live stage)
+async function checkLiveStatus() { return demoLiveAsBadgeInsider(); }
 
 
 // ── Uptime helper ──────────────────────────────────────────────────────────────
@@ -9677,43 +9725,21 @@ function secretLiveClick() {
 }
 
 function secretLiveToggle() {
-  const banner      = document.getElementById('liveBanner');
-  const dot         = document.querySelector('.logo-dot');
-  const statusText  = document.getElementById('streamStatusText');
-  const statusEl    = document.getElementById('streamStatus');
-  const bannerEmbed = document.getElementById('liveBannerEmbed');
-  const meta        = document.getElementById('liveBannerMeta');
-
+  const dot        = document.querySelector('.logo-dot');
+  const statusText = document.getElementById('streamStatusText');
+  const statusEl   = document.getElementById('streamStatus');
   _secretLiveActive = !_secretLiveActive;
-
   if (_secretLiveActive) {
     if (dot) dot.classList.add('live');
     if (statusEl) statusEl.className = 'stream-status live-status';
     if (statusText) statusText.innerHTML =
       `<a href="https://www.twitch.tv/shlbez" target="_blank" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;"><span class="live-dot"></span>Shibez is LIVE! <img src="https://cdn.7tv.app/emote/01F6N0NRYR000AR0YATR3Q3CPR/2x.webp" class="status-emote" alt=""></a>`;
-    if (meta) {
-      meta.innerHTML = `<span style="color:#ff6060">Category: Test Stream</span> · ⏱ 0h 01m · <svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="5" fill="#ff6060"/><path d="M4 22c0-5 3.6-8.5 8-8.5s8 3.5 8 8.5" stroke="#ff6060" stroke-width="3.6" stroke-linecap="round" fill="none"/></svg> 420 viewers`;
-      meta.style.display = 'block';
-    }
-    const titleElS = document.getElementById('liveBannerStreamTitle');
-    if (titleElS) { titleElS.textContent = 'Test Stream Title'; titleElS.style.display = 'block'; }
-    if (banner) {
-      banner.classList.add('visible');
-      banner.style.display = 'flex';
-    }
-    if (bannerEmbed && !bannerEmbed.querySelector('iframe')) {
-      const parent = location.hostname || 'localhost';
-      bannerEmbed.innerHTML = `<iframe src="https://player.twitch.tv/?channel=shlbez&parent=${parent}&autoplay=false" frameborder="0" allowfullscreen></iframe>`;
-    }
+    liveStageShow({ title: 'Test Stream Title', game: 'Test Stream', viewers: 420, uptime: '0h 01m', test: true });
   } else {
     if (dot) dot.classList.remove('live');
     if (statusEl) statusEl.className = 'stream-status offline-status';
     if (statusText) statusText.innerHTML = 'Shibez is currently offline <img src="https://cdn.7tv.app/emote/01GB8HJ61R0000X4MX5ZF49QE8/2x.webp" class="status-emote" alt="">';
-    if (banner) { banner.classList.remove('visible'); banner.style.display = ''; }
-    if (bannerEmbed) bannerEmbed.innerHTML = '';
-    if (meta) { meta.innerHTML = ''; meta.style.display = 'none'; }
-    const titleElOff2 = document.getElementById('liveBannerStreamTitle');
-    if (titleElOff2) titleElOff2.style.display = 'none';
+    liveStageHide();
   }
 }
 
@@ -9804,6 +9830,253 @@ async function _rcLogViewerSample(viewerCount) {
   } catch(e) { /* non-critical — recap just stays n/a for this stretch */ }
 }
 
+// ─── LIVE STAGE: player + in-site live chat ───────────────────────────────────
+// The chat is a read-only anonymous Twitch IRC connection rendered by us, so
+// viewers never hit Twitch's chat embed popups. The "TWITCH" tab loads the
+// official embed only if someone clicks it (for logging in / chatting).
+const _ls = { shown:false, test:false, ws:null, retry:0, retryT:null, queue:[], raf:0,
+              auto:true, tab:'site', seeded:false, mo:null };
+
+function _lsHost() { return location.hostname || 'localhost'; }
+function _lsGridVisible() { const g = document.getElementById('gridView'); return !!g && g.style.display !== 'none'; }
+
+function liveStageShow(info) {
+  const el = document.getElementById('liveBanner'); if (!el) return;
+  _ls.test = !!info.test;
+  el.classList.add('visible');
+  const title = document.getElementById('liveBannerStreamTitle');
+  if (title) { title.textContent = info.title || 'Live now'; title.title = info.title || ''; }
+  const meta = document.getElementById('liveBannerMeta');
+  if (meta) {
+    const g = escHtml(info.game || 'streaming');
+    const slug = (info.game || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    const up = info.uptime || (info.startedAt ? formatUptime(info.startedAt) : '');
+    const cat = info.test ? `<span style="color:#ff7a7a">${g}</span>` : `<a href="https://www.twitch.tv/directory/category/${slug}" target="_blank" rel="noopener">${g}</a>`;
+    meta.innerHTML = cat +
+      (up ? `<span class="sep">&middot;</span><span>${up}</span>` : '') +
+      `<span class="sep">&middot;</span><span><svg width="12" height="12" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" fill="#ff7a7a"/><path d="M4 22c0-5 3.6-8.5 8-8.5s8 3.5 8 8.5" stroke="#ff7a7a" stroke-width="3.6" stroke-linecap="round" fill="none"/></svg>${(info.viewers || 0).toLocaleString()}</span>`;
+  }
+  const first = !_ls.shown;
+  _ls.shown = true;
+  try { if (localStorage.getItem('liveStageBig') === '1') el.classList.add('big'); } catch(e) {}
+  _lsSizeLabel();
+  _lsSyncPlayer();
+  _lsChatStart();
+  if (first && !Object.keys(emoteMap).length) loadEmotes().catch(() => {});
+  if (_ls.test) _lsSeedDemo();
+}
+
+function liveStageHide() {
+  const el = document.getElementById('liveBanner');
+  if (el) el.classList.remove('visible');
+  _ls.shown = false; _ls.test = false; _ls.seeded = false;
+  _lsSyncPlayer();
+  _lsChatStop();
+  const box = document.getElementById('liveChatMsgs'); if (box) box.innerHTML = '';
+  const emb = document.getElementById('liveChatEmbed'); if (emb) emb.innerHTML = '';
+  liveChatTab('site');
+}
+
+// Player only exists while the grid is on screen — otherwise it would keep
+// playing audio behind a VOD.
+function _lsSyncPlayer() {
+  const box = document.getElementById('liveBannerEmbed'); if (!box) return;
+  const want = _ls.shown && _lsGridVisible();
+  const has = !!box.querySelector('iframe');
+  if (want && !has) {
+    box.innerHTML = `<iframe src="https://player.twitch.tv/?channel=${SHLBEZ_TWITCH_LOGIN}&parent=${_lsHost()}&autoplay=true&muted=true" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+  } else if (!want && has) {
+    box.innerHTML = '';
+  }
+}
+
+function liveStageToggleSize() {
+  const el = document.getElementById('liveBanner'); if (!el) return;
+  const big = el.classList.toggle('big');
+  try { localStorage.setItem('liveStageBig', big ? '1' : '0'); } catch(e) {}
+  _lsSizeLabel();
+}
+function _lsSizeLabel() {
+  const el = document.getElementById('liveBanner'), b = document.getElementById('liveSizeBtn');
+  if (el && b) b.innerHTML = el.classList.contains('big') ? '&#10529; COMPACT' : '&#10530; LARGE';
+}
+
+function liveChatTab(tab) {
+  _ls.tab = tab;
+  const chat = document.getElementById('liveChat'); if (!chat) return;
+  chat.classList.toggle('tab-twitch', tab === 'twitch');
+  chat.querySelectorAll('.live-chat-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'twitch') {
+    const emb = document.getElementById('liveChatEmbed');
+    if (emb && !emb.querySelector('iframe'))
+      emb.innerHTML = `<iframe src="https://www.twitch.tv/embed/${SHLBEZ_TWITCH_LOGIN}/chat?parent=${_lsHost()}&darkpopout" title="Twitch chat"></iframe>`;
+  } else { _lsScroll(true); }
+}
+
+function _lsSetStatus(state) {
+  const st = document.getElementById('liveChatStatus'); if (!st) return;
+  st.classList.toggle('on', state === 'on');
+  st.querySelector('span').textContent = state === 'on' ? 'connected' : state === 'connecting' ? 'connecting' : 'reconnecting';
+}
+
+function _lsChatStart() {
+  if (_ls.ws && _ls.ws.readyState < 2) return;
+  clearTimeout(_ls.retryT);
+  _lsSetStatus('connecting');
+  try {
+    const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    _ls.ws = ws;
+    ws.onopen = () => {
+      ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+      ws.send('PASS SCHMOOPIIE');
+      ws.send('NICK justinfan' + (10000 + Math.floor(Math.random() * 80000)));
+      ws.send('JOIN #' + SHLBEZ_TWITCH_LOGIN);
+    };
+    ws.onmessage = ev => String(ev.data).split('\r\n').forEach(l => { if (l) _lsIrcLine(l, ws); });
+    ws.onclose = () => {
+      if (_ls.ws !== ws) return;
+      _ls.ws = null;
+      if (_ls.shown) { _lsSetStatus('reconnecting'); _ls.retryT = setTimeout(_lsChatStart, Math.min(30000, 2000 * Math.pow(2, _ls.retry++))); }
+    };
+    ws.onerror = () => {};
+  } catch(e) {}
+}
+function _lsChatStop() {
+  clearTimeout(_ls.retryT); _ls.retry = 0; _ls.queue = [];
+  const ws = _ls.ws; _ls.ws = null;
+  if (ws) { try { ws.close(); } catch(e) {} }
+}
+
+function _lsUnescapeTag(v) {
+  return (v || '').replace(/\\(s|:|r|n|\\)/g, (_, c) => ({ s:' ', ':':';', r:'', n:' ', '\\':'\\' }[c]));
+}
+function _lsIrcLine(raw, ws) {
+  if (raw.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); return; }
+  const tags = {}; let rest = raw;
+  if (raw[0] === '@') {
+    const sp = raw.indexOf(' ');
+    raw.slice(1, sp).split(';').forEach(kv => { const i = kv.indexOf('='); tags[kv.slice(0, i)] = kv.slice(i + 1); });
+    rest = raw.slice(sp + 1);
+  }
+  let m;
+  if ((m = rest.match(/^:([^!]+)![^ ]+ PRIVMSG #\S+ :(.*)$/))) {
+    let text = m[2], action = false;
+    if (text.startsWith('\u0001ACTION ')) { action = true; text = text.slice(8).replace(/\u0001$/, ''); }
+    _lsEnqueue({ id: tags['id'], login: m[1], user: tags['display-name'] || m[1], color: tags['color'],
+                 badges: tags['badges'], emotes: tags['emotes'], text, action });
+  } else if (/^:\S+ USERNOTICE /.test(rest)) {
+    const sys = _lsUnescapeTag(tags['system-msg']);
+    if (sys) _lsEnqueue({ system: sys });
+  } else if (/ CLEARMSG /.test(rest)) {
+    const id = tags['target-msg-id'], n = id && document.querySelector(`#liveChatMsgs [data-id="${id}"]`);
+    if (n) n.remove();
+  } else if ((m = rest.match(/ CLEARCHAT #\S+(?: :(\S+))?$/))) {
+    const box = document.getElementById('liveChatMsgs'); if (!box) return;
+    if (m[1]) box.querySelectorAll('.chat-msg').forEach(n => { if (n.dataset.login === m[1]) n.remove(); });
+    else box.innerHTML = '';
+  } else if (/^:\S+ (001|366) /.test(rest) || / JOIN #/.test(rest)) {
+    _ls.retry = 0; _lsSetStatus('on');
+  } else if (/ RECONNECT/.test(rest)) {
+    try { ws.close(); } catch(e) {}
+  }
+}
+
+function _lsFixColor(hex) {            // Twitch name colours can be unreadably dark on our background
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return null;
+  let [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16));
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (lum < 0.4) { const t = 0.45; r += (255 - r) * t; g += (255 - g) * t; b += (255 - b) * t; }
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+
+function _lsRenderText(text, emotesTag) {
+  const chars = Array.from(text), ranges = [];
+  (emotesTag || '').split('/').forEach(e => {
+    const [id, pos] = e.split(':'); if (!pos) return;
+    pos.split(',').forEach(p => { const [s, en] = p.split('-').map(Number); ranges.push({ s, e: en, id }); });
+  });
+  ranges.sort((a, b) => a.s - b.s);
+  let out = '', i = 0;
+  for (const r of ranges) {
+    if (r.s > i) out += parseMessageText(chars.slice(i, r.s).join(''));
+    const name = chars.slice(r.s, r.e + 1).join('');
+    out += `<img class="chat-emote" src="https://static-cdn.jtvnw.net/emoticons/v2/${r.id}/default/dark/2.0" alt="${escHtml(name)}" title="${escHtml(name)}" loading="lazy">`;
+    i = r.e + 1;
+  }
+  if (i < chars.length) out += parseMessageText(chars.slice(i).join(''));
+  return out;
+}
+
+function _lsEnqueue(msg) {
+  _ls.queue.push(msg);
+  if (_ls.queue.length > 300) _ls.queue.splice(0, _ls.queue.length - 300);
+  if (!_ls.raf) _ls.raf = requestAnimationFrame(_lsFlush);
+}
+function _lsFlush() {
+  _ls.raf = 0;
+  const box = document.getElementById('liveChatMsgs'); if (!box) return;
+  const frag = document.createDocumentFragment();
+  _ls.queue.splice(0).forEach(msg => {
+    const div = document.createElement('div');
+    if (msg.system) {
+      div.className = 'live-chat-note sys'; div.textContent = msg.system;
+    } else if (msg.note) {
+      div.className = 'live-chat-note'; div.textContent = msg.note;
+    } else {
+      div.className = 'chat-msg' + (msg.action ? ' chat-msg-action' : '');
+      if (msg.id) div.dataset.id = msg.id;
+      div.dataset.login = msg.login || '';
+      const badges = (msg.badges || '').split(',').filter(Boolean).slice(0, 3)
+        .map(b => resolveBadgeUrl(b)).filter(Boolean)
+        .map(u => `<img src="${u[0]}" class="chat-badge" alt="${escHtml(u[1])}" title="${escHtml(u[1])}">`).join('');
+      const col = _lsFixColor(msg.color) || generateColor(msg.user || 'x');
+      const body = msg.html != null ? msg.html : _lsRenderText(msg.text, msg.emotes);
+      div.innerHTML = `${badges}<span class="chat-msg-user" style="color:${col}">${escHtml(msg.user)}</span><span class="chat-msg-text"${msg.action ? ` style="color:${col}"` : ''}>${msg.action ? ' ' : ': '}${body}</span>`;
+    }
+    frag.appendChild(div);
+  });
+  box.appendChild(frag);
+  while (box.children.length > 150) box.removeChild(box.firstChild);
+  if (_ls.auto) _lsScroll(true);
+}
+function _lsScroll(force) {
+  const box = document.getElementById('liveChatMsgs'); if (!box) return;
+  if (force) box.scrollTop = box.scrollHeight;
+}
+function liveChatResume() { _ls.auto = true; _lsScroll(true); const b = document.getElementById('liveChatResume'); if (b) b.classList.remove('show'); }
+
+// Test mode (3 clicks on the footer emote): fill the chat with sample lines so the design can be judged while offline.
+function _lsSeedDemo() {
+  if (_ls.seeded) return; _ls.seeded = true;
+  const names = Object.keys(emoteMap).slice(0, 4);
+  const e = i => (names[i] ? ' ' + names[i] : '');
+  const demo = [
+    ['broadcaster/1', 'Shibez', '#ff6bd6', 'ok chat we are LIVE' + e(0)],
+    ['moderator/1', 'ModMaria', '#5ce08a', 'welcome in everyone, be nice' + e(1)],
+    ['subscriber/12', 'Lightbornpt', '#7cc4ff', 'that clip was insane' + e(2)],
+    ['', 'Taste_U', '#ffb454', 'first time catching a stream here'],
+    ['vip/1,subscriber/3', 'HamzaDesigns', '#c9a0ff', 'chat is moving fast today' + e(3)],
+    ['', 'kildofris', '#ff7a7a', 'did he really just do that??'],
+  ];
+  _lsEnqueue({ note: 'Sample messages (test mode). Real chat shows here when you are live.' });
+  demo.forEach(d => _lsEnqueue({ badges: d[0], user: d[1], login: d[1].toLowerCase(), color: d[2], text: d[3] }));
+}
+
+(function _lsInit() {
+  const init = () => {
+    const box = document.getElementById('liveChatMsgs');
+    if (box) box.addEventListener('scroll', () => {
+      _ls.auto = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+      const b = document.getElementById('liveChatResume'); if (b) b.classList.toggle('show', !_ls.auto);
+    }, { passive: true });
+    const g = document.getElementById('gridView');
+    if (g) new MutationObserver(_lsSyncPlayer).observe(g, { attributes: true, attributeFilter: ['style'] });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+
 async function demoLiveAsBadgeInsider() {
   const banner      = document.getElementById('liveBanner');
   const bannerGame  = document.getElementById('liveBannerGame');
@@ -9832,26 +10105,8 @@ async function demoLiveAsBadgeInsider() {
       if (statusEl) statusEl.className = 'stream-status live-status';
       if (statusText) statusText.innerHTML =
         `<a href="https://www.twitch.tv/shlbez" target="_blank" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;"><span class="live-dot"></span>Shibez is LIVE! <img src="https://cdn.7tv.app/emote/01F6N0NRYR000AR0YATR3Q3CPR/2x.webp" class="status-emote" alt=""></a>`;
-      const meta2 = document.getElementById('liveBannerMeta');
-      const titleEl2 = document.getElementById('liveBannerStreamTitle');
-      if (titleEl2) { titleEl2.textContent = stream.title || ''; titleEl2.style.display = stream.title ? 'block' : 'none'; }
-      if (meta2) {
-        const catSlug = game.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-        meta2.innerHTML = `<a href="https://www.twitch.tv/directory/category/${catSlug}" target="_blank" style="color:#ff6060;text-decoration:none;border-bottom:1px solid rgba(255,96,96,0.4)">Category: ${game}</a> · ⏱ ${formatUptime(stream.started_at)} · <svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="5" fill="#ff6060"/><path d="M4 22c0-5 3.6-8.5 8-8.5s8 3.5 8 8.5" stroke="#ff6060" stroke-width="3.6" stroke-linecap="round" fill="none"/></svg> ${(stream.viewer_count||0).toLocaleString()} viewers`;
-        meta2.style.display = 'block';
-      }
 
-      // Live banner
-      if (banner) {
-        banner.style.display = 'flex';
-        if (bannerGame) bannerGame.textContent = game;
-        if (bannerEmbed && !bannerEmbed.querySelector('iframe')) {
-          const parent = location.hostname || 'localhost';
-          bannerEmbed.innerHTML =
-            `<iframe src="https://player.twitch.tv/?channel=shlbez&parent=${parent}&autoplay=false"` +
-            ` frameborder="0" allowfullscreen></iframe>`;
-        }
-      }
+      liveStageShow({ title: stream.title || '', game: stream.game_name || 'streaming', viewers: stream.viewer_count || 0, startedAt: stream.started_at });
     } else {
       // offline
       _rcIsLiveNow = false;
@@ -9859,22 +10114,14 @@ async function demoLiveAsBadgeInsider() {
       _rcChatFlush(); // save whatever's left in the buffer rather than losing the last partial minute
       _liveSession = null; // clear session so the next stream starts fresh
       if (dot) dot.classList.remove('live');
-      if (banner) banner.style.display = 'none';
-      const metaOff = document.getElementById('liveBannerMeta');
-      if (metaOff) metaOff.style.display = 'none';
-      const titleElOff3 = document.getElementById('liveBannerStreamTitle');
-      if (titleElOff3) titleElOff3.style.display = 'none';
+      if (!_secretLiveActive) liveStageHide();
       if (statusEl) statusEl.className = 'stream-status offline-status';
       if (statusText) statusText.innerHTML =
         'Shibez is currently offline ' +
         '<img src="https://cdn.7tv.app/emote/01GB8HJ61R0000X4MX5ZF49QE8/2x.webp" class="status-emote" alt="">';
     }
   } catch(e) {
-    console.warn('Live check failed:', e.message);
-    if (dot) dot.classList.remove('live');
-    if (banner) banner.style.display = 'none';
-    if (statusEl) statusEl.className = 'stream-status offline-status';
-    if (statusText) statusText.innerHTML = 'Shibez is currently offline <img src="https://cdn.7tv.app/emote/01GB8HJ61R0000X4MX5ZF49QE8/2x.webp" class="status-emote" alt="">';
+    console.warn('Live check failed:', e.message); // keep current state; the next poll will correct it
   }
 }
 
