@@ -551,8 +551,8 @@
     position: absolute;
     top: calc(100% + 6px);
     left: 0;
-    min-width: 230px;
-    max-width: 280px;
+    min-width: 250px;
+    max-width: 320px;
     max-height: 360px;
     overflow-y: auto;
     background: var(--surface2);
@@ -601,6 +601,124 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  /* CHAT ACTIVITY GRAPH (under the player) */
+  .chat-activity {
+    padding: 10px 20px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .ca-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 8px;
+    font-family: var(--mono); font-size: 10px;
+  }
+  .ca-title { letter-spacing: 1px; text-transform: uppercase; color: #999; }
+  .ca-sub { color: var(--muted); }
+  .ca-peaks { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .ca-peak-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(252,92,125,0.10);
+    border: 1px solid rgba(252,92,125,0.35);
+    color: #ff8aa3;
+    font-family: var(--mono); font-size: 10px;
+    padding: 3px 8px; border-radius: 999px; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .ca-peak-chip:hover { background: rgba(252,92,125,0.2); border-color: var(--accent2); }
+  .ca-peak-chip svg { flex-shrink: 0; }
+  .ca-graph {
+    position: relative; height: 64px; cursor: pointer;
+    background: var(--surface2); border-radius: 4px; overflow: hidden;
+    touch-action: manipulation; user-select: none;
+  }
+  .ca-graph svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ca-ticks { position: absolute; inset: 0; pointer-events: none; }
+  .ca-ticks i { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.14); }
+  .ca-playhead {
+    position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px;
+    background: #fff; opacity: 0.9; pointer-events: none; display: none;
+  }
+  .ca-hover {
+    position: absolute; top: 0; bottom: 0; width: 1px;
+    background: rgba(255,255,255,0.45); pointer-events: none; display: none;
+  }
+  .ca-tip {
+    position: absolute; top: 4px; transform: translateX(-50%);
+    background: rgba(13,13,15,0.92); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 10px;
+    padding: 2px 6px; border-radius: 3px; white-space: nowrap;
+    pointer-events: none; display: none; z-index: 2;
+  }
+  .ca-dot {
+    position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+    border-radius: 50%; border: 2px solid #fff; background: var(--accent2);
+    padding: 0; cursor: pointer; z-index: 1;
+  }
+  .ca-dot:hover { transform: scale(1.3); }
+  body.theater .chat-activity { display: none !important; }
+
+  /* SHARE-AT-TIME BUTTON */
+  .share-time-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(124,92,252,0.12);
+    border: 1px solid rgba(124,92,252,0.4);
+    color: #b5a2ff;
+    font-family: var(--mono); font-size: 11px;
+    padding: 5px 10px; border-radius: 5px; cursor: pointer;
+    white-space: nowrap; transition: background 0.15s, border-color 0.15s;
+  }
+  .share-time-btn:hover { background: rgba(124,92,252,0.22); border-color: var(--accent); }
+  .share-time-btn.done { color: #34d399; border-color: rgba(52,211,153,0.5); background: rgba(52,211,153,0.1); }
+  .share-toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    font-family: var(--mono); font-size: 12px; padding: 9px 16px; border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 10000;
+    max-width: 90vw; word-break: break-all;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .share-toast.show { opacity: 1; }
+
+  /* WATCH-BY-GAME BAR (grid) + PLAY-ALL QUEUE BAR (player) */
+  .game-watch-bar {
+    display: none; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin: 0 0 14px; padding: 10px 14px;
+    background: rgba(124,92,252,0.08);
+    border: 1px solid rgba(124,92,252,0.3); border-radius: 8px;
+  }
+  .game-watch-bar.show { display: flex; }
+  .gwb-thumb { width: 34px; height: 45px; border-radius: 3px; overflow: hidden; flex-shrink: 0; background: rgba(255,255,255,0.06); }
+  .gwb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gwb-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .gwb-name { font-weight: 700; font-size: 15px; }
+  .gwb-stats { font-family: var(--mono); font-size: 11px; color: #c9cdd8; }
+  .gwb-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .gwb-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 12px; border-radius: 6px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .gwb-btn:hover { border-color: var(--accent); }
+  .gwb-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .gwb-btn.primary:hover { filter: brightness(1.12); }
+  .game-filter-item .gf-hours { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-left: 6px; flex-shrink: 0; }
+  .gq-bar {
+    display: none; align-items: center; gap: 8px; margin-left: 12px;
+    font-family: var(--mono); font-size: 11px; color: #d4d4e0;
+    background: rgba(124,92,252,0.14); border: 1px solid rgba(124,92,252,0.4);
+    border-radius: 6px; padding: 3px 6px 3px 10px; min-width: 0;
+  }
+  .gq-bar.show { display: inline-flex; }
+  .gq-bar .gq-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
+  .gq-bar button {
+    background: none; border: 1px solid transparent; color: var(--text);
+    padding: 3px 5px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center;
+  }
+  .gq-bar button:hover { background: rgba(255,255,255,0.1); }
+  .gq-bar button:disabled { opacity: 0.35; cursor: default; background: none; }
 
   /* TIMELINE BAR */
   .timeline-wrap {
@@ -4916,6 +5034,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
           style="background:none;border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:2px 9px;border-radius:3px;cursor:pointer;display:none;align-self:flex-end;margin-bottom:1px;line-height:1" id="dateFilterClear">✕</button>
       </div>
     </div>
+    <div class="game-watch-bar" id="gameWatchBar"></div>
     <div class="stream-grid" id="streamGrid">
       <div class="loader"><img class="loader-gif" src="loading.gif" alt=""><span>Loading streams</span></div>
     </div>
@@ -4999,6 +5118,12 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
     <div id="theaterBtnWrap" style="display:none"></div>
     <div class="player-topbar">
       <button class="back-btn" onclick="goBack()">← All Streams</button>
+      <div class="gq-bar" id="gqBar">
+        <span class="gq-label" id="gqLabel"></span>
+        <button type="button" id="gqPrev" onclick="gameQueueStep(-1)" title="Previous segment" aria-label="Previous segment"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button type="button" id="gqNext" onclick="gameQueueStep(1)" title="Next segment" aria-label="Next segment"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        <button type="button" onclick="stopGameQueue()" title="Stop playing all" aria-label="Stop playing all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
       <span class="player-topbar-date" id="playerTopDate" style="margin-left:auto"></span>
     </div>
     <div style="display:flex;flex:1;overflow:hidden;position:relative;">
@@ -5016,6 +5141,21 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
         <div class="video-content-wrap" style="position:relative;">
         <div class="video-section" id="videoSection">
           <div class="no-video"><div class="icon">📺</div><div>Loading…</div></div>
+        </div>
+
+        <div class="chat-activity" id="chatActivity" style="display:none">
+          <div class="ca-head">
+            <span class="ca-title">Chat activity</span>
+            <span class="ca-sub" id="caSub"></span>
+            <div class="ca-peaks" id="caPeaks"></div>
+          </div>
+          <div class="ca-graph" id="caGraph" role="img" aria-label="Chat messages per minute across the stream. Click to jump to that moment.">
+            <svg id="caSvg" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="ca-ticks" id="caTicks"></div>
+            <div class="ca-hover" id="caHover"></div>
+            <div class="ca-playhead" id="caPlayhead"></div>
+            <div class="ca-tip" id="caTip"></div>
+          </div>
         </div>
 
         <div id="theaterBarWrap" style="display:none;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -5041,6 +5181,10 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
           <div class="video-top">
             <div class="video-title" id="videoTitle"></div>
             <div class="video-date-badge" id="videoDateBadge"></div>
+            <button type="button" class="share-time-btn" id="shareTimeBtn" onclick="copyTimestampLink()" title="Copy a link that opens this stream at the current moment">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
+              <span id="shareTimeLabel">Copy link at this time</span>
+            </button>
           </div>
           <div class="video-stats" id="videoStats"></div>
           <div class="chapters-dropdown-wrap" id="chaptersDropdownWrap" style="display:none">
@@ -6991,6 +7135,7 @@ function applyFilters() {
   if (dateClearBtn)   dateClearBtn.style.display   = (from || to) ? 'block' : 'none';
   if (searchClearBtn) searchClearBtn.style.display = qRaw ? 'block' : 'none';
   renderStreamList(filtered);
+  _updateGameBar();
 }
 
 // Selecting a game from the dropdown is its own filter, independent of (and
@@ -7078,7 +7223,8 @@ function _populateGameFilterOptions() {
     });
   });
   const names = Object.keys(counts).sort((a, b) => a.localeCompare(b));
-  const key = names.map(n => n + ':' + counts[n]).join('|');
+  const gameSecs = _gameTotalsAll();
+  const key = names.map(n => n + ':' + counts[n] + ':' + Math.round((gameSecs[n] || 0) / 60)).join('|');
   if (key === _gameFilterBuiltKey) return; // nothing new since last build
   _gameFilterBuiltKey = key;
   _gameFilterCounts = counts;
@@ -7092,16 +7238,16 @@ function _populateGameFilterOptions() {
   // hidden ancestor don't reliably fire their load/error cycle in every
   // browser, which left some icons permanently blank — eager loading these
   // small images is cheap enough that it isn't worth that risk.
-  const itemHtml = (name, label) => {
+  const itemHtml = (name, label, hours) => {
     const boxArtSrc = name ? chapterBoxArtSrc(name) : '';
     const thumb = boxArtSrc ? `<img src="${boxArtSrc}" onerror="handleBoxArtError(this,'${escHtml(name).replace(/'/g,"\\'")}')" alt="">` : '';
     const activeCls = _selectedGameFilter === name ? ' active' : '';
     return `<button type="button" class="game-filter-item${activeCls}" data-game="${escHtml(name)}" onclick="handleGameFilterItemClick(this)">
       <span class="gf-thumb">${thumb}</span>
-      <span class="gf-name">${escHtml(label)}</span>
+      <span class="gf-name">${escHtml(label)}</span>${hours ? `<span class="gf-hours">${escHtml(hours)}</span>` : ''}
     </button>`;
   };
-  dd.innerHTML = itemHtml('', 'All games') + names.map(n => itemHtml(n, `${n} (${counts[n]})`)).join('');
+  dd.innerHTML = itemHtml('', 'All games') + names.map(n => itemHtml(n, `${n} (${counts[n]})`, gameSecs[n] ? _fmtHours(gameSecs[n]) : '')).join('');
 
   // Drop a stale filter that no longer resolves to anything, same as before.
   if (_selectedGameFilter && !names.includes(_selectedGameFilter)) {
@@ -7109,6 +7255,7 @@ function _populateGameFilterOptions() {
     applyFilters();
   }
   _updateGameFilterBtnLabel();
+  _updateGameBar();
 }
 
 function clearDateFilter() {
@@ -7139,11 +7286,16 @@ function renderStreamList(streams) {
   // Restore stream from URL hash on page load/refresh
   const hash = location.hash;
   if (hash && hash.startsWith('#stream-')) {
-    const slug = hash.replace('#stream-','');
+    // #stream-2025-07-29 or a shared link with a time: #stream-2025-07-29?t=3725
+    const parsed = _parseStreamHash(hash);
+    const slug = parsed ? parsed.slug : hash.replace('#stream-','');
     // Try date match first (e.g. #stream-2025-07-29), then fallback to index
     let idx = allStreams.findIndex(s => s.day === slug);
     if (idx < 0) { const n = parseInt(slug); if (!isNaN(n) && n>=0 && n<allStreams.length) idx=n; }
-    if (idx >= 0) selectStream(idx, false);
+    if (idx >= 0) {
+      selectStream(idx, false);
+      if (parsed && parsed.t > 0) _seekWhenReady(parsed.t);
+    }
   } else if (hash === '#shible') {
     openShible(false);
   } else if (hash === '#randomclip') {
@@ -7153,6 +7305,8 @@ function renderStreamList(streams) {
 
 function goBack(pushHistory=true) {
   stopChatSync();
+  stopGameQueue();
+  _caHide();
   if (ytPlayer) { try { ytPlayer.stopVideo(); } catch(e){} }
   if (typeof theaterMode !== 'undefined' && theaterMode && typeof toggleTheater === 'function') toggleTheater();
   document.getElementById('gridView').style.display = '';
@@ -8785,6 +8939,7 @@ function renderSegments(stream) {
   }
 
   timelineWrap.style.display = 'block';
+  try { _caDrawTicks(); } catch(e) {}
 
   // ── Chapters dropdown ────────────────────────────────────────────────────
   // Same game list as the segment buttons above, but shown as a compact
@@ -8906,6 +9061,379 @@ function selectPart(partIdx) {
   renderChat(currentStream, partIdx);
   // Bar always shows all parts — no need to re-render, but re-render to refresh active highlight
   if (currentStream?.games?.length) renderSegments(currentStream);
+}
+
+// ─── CHAT ACTIVITY GRAPH ────────────────────────────────────────────────────
+// Messages-per-minute across the whole stream, drawn right under the player
+// from the chat log that renderChat() already loads — no extra data needed.
+// Click anywhere to jump there; the dots / chips mark the busiest moments.
+const CA_BUCKET = 60; // seconds per bar
+let _ca = null;       // { day, counts, total, peaks:[{t,rate,pos}] } for the open stream
+let _caTimer = null;  // playhead updater
+let _caWired = false;
+
+function _caHide() {
+  _ca = null;
+  if (_caTimer) { clearInterval(_caTimer); _caTimer = null; }
+  const el = document.getElementById('chatActivity');
+  if (el) el.style.display = 'none';
+}
+
+function _caBuild() {
+  const el = document.getElementById('chatActivity');
+  if (!el || !currentStream) return;
+  const msgs = chatMessages.filter(m => !m.isSystem);
+  if (msgs.length < 20) { _caHide(); return; }
+
+  const total = Math.max(currentStream.totalDuration || 0, msgs[msgs.length - 1].offset + 1);
+  const n = Math.max(1, Math.ceil(total / CA_BUCKET));
+  const counts = new Array(n).fill(0);
+  for (const m of msgs) counts[Math.min(n - 1, Math.floor(m.offset / CA_BUCKET))]++;
+
+  // light smoothing so one noisy minute doesn't dominate the shape
+  const smooth = counts.map((_, i) => {
+    let s = 0, c = 0;
+    for (let k = i - 1; k <= i + 1; k++) if (k >= 0 && k < n) { s += counts[k]; c++; }
+    return s / c;
+  });
+  let max = 1, sum = 0;
+  for (const v of smooth) { if (v > max) max = v; sum += v; }
+  const mean = sum / n;
+
+  // Top moments: local maxima well above the average, at least 8 minutes apart.
+  const cand = [];
+  for (let i = 0; i < n; i++) {
+    const v = smooth[i];
+    if ((i === 0 || v >= smooth[i - 1]) && (i === n - 1 || v >= smooth[i + 1]) && v >= Math.max(5, mean * 1.8)) cand.push(i);
+  }
+  cand.sort((a, b) => smooth[b] - smooth[a]);
+  const picked = [];
+  for (const i of cand) {
+    if (picked.every(p => Math.abs(p - i) >= 8)) picked.push(i);
+    if (picked.length >= 5) break;
+  }
+  const peaks = picked.map(i => {
+    let best = i;
+    for (let k = i - 1; k <= i + 1; k++) if (k >= 0 && k < n && counts[k] > counts[best]) best = k;
+    return { t: best * CA_BUCKET, rate: counts[best], pos: smooth[i] / max };
+  }).sort((a, b) => a.t - b.t);
+
+  _ca = { day: currentStream.day, counts, total, peaks };
+
+  // Draw
+  const W = 1000, H = 100;
+  const pts = smooth.map((v, i) => [((i + 0.5) / n) * W, H - (v / max) * H * 0.88 - 2]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const area = `M0,${H} L${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)} ` + pts.slice(1).map(p => 'L' + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + ` L${W},${H} Z`;
+  document.getElementById('caSvg').innerHTML =
+    `<defs><linearGradient id="caGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c5cfc" stop-opacity="0.75"/><stop offset="1" stop-color="#7c5cfc" stop-opacity="0.08"/></linearGradient></defs>` +
+    `<path d="${area}" fill="url(#caGrad)"/><path d="${line}" fill="none" stroke="#a78bfa" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+
+  // Peak dots on the graph + chips in the header
+  const g = document.getElementById('caGraph');
+  g.querySelectorAll('.ca-dot').forEach(d => d.remove());
+  peaks.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ca-dot';
+    b.style.left = (p.t / total * 100) + '%';
+    b.style.top = ((1 - (0.88 * p.pos) - 0.02) * 100) + '%';
+    b.title = `${formatChatTime(p.t)} · ${p.rate} msg/min — click to jump`;
+    b.setAttribute('aria-label', `Jump to chat peak at ${formatChatTime(p.t)}`);
+    b.addEventListener('click', e => { e.stopPropagation(); caSeekPeak(i); });
+    g.appendChild(b);
+  });
+  const chipIcon = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 16H3z"/></svg>';
+  document.getElementById('caPeaks').innerHTML = peaks.map((p, i) =>
+    `<button type="button" class="ca-peak-chip" onclick="caSeekPeak(${i})" title="${p.rate} messages in that minute">${chipIcon}${formatChatTime(p.t)} · ${p.rate}/min</button>`
+  ).join('');
+  let top = 0; counts.forEach(c => { if (c > top) top = c; });
+  document.getElementById('caSub').textContent = `${msgs.length.toLocaleString()} messages · busiest minute ${top}`;
+
+  el.style.display = '';
+  _caDrawTicks();
+  _caWire();
+
+  if (_caTimer) clearInterval(_caTimer);
+  _caTimer = setInterval(() => {
+    const ph = document.getElementById('caPlayhead');
+    if (!_ca || !ph || !ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+    const t = ytPlayer.getCurrentTime();
+    if (typeof t !== 'number' || isNaN(t)) return;
+    ph.style.display = 'block';
+    ph.style.left = Math.min(100, ((t + _chatPartBase()) / _ca.total) * 100) + '%';
+  }, 1000);
+}
+
+// Faint lines where the category changed, so spikes can be read against the games.
+function _caDrawTicks() {
+  const layer = document.getElementById('caTicks');
+  if (!layer) return;
+  if (!_ca || !currentStream || !currentStream.games || !currentStream.games.length) { layer.innerHTML = ''; return; }
+  layer.innerHTML = currentStream.games
+    .filter((g, i) => i > 0 && g.t > 0 && g.t < _ca.total)
+    .map(g => `<i style="left:${(g.t / _ca.total * 100).toFixed(2)}%"></i>`).join('');
+}
+
+function caSeekPeak(i) {
+  if (!_ca || !_ca.peaks[i]) return;
+  _seekToStreamTime(Math.max(0, _ca.peaks[i].t - 10)); // start a few seconds early for the build-up
+}
+
+function _caWire() {
+  const g = document.getElementById('caGraph');
+  if (!g || _caWired) return;
+  _caWired = true;
+  const frac = e => { const r = g.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width || 1))); };
+  g.addEventListener('mousemove', e => {
+    if (!_ca) return;
+    const f = frac(e), t = f * _ca.total;
+    const i = Math.min(_ca.counts.length - 1, Math.floor(t / CA_BUCKET));
+    const hv = document.getElementById('caHover'), tip = document.getElementById('caTip');
+    hv.style.display = 'block'; hv.style.left = (f * 100) + '%';
+    tip.textContent = `${formatChatTime(t)} · ${_ca.counts[i]} msg/min`;
+    tip.style.display = 'block';
+    tip.style.left = Math.min(92, Math.max(8, f * 100)) + '%';
+  });
+  g.addEventListener('mouseleave', () => {
+    document.getElementById('caHover').style.display = 'none';
+    document.getElementById('caTip').style.display = 'none';
+  });
+  g.addEventListener('click', e => {
+    if (!_ca || e.target.closest('.ca-dot')) return;
+    _seekToStreamTime(frac(e) * _ca.total);
+  });
+}
+
+// ─── SHAREABLE TIMESTAMPS ───────────────────────────────────────────────────
+// Link format:  <page>#stream-2025-07-29?t=3725   (t = seconds into the whole
+// stream, across parts; 1h2m5s style is accepted too).
+function _parseTimeParam(v) {
+  if (!v) return 0;
+  if (/^\d+$/.test(v)) return parseInt(v, 10);
+  const m = String(v).match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
+  if (!m) return 0;
+  return (parseInt(m[1] || 0, 10) * 3600) + (parseInt(m[2] || 0, 10) * 60) + parseInt(m[3] || 0, 10);
+}
+function _parseStreamHash(h) {
+  const m = String(h || '').match(/^#stream-([^?&@]+)(?:[?&@]t=([0-9hms]+))?/i);
+  return m ? { slug: m[1], t: _parseTimeParam(m[2]) } : null;
+}
+function _currentStreamTime() {
+  if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return 0;
+  const t = ytPlayer.getCurrentTime();
+  return Math.max(0, Math.floor((typeof t === 'number' && !isNaN(t) ? t : 0) + _chatPartBase()));
+}
+function _streamLink(t) {
+  return location.href.split('#')[0] + '#stream-' + currentStream.day + (t > 0 ? '?t=' + t : '');
+}
+let _shareToastTimer = null;
+function _shareToast(msg) {
+  let el = document.getElementById('shareToast');
+  if (!el) { el = document.createElement('div'); el.id = 'shareToast'; el.className = 'share-toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_shareToastTimer);
+  _shareToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+async function copyTimestampLink() {
+  if (!currentStream) return;
+  const t = _currentStreamTime();
+  const url = _streamLink(t);
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; }
+  catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      document.body.appendChild(ta); ta.select();
+      ok = document.execCommand('copy'); ta.remove();
+    } catch (_) {}
+  }
+  _shareToast(ok ? `Link copied · opens at ${formatChatTime(t)}` : `Copy this link: ${url}`);
+  const btn = document.getElementById('shareTimeBtn'), lbl = document.getElementById('shareTimeLabel');
+  if (ok && btn && lbl) {
+    btn.classList.add('done'); lbl.textContent = 'Copied · ' + formatChatTime(t);
+    setTimeout(() => { btn.classList.remove('done'); lbl.textContent = 'Copy link at this time'; }, 2200);
+  }
+}
+// Seek once the YouTube player has actually finished initialising (used when a
+// shared link opens straight into a stream).
+function _seekWhenReady(t) {
+  let tries = 0;
+  const w = setInterval(() => {
+    const ready = ytPlayer && typeof ytPlayer.seekTo === 'function' && typeof ytPlayer.getPlayerState === 'function';
+    if (ready) { clearInterval(w); _seekToStreamTime(t); }
+    else if (++tries > 100) clearInterval(w);
+  }, 200);
+}
+
+// ─── WATCH BY GAME ──────────────────────────────────────────────────────────
+// Builds on the existing "All games" filter: totals, and a play-all queue that
+// runs every segment of the chosen game back to back using the chapter data.
+const GAME_MIN_SEGMENT = 60; // ignore blips shorter than a minute
+let _gameQueueOrder = 'asc'; // oldest stream first — the natural order for story games
+
+// [{label,start,end,approx}] for one stream, using the same chapter source as the grid cards.
+function _gameSegmentsForStream(s) {
+  const list = getChapterList(s);
+  if (!list.length) return [];
+  const approx = _lookupChapterEntry(s)?.source === 'manual-approx-sullygnome';
+  const total = s.totalDuration || (list[list.length - 1].t + 1);
+  const out = [];
+  list.forEach((g, i) => {
+    const label = translateGameLabel(g.label || '');
+    const end = list[i + 1] ? list[i + 1].t : total;
+    if (!label || end <= g.t) return;
+    const last = out[out.length - 1];
+    if (last && last.label === label && Math.abs(last.end - g.t) < 2) { last.end = end; return; }
+    out.push({ label, start: g.t, end, approx });
+  });
+  return out;
+}
+
+function _gameTotalsAll() { // label -> seconds, across every known stream
+  const secs = {};
+  (allStreams || []).forEach(s => _gameSegmentsForStream(s).forEach(sg => { secs[sg.label] = (secs[sg.label] || 0) + (sg.end - sg.start); }));
+  return secs;
+}
+
+function _gameBarStats(game) {
+  const items = [];
+  const streams = new Set();
+  let secs = 0, approx = false;
+  (displayedStreams || []).forEach(s => {
+    _gameSegmentsForStream(s).forEach(sg => {
+      if (sg.label !== game) return;
+      secs += sg.end - sg.start;
+      if (sg.approx) approx = true;
+      if (sg.end - sg.start < GAME_MIN_SEGMENT) return;
+      streams.add(s.day);
+      items.push({ stream: s, day: s.day, start: sg.start, end: sg.end });
+    });
+  });
+  const dir = _gameQueueOrder === 'asc' ? 1 : -1; // days follow the chosen order; segments inside a day always play in time order
+  items.sort((a, b) => a.day === b.day ? a.start - b.start : (a.day < b.day ? -dir : dir));
+  return { items, streams: streams.size, secs, approx };
+}
+
+function _fmtHours(secs) {
+  const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
+  if (h <= 0) return `${m}m`;
+  return m === 60 ? `${h + 1}h` : `${h}h ${String(m).padStart(2, '0')}m`;
+}
+
+function _updateGameBar() {
+  const bar = document.getElementById('gameWatchBar');
+  if (!bar) return;
+  if (!_selectedGameFilter) { bar.classList.remove('show'); bar.innerHTML = ''; return; }
+  const game = _selectedGameFilter;
+  const st = _gameBarStats(game);
+  if (!st.items.length) { bar.classList.remove('show'); bar.innerHTML = ''; return; }
+  const art = chapterBoxArtSrc(game);
+  const thumb = art ? `<img src="${art}" alt="" onerror="handleBoxArtError(this,'${escHtml(game).replace(/'/g, "\\'")}')">` : '';
+  const orderLabel = _gameQueueOrder === 'asc' ? 'Oldest first' : 'Newest first';
+  bar.innerHTML = `
+    <div class="gwb-thumb">${thumb}</div>
+    <div class="gwb-info">
+      <span class="gwb-name">${escHtml(game)}</span>
+      <span class="gwb-stats">${st.streams} stream${st.streams === 1 ? '' : 's'} · ${st.approx ? '~' : ''}${_fmtHours(st.secs)} total · ${st.items.length} segment${st.items.length === 1 ? '' : 's'}</span>
+    </div>
+    <div class="gwb-actions">
+      <button type="button" class="gwb-btn" onclick="toggleGameQueueOrder()" title="Order the segments are played in">${orderLabel}</button>
+      <button type="button" class="gwb-btn primary" onclick="startGameQueue()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg> Play all
+      </button>
+      <button type="button" class="gwb-btn" onclick="selectGameFilter('')" title="Show all games">Clear</button>
+    </div>`;
+  bar.classList.add('show');
+}
+
+function toggleGameQueueOrder() {
+  _gameQueueOrder = _gameQueueOrder === 'asc' ? 'desc' : 'asc';
+  _updateGameBar();
+}
+
+// ── Play-all queue ──
+let _gq = null; // { game, items, pos, gen, ready, graceUntil, timer }
+
+function startGameQueue() {
+  const game = _selectedGameFilter;
+  if (!game) return;
+  const st = _gameBarStats(game);
+  if (!st.items.length) return;
+  stopGameQueue();
+  _gq = { game, items: st.items, pos: -1, gen: 0, ready: false, graceUntil: 0, timer: null };
+  _gq.timer = setInterval(_gqTick, 1000);
+  _gqPlay(0);
+}
+
+function _gqPlay(i) {
+  if (!_gq) return;
+  if (i < 0) i = 0;
+  if (i >= _gq.items.length) { _shareToast(`Finished: ${_gq.game}`); stopGameQueue(); return; }
+  _gq.pos = i;
+  _gq.ready = false;
+  const it = _gq.items[i];
+  if (currentStream !== it.stream) {
+    const gi = allStreams.indexOf(it.stream);
+    if (gi < 0) { _gqPlay(i + 1); return; }
+    selectStream(gi, false);
+  }
+  _gqRenderBar();
+  const myGen = ++_gq.gen;
+  let tries = 0;
+  const w = setInterval(() => {
+    if (!_gq || _gq.gen !== myGen) { clearInterval(w); return; }
+    const ready = ytPlayer && typeof ytPlayer.seekTo === 'function' && typeof ytPlayer.getPlayerState === 'function';
+    if (ready) {
+      clearInterval(w);
+      _seekToStreamTime(it.start);
+      _gq.ready = true;
+      _gq.graceUntil = Date.now() + 3500; // let the seek land before we start judging position
+    } else if (++tries > 100) { clearInterval(w); }
+  }, 200);
+}
+
+function _gqTick() {
+  if (!_gq || !_gq.ready || Date.now() < _gq.graceUntil) return;
+  const it = _gq.items[_gq.pos];
+  if (!it) return;
+  if (currentStream !== it.stream) { stopGameQueue(); return; } // person went elsewhere — leave them alone
+  if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+  const t = ytPlayer.getCurrentTime() + _chatPartBase();
+  let state = -1;
+  try { state = ytPlayer.getPlayerState(); } catch (e) {}
+  if (state === 0) { // part finished
+    const vids = currentStream.vids || [];
+    if (currentPartIdx < vids.length - 1 && t < it.end - 1) {
+      let partEnd = 0;
+      for (let k = 0; k <= currentPartIdx; k++) partEnd += vids[k].duration || 0;
+      _gq.graceUntil = Date.now() + 3500;
+      _seekToStreamTime(partEnd + 0.5);
+      return;
+    }
+    _gqPlay(_gq.pos + 1);
+    return;
+  }
+  if (t >= it.end - 0.5) _gqPlay(_gq.pos + 1);
+}
+
+function _gqRenderBar() {
+  const bar = document.getElementById('gqBar');
+  if (!bar) return;
+  if (!_gq) { bar.classList.remove('show'); return; }
+  document.getElementById('gqLabel').textContent = `Playing all: ${_gq.game} · ${_gq.pos + 1}/${_gq.items.length} · ${_gq.items[_gq.pos]?.day || ''}`;
+  document.getElementById('gqPrev').disabled = _gq.pos <= 0;
+  document.getElementById('gqNext').disabled = false;
+  bar.classList.add('show');
+}
+
+function gameQueueStep(d) { if (_gq) _gqPlay(_gq.pos + d); }
+
+function stopGameQueue() {
+  if (_gq && _gq.timer) clearInterval(_gq.timer);
+  _gq = null;
+  _gqRenderBar();
 }
 
 function jumpToSegment(origIdx) {
@@ -9247,6 +9775,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function renderChat(stream) {
+  if (!_ca || _ca.day !== stream.day) _caHide();
   stopChatSync();
   chatMessages = [];
   chatPointer = 0;
@@ -9460,6 +9989,7 @@ async function renderChat(stream) {
     }
     scrollChatToBottom();
     startChatSync();
+    try { _caBuild(); } catch(e) { console.warn('Chat activity graph failed:', e); }
 
   } catch(e) {
     console.warn('Chat load failed:', e);
@@ -9885,6 +10415,13 @@ function _liveDayFromStartedAt(startedAt) {
 function _trackLiveCategory(stream) {
   const day = _liveDayFromStartedAt(stream.started_at);
   const game = stream.game_name || 'Just Chatting';
+
+  // The bot records category changes server-side, 24/7, whether or not anyone
+  // has this page open. Once it has written an entry for today, it is the
+  // single source of truth — a tab pushing its own copy could overwrite the
+  // bot's newer entries with an older view of the list.
+  const _botEntry = _chapterCache[day];
+  if (_botEntry && _botEntry.by === 'bot' && _botEntry.source === 'live-tracked') return;
 
   if (!_liveSession || _liveSession.day !== day) {
     // New stream (or first poll after a page reload) — start a fresh
