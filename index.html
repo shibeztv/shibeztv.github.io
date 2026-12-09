@@ -326,7 +326,7 @@
   .stat {
     font-family: var(--mono);
     font-size: 12px;
-    color: #bbbd);
+    color: #d4d4e0;
     display: flex;
     align-items: center;
     gap: 5px;
@@ -2866,6 +2866,77 @@ body.is-admin .grid-card-parts{left:40px}
 #adminChapMsg{margin:0 22px 18px;padding:9px 12px;border-radius:8px;background:rgba(255,255,255,0.05)}
 #acComboList{border-radius:10px;border-color:rgba(167,139,250,0.5);background:#17142200;background:#171422}
 .ac2-opt{padding:7px 12px}
+
+  /* ══ Mobile / readability / typography pass ══════════════════════════════ */
+  /* Display font for titles: Inter (already loaded) instead of Syne caps */
+  .logo, #siteName { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; letter-spacing: -0.3px; }
+  .yt-latest-title {
+    font-family: 'Inter', system-ui, sans-serif; font-size: 18px; font-weight: 700;
+    letter-spacing: -0.2px; text-transform: none;
+  }
+  .grid-header-title { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; letter-spacing: -0.2px; }
+
+  /* Player: text around the video was too dim / tiny */
+  .stat { color: #d4d4e0; font-size: 13px; }
+  .video-date-badge { color: #d4d4e0; font-size: 13px; }
+  .segments-label { font-size: 12px; font-weight: 600; letter-spacing: 0.8px; color: #c8c8d6; margin-bottom: 10px; }
+  .seg-part-header { font-size: 12px; font-weight: 700; letter-spacing: 0.8px; color: #c8c8d6; padding: 8px 2px 4px; }
+  .segment-btn { font-size: 13px; padding: 7px 12px; }
+  .segment-time { font-size: 12px; color: #c0c0d0; background: rgba(0,0,0,0.4); padding: 2px 6px; }
+  .segment-btn.active .segment-time { color: #cbbdff; }
+  .parts-label { font-size: 12px; font-weight: 600; color: #d4d4e0; }
+  .part-btn { font-size: 13px; padding: 6px 14px; color: #d4d4e0; border-color: #3a3a46; }
+  .chapters-dropdown .chap-part-header, .grid-chap-dropdown .chap-part-header { font-size: 12px; color: #c8c8d6; }
+  .chapter-item .chap-time { font-size: 12px; color: #c8c8d6; }
+  .chapters-btn .chapters-count { font-size: 12px; }
+
+  /* Stream cards: game box art pops out of the thumbnail instead of blending in */
+  .grid-card-body { overflow: visible; position: relative; }
+  .grid-card-game-icon {
+    width: 54px; margin-top: -34px; z-index: 3;
+    border: 2px solid var(--surface); border-radius: 7px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 6px 16px rgba(0,0,0,0.7);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .grid-card-game-icon:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 0 2px var(--accent), 0 8px 20px rgba(0,0,0,0.75); border-color: var(--surface); }
+  .grid-card:hover .grid-card-game-icon { box-shadow: 0 0 0 1px rgba(139,108,255,0.55), 0 6px 16px rgba(0,0,0,0.7); }
+
+  @media (max-width: 768px) {
+    /* Top bar: let the name shrink + ellipsize instead of wrapping to 3 lines */
+    .topbar { gap: 8px; padding: 0 10px; }
+    .logo { min-width: 0; flex: 1 1 auto; font-size: 15px; gap: 6px; }
+    .logo #siteName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .topbar-divider, .topbar-spacer { display: none; }
+    .topbar-socials { gap: 2px; margin-left: 0; flex: 0 0 auto; }
+    .social-link { width: 28px; height: 28px; }
+    .social-link svg { width: 18px; height: 18px; }
+    .social-vod-badge { display: none; }
+    .topbar-avatar { width: 28px; height: 28px; }
+
+    /* Latest video + shorts section */
+    .yt-latest-section { padding-top: 18px; }
+    .yt-latest-title { font-size: 16px; }
+    .yt-col-header { width: 100%; flex-wrap: wrap; gap: 8px; }
+    .yt-col-header-shorts { padding-left: 0; margin-top: 10px; }
+    /* Arrows were being hidden by the desktop rule further down the sheet and
+       ended up stacked above/below the shorts. Lay the whole section out as
+       one grid: title → video → title → [‹ shorts ›], arrows left/right. */
+    .yt-latest-section { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; column-gap: 8px; align-items: center; }
+    .yt-latest-header, .yt-latest-row { display: contents; }
+    .yt-col-header:not(.yt-col-header-shorts) { grid-area: 1 / 1 / 2 / 4; margin-bottom: 10px; }
+    #ytMainCardWrap { grid-area: 2 / 1 / 3 / 4; width: 100%; max-width: none; }
+    .yt-col-header-shorts { grid-area: 3 / 1 / 4 / 4; margin: 22px 0 10px; }
+    #ytShortLeft { grid-area: 4 / 1; }
+    .yt-shorts-list { grid-area: 4 / 2; width: auto; min-width: 0; }
+    #ytShortRight { grid-area: 4 / 3; }
+    .yt-short-arrow { display: flex; width: 30px; height: 56px; }
+
+    .grid-card-body { gap: 7px; padding: 8px; }
+    .grid-card-game-icon { width: 34px; margin-top: -22px; border-width: 1.5px; border-radius: 5px; }
+    .grid-card-chapters-btn { font-size: 11px; padding: 3px 7px 3px 3px; max-width: 100%; }
+    .grid-card-chapters-icon { display: none; }
+    .stat, .video-date-badge { font-size: 12.5px; }
+  }
 </style>
 <script src="https://www.youtube.com/iframe_api"></script>
 
@@ -4860,14 +4931,14 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
       <!-- Two-column header: left above video, right above shorts -->
       <div class="yt-latest-header">
         <div class="yt-col-header">
-          <span class="yt-latest-title">LATEST YOUTUBE VIDEO</span>
+          <span class="yt-latest-title">Latest YouTube video</span>
           <a class="yt-header-btn" href="https://www.youtube.com/@ShibezYT" target="_blank" title="Go to YouTube channel">
             <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.7 15.5V8.5l6.3 3.5-6.3 3.5z"/></svg>
             ▶ YouTube
           </a>
         </div>
         <div class="yt-col-header yt-col-header-shorts">
-          <span class="yt-latest-title">LATEST STREAM HIGHLIGHTS</span>
+          <span class="yt-latest-title">Latest stream highlights</span>
           <a class="yt-header-btn yt-header-btn-shorts" href="https://www.youtube.com/@ShibezYT/shorts" target="_blank" title="Go to Shorts page">
             <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.7 15.5V8.5l6.3 3.5-6.3 3.5z"/></svg>
             ▶ Shorts
@@ -7361,7 +7432,9 @@ function renderVideoPlayer(stream, partIdx) {
             }, 1500);
           }
           if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
-            stopChatSync();
+            // Keep polling while paused so scrubbing the timeline still moves the chat
+            if (e.data === YT.PlayerState.ENDED) stopChatSync();
+            else { const st = document.getElementById('chatSyncStatus'); if (st) st.textContent = '⏸ paused'; }
             const btn = document.getElementById('theaterBackBtn');
             if (btn) btn.style.opacity = '1';
             clearTimeout(theaterHideTimer);
@@ -9003,10 +9076,48 @@ function seekChatToPos(pos) {
   scrollChatToBottom();
 }
 
+// Chat offsets are seconds since the START OF THE STREAM, but the YouTube
+// player's clock restarts at 0 for every part. For part 2+ the chat has to be
+// shifted by the combined length of the earlier parts, otherwise it replays
+// the wrong part of the stream (looks like the chat slowly/suddenly desyncs).
+function _chatPartBase() {
+  if (!currentStream || !currentStream.vids) return 0;
+  let base = 0;
+  for (let i = 0; i < currentPartIdx && i < currentStream.vids.length; i++) base += currentStream.vids[i].duration || 0;
+  return base;
+}
+// Current chat position (stream seconds), or null if the player isn't ready.
+function _chatPos() {
+  if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return null;
+  const t = ytPlayer.getCurrentTime();
+  if (typeof t !== 'number' || isNaN(t)) return null;
+  return t + _chatPartBase() - 15 + chatDelay;
+}
+// Seek the video to a stream-relative time, switching to the right part first.
+function _seekToStreamTime(t) {
+  if (!currentStream || !currentStream.vids) return;
+  let cumulative = 0, partIdx = 0;
+  for (let i = 0; i < currentStream.vids.length; i++) {
+    const partEnd = cumulative + (currentStream.vids[i].duration || 0);
+    if (t < partEnd || i === currentStream.vids.length - 1) { partIdx = i; break; }
+    cumulative += currentStream.vids[i].duration || 0;
+  }
+  const startSec = Math.max(0, t - cumulative);
+  const go = () => { try { ytPlayer.seekTo(startSec, true); ytPlayer.playVideo(); } catch (e) {} };
+  const ready = () => ytPlayer && typeof ytPlayer.seekTo === 'function' && typeof ytPlayer.getPlayerState === 'function';
+  if (partIdx !== currentPartIdx) {
+    currentPartIdx = partIdx;
+    document.querySelectorAll('.part-btn').forEach((el, i) => el.classList.toggle('active', i === partIdx));
+    renderVideoPlayer(currentStream, partIdx);
+    let tries = 0;
+    const w = setInterval(() => { if (ready() || ++tries > 50) { clearInterval(w); if (ready()) go(); } }, 200);
+  } else if (ready()) go();
+}
+
 function resetChatSync() {
   // Re-seek chat to current video position with new delay
-  if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
-  const pos = ytPlayer.getCurrentTime() - 15 + chatDelay;
+  const pos = _chatPos();
+  if (pos === null) return;
   seekChatToPos(pos);
 }
 
@@ -9023,8 +9134,8 @@ function startChatSync() {
   const el = document.getElementById('chatSyncStatus');
   if (el) el.textContent = '▶ replaying';
   chatSyncInterval = setInterval(() => {
-    if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
-    const pos = ytPlayer.getCurrentTime() - 15 + chatDelay;
+    const pos = _chatPos();
+    if (pos === null) return;
 
     // Detect seek (forward jump > 5s or any backward) — reload with context
     if (pos < lastSyncPos - 2 || pos > lastSyncPos + 5) {
@@ -9100,10 +9211,7 @@ function appendChatMsg(msg) {
   // Click TIMESTAMP to seek
   const timeEl = div.querySelector('.chat-msg-time');
   if (timeEl) timeEl.addEventListener('click', () => {
-    if (ytPlayer && typeof ytPlayer.seekTo === 'function') {
-      ytPlayer.seekTo(displayOffset, true);
-      ytPlayer.playVideo();
-    }
+    _seekToStreamTime(displayOffset);
   });
   // Username: hover highlight only, no click action
   box.appendChild(div);
@@ -9344,7 +9452,7 @@ async function renderChat(stream) {
     if (footer) footer.style.display = '';
 
     // Show messages up to current video time immediately, then start sync
-    const pos = (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') ? ytPlayer.getCurrentTime() : 0;
+    const pos = _chatPos() ?? 0;
     chatPointer = 0;
     while (chatPointer < chatMessages.length && chatMessages[chatPointer].offset <= pos) {
       appendChatMsg(chatMessages[chatPointer]);
