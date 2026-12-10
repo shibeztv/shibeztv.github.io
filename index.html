@@ -131,7 +131,7 @@
     display: flex;
     flex-direction: column;
     margin-top: var(--bars-h);
-    height: calc(100vh - var(--bars-h));
+    height: calc(100dvh - var(--bars-h));
     overflow: hidden;
   }
 
@@ -688,6 +688,7 @@
     border: 1px solid rgba(124,92,252,0.3); border-radius: 8px;
   }
   .game-watch-bar.show { display: flex; }
+  .game-ph { display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:#fff; font:800 12px var(--mono); }
   .gwb-thumb { width: 34px; height: 45px; border-radius: 3px; overflow: hidden; flex-shrink: 0; background: rgba(255,255,255,0.06); }
   .gwb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .gwb-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -1753,7 +1754,7 @@
      viewer trade that row for a bigger player.                          */
   .live-stage {
     --chat-w: clamp(300px, 24vw, 400px);
-    --live-h: clamp(260px, calc(100vh - var(--bars-h) - 470px), 560px);
+    --live-h: clamp(260px, calc(100dvh - var(--bars-h) - 470px), 560px);
     display: none;
     flex-direction: column;
     width: min(100%, calc(var(--live-h) * 16 / 9 + var(--chat-w)));
@@ -1765,7 +1766,7 @@
     box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 40px rgba(255,68,68,0.08);
   }
   .live-stage.visible { display: flex; }
-  .live-stage.big { --live-h: clamp(260px, calc(100vh - var(--bars-h) - 130px), 900px); }
+  .live-stage.big { --live-h: clamp(260px, calc(100dvh - var(--bars-h) - 130px), 900px); }
 
   .live-stage-head {
     display: flex; align-items: center; gap: 12px;
@@ -4482,7 +4483,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
       <button onclick="closeShorts()" style="position:absolute;top:14px;right:16px;z-index:20;background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.2);color:#fff;cursor:pointer;font-size:16px;line-height:1;padding:6px 11px;border-radius:6px">✕</button>
 
       <!-- Centered layout: prev arrow | video | next arrow -->
-      <div style="display:flex;align-items:center;gap:16px" onclick="event.stopPropagation()">
+      <div class="sh-row" style="display:flex;align-items:center;gap:16px" onclick="event.stopPropagation()">
 
         <!-- Prev (up) arrow -->
         <button id="shortsPrevBtn" onclick="shortsNav(-1)"
@@ -4500,7 +4501,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
       </div>
 
       <!-- Counter + swipe hint BELOW the video — outside iframe -->
-      <div style="display:flex;align-items:center;justify-content:center;gap:20px;pointer-events:none" onclick="event.stopPropagation()">
+      <div class="sh-info" style="display:flex;align-items:center;justify-content:center;gap:20px;pointer-events:none" onclick="event.stopPropagation()">
         <div id="shortSwipeHint" style="display:flex;align-items:center;gap:6px;opacity:0.8">
           <span style="font-size:15px;color:#fff;font-weight:700">↑</span>
           <span style="font-family:var(--mono);font-size:11px;color:#fff;font-weight:700;letter-spacing:1px">SCROLL OR USE ARROWS</span>
@@ -4555,8 +4556,8 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
             <button onclick="closeSpace()" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:18px;line-height:1;padding:2px 6px">✕</button>
           </div>
         </div>
-        <div style="position:relative;flex:1;display:flex;flex-direction:column;width:100%">
-          <canvas id="spaceCanvas" style="display:block;cursor:crosshair;touch-action:none;width:100%"></canvas>
+        <div id="spaceWrap" style="position:relative;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;width:100%">
+          <canvas id="spaceCanvas" style="display:block;cursor:crosshair;touch-action:none;width:100%;flex:0 0 auto"></canvas>
           <div id="spaceEmoteLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
 
           <!-- DEV PANEL -->
@@ -4621,7 +4622,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
       .egHistRow{animation:egFadeIn .3s ease}
     </style>
     <div id="egModal" style="display:none;position:fixed;top:var(--bars-h);left:0;right:0;bottom:0;z-index:9005;background:rgba(5,7,14,0.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:14px">
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;width:100%;max-width:800px;height:calc(100vh - var(--bars-h) - 28px);max-height:900px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;width:100%;max-width:800px;height:calc(100dvh - var(--bars-h) - 28px);max-height:900px">
         <!-- Header -->
         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid var(--border);width:100%;box-sizing:border-box;flex-shrink:0">
           <div style="display:flex;flex-direction:column;gap:2px">
@@ -4688,7 +4689,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
 
     <!-- HIGHER OR LOWER MODAL -->
     <div id="holModal" style="display:none;position:fixed;top:var(--bars-h);left:0;right:0;bottom:0;z-index:9004;background:rgba(5,7,14,0.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:12px">
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow-x:hidden;overflow-y:auto;position:relative;display:flex;flex-direction:column;align-items:center;width:100%;max-width:960px;max-height:calc(100vh - var(--topbar-h) - 24px)">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow-x:hidden;overflow-y:auto;position:relative;display:flex;flex-direction:column;align-items:center;width:100%;max-width:960px;max-height:calc(100dvh - var(--topbar-h) - 24px)">
         <!-- Header -->
         <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--border);width:100%;box-sizing:border-box">
           <div style="display:flex;flex-direction:column;gap:2px">
@@ -4757,7 +4758,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
 
     <!-- AI OR NOT MODAL -->
     <div id="aionModal" style="display:none;position:fixed;top:var(--bars-h);left:0;right:0;bottom:0;z-index:9003;background:rgba(5,7,14,0.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:12px" onclick="if(event.target===this)closeAiOrNot()">
-      <div style="background:#0a0a14;border:1px solid #2a2a4a;border-radius:12px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;width:100%;max-width:780px;height:calc(100vh - var(--bars-h) - 24px);max-height:calc(100vh - var(--bars-h) - 24px)">
+      <div style="background:#0a0a14;border:1px solid #2a2a4a;border-radius:12px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;width:100%;max-width:780px;height:calc(100dvh - var(--bars-h) - 24px);max-height:calc(100dvh - var(--bars-h) - 24px)">
         <!-- Header -->
         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #1a1a3a;width:100%;box-sizing:border-box">
           <div style="display:flex;flex-direction:column;gap:1px">
@@ -4774,9 +4775,9 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
         <div id="aionGame" style="width:100%;flex:1;display:flex;flex-direction:column;align-items:center;padding:12px 16px;box-sizing:border-box;gap:10px;min-height:0">
           <!-- Image card -->
           <div id="aionCardWrap" style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column;border-radius:12px;padding:6px;box-sizing:border-box;background:#0a0a14;transition:background 0.05s">
-          <div id="aionCard" style="position:relative;width:100%;flex:1;min-height:0;max-height:64vh;border-radius:8px;overflow:hidden;background:#111;border:2px solid #2a2a4a;cursor:grab;user-select:none;touch-action:none">
+          <div id="aionCard" style="position:relative;width:100%;flex:1;min-height:120px;max-height:64vh;border-radius:8px;overflow:hidden;background:#111;border:2px solid #2a2a4a;cursor:grab;user-select:none;touch-action:none">
             <img id="aionImg" src="" alt="guess" draggable="false"
-              style="width:100%;height:100%;object-fit:contain;display:block;transition:filter 0.15s;background:#000">
+              style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;transition:filter 0.15s;background:#000">
             <!-- Swipe overlays -->
             <div id="aionOverlayAI" style="position:absolute;inset:0;background:rgba(239,68,68,0);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.1s;pointer-events:none"><span style="font-family:var(--mono);font-size:52px;font-weight:900;color:#ef4444;background:rgba(0,0,0,0.6);padding:10px 22px;border-radius:12px;border:3px solid #ef4444;text-shadow:0 0 20px #ef4444">🤖 AI</span></div>
             <div id="aionOverlayReal" style="position:absolute;inset:0;background:rgba(74,222,128,0);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.1s;pointer-events:none"><span style="font-family:var(--mono);font-size:52px;font-weight:900;color:#4ade80;background:rgba(0,0,0,0.6);padding:10px 22px;border-radius:12px;border:3px solid #4ade80;text-shadow:0 0 20px #4ade80">📸 REAL</span></div>
@@ -4819,7 +4820,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
     <!-- FLAPPY SHIBEZ MODAL -->
     <div id="flappyModal" style="display:none;position:fixed;top:var(--bars-h);left:0;right:0;bottom:0;z-index:9002;background:rgba(5,7,14,0.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:10px;box-sizing:border-box">
       <div id="flappyMusicEl" style="display:none"></div>
-      <div id="flappyBox" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;max-height:calc(100vh - var(--bars-h) - 20px);max-width:calc(100vw - 20px)">
+      <div id="flappyBox" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;max-height:calc(100dvh - var(--bars-h) - 20px);max-width:calc(100vw - 20px)">
         <div id="flappyHeader" style="display:flex;flex-direction:column;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);width:100%;box-sizing:border-box;flex-shrink:0">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
             <div style="display:flex;flex-direction:column;gap:1px;min-width:0">
@@ -4983,6 +4984,11 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
       </div>
     </div>
 
+    <div class="mg-panel" id="mobileGames" aria-label="Mini-games">
+      <div class="mg-head"><span>🎮 MINI-GAMES</span><small>tap to play</small></div>
+      <div class="mg-grid" id="mobileGamesGrid"></div>
+    </div>
+
     <div class="grid-header">
       <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
         <span class="grid-header-title">ARCHIVED STREAMS <span class="grid-header-count" id="gridCount"></span></span>
@@ -5114,7 +5120,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
     <div class="theater-back-btn" id="theaterBackBtn" onclick="goBack()">
       ← BACK TO STREAMS
     </div>
-    <button class="theater-exit-btn" onclick="toggleTheater()" title="Exit theater mode">✕ EXIT THEATER MODE</button>
+    <button class="theater-exit-btn" onclick="toggleTheater()" title="Exit theater mode (Tab)">✕ EXIT THEATER MODE<span class="tb-key-hint"> · TAB</span></button>
     <div id="theaterBtnWrap" style="display:none"></div>
     <div class="player-topbar">
       <button class="back-btn" onclick="goBack()">← All Streams</button>
@@ -5158,23 +5164,21 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
           </div>
         </div>
 
-        <div id="theaterBarWrap" style="display:none;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
-          <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;color:var(--muted)">
-            <span style="white-space:nowrap;letter-spacing:0.3px;color:var(--text)">CHAT DELAY</span>
+        <div id="theaterBarWrap" class="theater-bar" style="display:none">
+          <button id="theaterToggleBtn" class="theater-btn theater-btn-main" onclick="toggleTheater()" title="Theater mode (press Tab)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M8 19v2M16 19v2"/></svg>
+            <span class="tb-label">THEATER MODE</span>
+            <kbd class="tb-key">TAB</kbd>
+          </button>
+          <div class="tb-delay">
+            <span class="tb-delay-lbl">CHAT DELAY</span>
             <input type="number" id="chatDelayInput" value="0"
-              style="width:52px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:3px;text-align:center"
               oninput="chatDelay=parseInt(this.value)||0;resetChatSync()">
-            <span style="color:#aaa">s</span>
+            <span>s</span>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-left:auto">
-            <button id="theaterToggleBtn" class="theater-btn" onclick="toggleTheater()" title="Theater mode">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M8 19v2M16 19v2"/></svg>
-              THEATER MODE
-            </button>
-            <div class="parts-section" id="partsSection">
-              <div class="parts-label" style="color:#bbb">Stream parts</div>
-              <div class="parts-list" id="partsList"></div>
-            </div>
+          <div class="parts-section" id="partsSection">
+            <div class="parts-label" style="color:#bbb">Stream parts</div>
+            <div class="parts-list" id="partsList"></div>
           </div>
         </div>
         <div class="video-meta" id="videoMeta" style="display:none">
@@ -6697,10 +6701,23 @@ const _GAME_TRANSLATIONS = {
   // Polish
   'po prostu rozmawiamy': 'Just Chatting',
 };
+// One display name per game, no matter how Twitch/GQL/manual imports cased it
+// ("Elden Ring" vs "ELDEN RING"). First variant seen wins, except an ALL-CAPS
+// variant is always replaced by a properly-cased one.
+const _gameCanon = {};
+function _isShoutCase(s) { return /[A-Z]/.test(s) && s === s.toUpperCase() && /[A-Z]{3,}/.test(s); }
+function _canonGameLabel(label) {
+  const t = String(label).replace(/\s+/g, ' ').trim();
+  const key = t.toLowerCase();
+  const cur = _gameCanon[key];
+  if (!cur) { _gameCanon[key] = t; return t; }
+  if (_isShoutCase(cur) && !_isShoutCase(t)) { _gameCanon[key] = t; return t; }
+  return cur;
+}
 function translateGameLabel(label) {
   if (!label) return label;
   const lower = label.toLowerCase().trim();
-  return _GAME_TRANSLATIONS[lower] || label;
+  return _GAME_TRANSLATIONS[lower] || _canonGameLabel(label);
 }
 
 // ── Real box art lookup ─────────────────────────────────────────────────────
@@ -6720,6 +6737,14 @@ function translateGameLabel(label) {
 const BOXART_CACHE_KEY = 'shibez_boxart_cache_v1';
 let _boxArtCache = {};
 try { _boxArtCache = JSON.parse(localStorage.getItem(BOXART_CACHE_KEY) || '{}'); } catch(e) { _boxArtCache = {}; }
+// One-time: forget cached "no art" misses so the smarter variant/fuzzy lookup gets a retry.
+try {
+  if (!localStorage.getItem('shibez_boxart_retry_v2')) {
+    Object.keys(_boxArtCache).forEach(k => { if (_boxArtCache[k] === null) delete _boxArtCache[k]; });
+    localStorage.setItem('shibez_boxart_retry_v2', '1');
+    localStorage.setItem(BOXART_CACHE_KEY, JSON.stringify(_boxArtCache));
+  }
+} catch(e) {}
 // Twitch has TWO categories that both display as literally "Demon's Souls"
 // (the 2009 PS3 original: twitch.tv/directory/category/demons-souls, and
 // the 2020 Bluepoint remake: .../demons-souls-2020) — same name, different
@@ -6789,6 +6814,28 @@ function boxArtNamesAreClose(a, b) {
   const na = norm(a), nb = norm(b);
   if (!na || !nb) return false;
   return na === nb || na.includes(nb) || nb.includes(na);
+}
+
+function _boxArtVariants(name) {
+  const out = new Set();
+  const base = String(name).replace(/[\u2122\u00ae\u00a9]/g, '').replace(/\s+/g, ' ').trim();
+  out.add(base);
+  out.add(base.replace(/\s*\([^)]*\)\s*/g, ' ').trim());
+  out.add(base.replace(/\s*[:\u2013\u2014-]\s.*$/, '').trim());
+  out.add(base.replace(/&/g, 'and'));
+  out.add(base.replace(/\band\b/gi, '&'));
+  out.add(/^the\s/i.test(base) ? base.replace(/^the\s+/i, '') : 'The ' + base);
+  out.add(base.replace(/'/g, '\u2019'));
+  out.add(base.replace(/\u2019/g, "'"));
+  out.delete(''); out.delete(name);
+  return [...out];
+}
+function _boxArtTokenSim(a, b) {
+  const tok = s => new Set(s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean));
+  const A = tok(a), B = tok(b);
+  if (!A.size || !B.size) return 0;
+  let i = 0; A.forEach(t => { if (B.has(t)) i++; });
+  return i / (A.size + B.size - i);
 }
 
 // Clear the locally-cached box art lookups (including cached misses/wrong
@@ -6899,7 +6946,30 @@ async function _flushBoxArtLookups() {
       // retry it there before giving up. The search endpoint only takes a
       // single `query=` per call (no batching), so this only runs for the
       // leftovers, not the whole batch.
-      const missing = batch.filter(n => !(n.toLowerCase().trim() in foundByLower));
+      let missing = batch.filter(n => !(n.toLowerCase().trim() in foundByLower));
+      // Variant pass: retry misses under cleaned-up spellings (no ™/®, no
+      // subtitle, "&" <-> "and", with/without a leading "The") in ONE batched
+      // exact lookup before falling back to fuzzy search.
+      if (missing.length) {
+        try {
+          const vmap = {}; // variant(lower) -> [original names]
+          missing.forEach(n => _boxArtVariants(n).forEach(v => { (vmap[v.toLowerCase()] = vmap[v.toLowerCase()] || []).push(n); }));
+          const vnames = Object.keys(vmap).slice(0, 100);
+          if (vnames.length) {
+            const vr = await fetch('https://api.twitch.tv/helix/games?' + vnames.map(v => 'name=' + encodeURIComponent(v)).join('&'), {
+              headers: { 'Client-ID': DEFAULTS.twitchClientId, 'Authorization': 'Bearer ' + token }
+            });
+            const vd = await vr.json();
+            (vd.data || []).forEach(g => {
+              (vmap[g.name.toLowerCase().trim()] || []).forEach(orig => {
+                const k = orig.toLowerCase().trim();
+                if (!(k in foundByLower)) foundByLower[k] = g.box_art_url;
+              });
+            });
+          }
+        } catch (e) { console.warn('[boxArt] variant pass failed', e.code || e.message || e); }
+        missing = batch.filter(n => !(n.toLowerCase().trim() in foundByLower));
+      }
       for (const rawName of missing) {
         const name = boxArtQueryName(rawName);
         try {
@@ -6917,7 +6987,9 @@ async function _flushBoxArtLookups() {
             // category as its #1 result for an odd query, and showing that
             // game's real box art is worse than showing no icon at all.
             const match = results.find(g => g.name.toLowerCase().trim() === key)
-              || (boxArtNamesAreClose(name, results[0].name) ? results[0] : null);
+              || results.find(g => boxArtNamesAreClose(name, g.name))
+              || results.find(g => _boxArtTokenSim(name, g.name) >= 0.6)
+              || null;
             if (match) foundByLower[key] = match.box_art_url;
           }
         } catch (e) {
@@ -6956,9 +7028,16 @@ function handleBoxArtError(imgEl, gameName) {
       imgEl.onerror = () => { wrap.style.display = 'none'; }; // real URL still 404ing would be unexpected, but don't loop
       imgEl.src = url;
     } else if (wrap) {
-      wrap.style.display = 'none';
+      if (wrap.classList.contains('gf-thumb') || wrap.classList.contains('gwb-thumb')) {
+        wrap.innerHTML = _gamePlaceholderHtml(gameName); // keep a tile instead of an empty gap
+      } else wrap.style.display = 'none';
     }
   });
+}
+function _gamePlaceholderHtml(name) {
+  const ch = (String(name).replace(/[^A-Za-z0-9\u00C0-\uFFFF]/g, '')[0] || '?').toUpperCase();
+  let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `<span class="game-ph" style="background:hsl(${h} 45% 32%)">${escHtml(ch)}</span>`;
 }
 
 // ─── RENDER SIDEBAR ─────────────────────────────────────────────────────────
@@ -7211,6 +7290,8 @@ let _gameFilterCounts = {};
 function _populateGameFilterOptions() {
   if (typeof allStreams === 'undefined' || !allStreams.length) return;
   const counts = {};
+  // pre-pass: register every casing variant so the properly-cased one wins
+  allStreams.forEach(s => { const en = _lookupChapterEntry(s); if (en && en.games) en.games.forEach(g => translateGameLabel(g.label || '')); });
   allStreams.forEach(s => {
     const entry = _lookupChapterEntry(s);
     if (!entry || !entry.games) return;
@@ -7240,7 +7321,7 @@ function _populateGameFilterOptions() {
   // small images is cheap enough that it isn't worth that risk.
   const itemHtml = (name, label, hours) => {
     const boxArtSrc = name ? chapterBoxArtSrc(name) : '';
-    const thumb = boxArtSrc ? `<img src="${boxArtSrc}" onerror="handleBoxArtError(this,'${escHtml(name).replace(/'/g,"\\'")}')" alt="">` : '';
+    const thumb = boxArtSrc ? `<img src="${boxArtSrc}" onerror="handleBoxArtError(this,'${escHtml(name).replace(/'/g,"\\'")}')" alt="">` : (name ? _gamePlaceholderHtml(name) : '');
     const activeCls = _selectedGameFilter === name ? ' active' : '';
     return `<button type="button" class="game-filter-item${activeCls}" data-game="${escHtml(name)}" onclick="handleGameFilterItemClick(this)">
       <span class="gf-thumb">${thumb}</span>
@@ -8023,8 +8104,7 @@ function _acRenderEditor(body) {
       <button class="ac-btn" onclick="adminChapAddRow()">+ Add chapter</button>
       <button class="ac-btn ac-primary" data-day="${escHtml(s.day)}" onclick="adminChapSave(this.dataset.day)">Save for everyone</button>
       <button class="ac-btn" data-day="${escHtml(s.day)}" onclick="adminChapRefetch(this.dataset.day, this)" ${vodId ? '' : 'disabled title="No Twitch VOD to fetch from"'}>Re-fetch from Twitch</button>
-    </div>
-    <div class="ac-hint">Each row means “from this time on, this category”. Drag <b>⠿</b> to reorder — every category keeps its length and the start times shift to match. Use <b>No Category</b> for a stretch with nothing set.</div>`;
+    </div>`;
   _acEnsureComboEls();
   _acRenderRows();
   _acUpdateTimeline();
@@ -9330,7 +9410,7 @@ function _updateGameBar() {
   const st = _gameBarStats(game);
   if (!st.items.length) { bar.classList.remove('show'); bar.innerHTML = ''; return; }
   const art = chapterBoxArtSrc(game);
-  const thumb = art ? `<img src="${art}" alt="" onerror="handleBoxArtError(this,'${escHtml(game).replace(/'/g, "\\'")}')">` : '';
+  const thumb = art ? `<img src="${art}" alt="" onerror="handleBoxArtError(this,'${escHtml(game).replace(/'/g, "\\'")}')">` : _gamePlaceholderHtml(game);
   const orderLabel = _gameQueueOrder === 'asc' ? 'Oldest first' : 'Newest first';
   bar.innerHTML = `
     <div class="gwb-thumb">${thumb}</div>
@@ -10979,8 +11059,13 @@ function _shortsRenderAt(idx) {
   const topbarH = parseInt(cs.getPropertyValue('--topbar-h')) || 54;
   const navbarH = parseInt(cs.getPropertyValue('--navbar-h')) || 56;
   const barsH   = topbarH + navbarH;
-  const visH = Math.round(window.innerHeight - barsH - 48); // 48px for counter/hint row
-  const visW = Math.round(window.innerWidth  - 148); // minus arrows
+  // Phones: portrait stacks [video][prev|next][counter] so the video gets the full
+  // width; sideways keeps arrows beside the video. Desktop is unchanged.
+  const _vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+  const _portraitPhone = window.innerWidth <= 768 && window.innerHeight > window.innerWidth;
+  const _landscapePhone = window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+  const visH = Math.round(_vh - barsH - (_portraitPhone ? 100 : _landscapePhone ? 30 : 48));
+  const visW = Math.round(window.innerWidth - (_portraitPhone ? 8 : _landscapePhone ? 110 : 148));
   let w, h;
   if (visW * 16 / 9 <= visH) { w = visW; h = Math.round(visW * 16 / 9); }
   else                        { h = visH; w = Math.round(visH * 9 / 16); }
@@ -11363,6 +11448,7 @@ function initFlappyMusic() {
 function openFlappyShibez() {
   if (typeof closeAllGameModals === 'function') closeAllGameModals();
   document.getElementById('flappyModal').style.display = 'flex';
+  _flappyPickCanvasSize();   // portrait phones: taller playfield so it uses the free height
   initFlappyMusic();
   preloadFlappyEmotes(); // fire-and-forget — sets _flappyEmotesReady when done
   startFlappy();
@@ -11374,6 +11460,20 @@ function openFlappyShibez() {
     window._flappyResizeHandler = () => _flappySizeBox();
     window.addEventListener('resize', window._flappyResizeHandler);
   }
+}
+
+// Portrait phones: keep the 920px design width but make the playfield taller (up to 920x1700) so it fills the
+// screen under the header. Everything in the game scales from canvas H/W, so it plays the same, just taller.
+function _flappyPickCanvasSize() {
+  const modal = document.getElementById('flappyModal'), header = document.getElementById('flappyHeader'), canvas = document.getElementById('flappyCanvas');
+  if (!modal || !header || !canvas) return;
+  let H = 1180;
+  if (window.matchMedia && window.matchMedia('(max-width:768px) and (orientation:portrait)').matches) {
+    const availW = modal.clientWidth - 20, availH = modal.clientHeight - 20 - header.getBoundingClientRect().height;
+    if (availW > 0 && availH > 0) H = Math.round(Math.min(1700, Math.max(1180, 920 * availH / availW)));
+  }
+  if (canvas.width !== 920) canvas.width = 920;
+  if (canvas.height !== H) canvas.height = H;
 }
 
 // Keeps the visible game box exactly as wide as the canvas — the header/score
@@ -11388,10 +11488,10 @@ function _flappySizeBox() {
   const availW = modal.clientWidth - 20;   // modal has 10px padding left+right
   const headerH = header.getBoundingClientRect().height;
   let canvasH = Math.max(120, availH - headerH);
-  let canvasW = canvasH * (920 / 1180);
+  let canvasW = canvasH * (canvas.width / canvas.height);
   if (canvasW > availW) {
     canvasW = availW;
-    canvasH = canvasW * (1180 / 920);
+    canvasH = canvasW * (canvas.height / canvas.width);
   }
   canvas.style.flex = '0 0 auto';
   canvas.style.width = canvasW + 'px';
@@ -11469,7 +11569,7 @@ function startFlappy() {
   const FLAP    = (_fMobile ? -4.8 : -4.4) * _SCALE;
   const PIPE_SPEED_BASE = (_fMobile ? 3.4 : 2.7) * _SCALE_W; // faster start
   const PIPE_W = 52 * OBJ_SCALE;
-  const PIPE_GAP = 190 * OBJ_SCALE; // ~1 emote smaller
+  const PIPE_GAP = 190 * 1.346925 * (H / 1180); // ~1 emote smaller; scales with canvas height so taller phone canvases play the same
   const EMOTE_SIZE = 52 * OBJ_SCALE;
   const BIRD_SIZE = 48 * OBJ_SCALE;
   const GROUND_H = 60 * OBJ_SCALE;
@@ -12045,7 +12145,8 @@ function _egApplyBoxAspect(naturalW, naturalH) {
   const box = document.getElementById('egImgBox');
   const canvas = document.getElementById('egCanvas');
   if (!box || !naturalW || !naturalH) return;
-  const baseSize = Math.min(380, window.innerHeight * 0.42);
+  const _egNarrow = window.matchMedia && window.matchMedia('(max-width:768px)').matches;
+  const baseSize = _egNarrow ? Math.max(120, Math.min(380, window.innerHeight * 0.30, window.innerWidth - 48)) : Math.min(380, window.innerHeight * 0.42);
   const aspect = naturalW / naturalH;
   const maxW = Math.min(baseSize * 3, (box.parentElement?.clientWidth || window.innerWidth) * 0.94);
   const w = Math.max(baseSize, Math.min(baseSize * aspect, maxW));
@@ -12143,7 +12244,7 @@ function _egStartRound() {
   const _egAnimImg = document.getElementById('egAnimImg');
   if (_egAnimImg) { _egAnimImg.style.display = 'none'; _egAnimImg.src = ''; }
   const _egImgBox = document.getElementById('egImgBox');
-  if (_egImgBox) { _egImgBox.style.width = 'min(380px,42vh)'; _egImgBox.style.height = 'min(380px,42vh)'; }
+  if (_egImgBox) { { const _n = window.matchMedia && window.matchMedia('(max-width:768px)').matches; const _v = _n ? 'min(380px,30dvh,calc(100vw - 48px))' : 'min(380px,42vh)'; _egImgBox.style.width = _v; _egImgBox.style.height = _v; } }
   const _egBlur = document.getElementById('egBlurOverlay');
   if (_egBlur) _egBlur.style.display = 'none';
   const _egCv = document.getElementById('egCanvas');
@@ -13026,6 +13127,19 @@ function playDeathSfx() {
 }
 function resumeSpaceMusic() { _spaceInShop=false; try { if(!_spaceMusicMuted) _spaceMusicPlayer?.playVideo(); } catch(e){} }
 
+// What is really left for the game: the wrapper under the header, minus the power-up bar.
+function _spaceAvail() {
+  const c = document.getElementById('spaceCanvas'); if (!c) return null;
+  const wrap = c.parentElement, pw = document.getElementById('spacePowerup');
+  const w = Math.floor(wrap.clientWidth), h = Math.floor(wrap.clientHeight - (pw ? pw.offsetHeight : 26));
+  return (w > 50 && h > 50) ? { w, h } : null;
+}
+function _spaceFitCanvas() {
+  const c = document.getElementById('spaceCanvas'), m = _spaceAvail();
+  if (!c) return;
+  const w = m ? m.w : Math.floor(window.innerWidth), h = m ? m.h : Math.floor(window.innerHeight - 140);
+  c.width = w; c.height = h; c.style.width = w + 'px'; c.style.height = h + 'px';
+}
 async function openSpacebez() {
   if (typeof closeAllGameModals === 'function') closeAllGameModals();
   // Reset mute state so music always starts unmuted
@@ -13043,10 +13157,7 @@ async function openSpacebez() {
   if(!window._spaceSavedRun) updateHeartsDisplay(5,0,5);
   // Full-screen canvas
   const canvas = document.getElementById('spaceCanvas');
-  const topbarH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--bars-h')) || 98;
-  const W = Math.floor(window.innerWidth);
-  const H = Math.floor(window.innerHeight - topbarH);
-  canvas.width = W; canvas.height = H;
+  _spaceFitCanvas(true);
 
   if (!_spaceEmotes.length) {
     if (typeof _flappyEmotes !== 'undefined' && _flappyEmotes.length) {
@@ -13071,9 +13182,12 @@ async function openSpacebez() {
   window._spaceResizeHandler = function() {
     const c = document.getElementById('spaceCanvas');
     if (!c) return;
-    const tbH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--bars-h')) || 98;
-    c.width  = window.innerWidth;
-    c.height = window.innerHeight - tbH;
+    // Browser-chrome changes (URL bar sliding) fire resize constantly on phones: for those only stretch the
+    // CSS box a little so nothing is clipped; a real change (rotation / window resize) re-creates the canvas.
+    const m = _spaceAvail();
+    if (!m) return;
+    if (Math.abs(m.w - c.width) < 2 && Math.abs(m.h - c.height) <= 160) { c.style.width = m.w + 'px'; c.style.height = m.h + 'px'; }
+    else _spaceFitCanvas(true);
   };
   window.addEventListener('resize', window._spaceResizeHandler);
   startSpace();
@@ -17639,6 +17753,7 @@ function _aionLoadCard(){
     img.src='';
     const loader = new Image();
     loader.onload = ()=>{
+      window._aionFails = 0;
       img.src = entry.url;
       img.style.display='block';
       const _fb2=document.getElementById('aionFallback');
@@ -17646,7 +17761,11 @@ function _aionLoadCard(){
       card.classList.remove('loading'); card.classList.add('ready');
       _aionGuessing=true;
     };
-    loader.onerror = ()=>{ _aionIdx++; _aionLoadCard(); };
+    loader.onerror = ()=>{
+      window._aionFails = (window._aionFails||0) + 1;
+      if (window._aionFails >= 6) { window._aionFails = 0; card.classList.remove('loading'); const r=document.getElementById('aionResult'); document.getElementById('aionResultIcon').textContent='📡'; document.getElementById('aionResultText').textContent='Images failed to load'; document.getElementById('aionResultSub').textContent='Tap to retry'; r.style.display='flex'; r.style.cursor='pointer'; r.onclick=()=>{ r.style.display='none'; r.onclick=null; _aionLoadCard(); }; return; }
+      _aionIdx++; _aionLoadCard();
+    };
     loader.src = entry.url;
   }
   // Preload next 4 images in background
@@ -18294,7 +18413,7 @@ window.addEventListener('hashchange', _routeFromHash);
   border-radius:4px;padding:10px;width:480px;
   display:none;flex-direction:column;gap:8px;
   box-shadow:0 12px 48px rgba(0,0,0,0.95);
-  max-height:calc(100vh - 20px);overflow-y:auto;
+  max-height:calc(100dvh - 20px);overflow-y:auto;
 }
 .wm-emote-pick.open{display:flex;}
 .wm-ep-header{
@@ -22929,10 +23048,610 @@ async function renderStreamSummary() {
     <div id="adminChapMsg"></div>
   </div>
 </div>
+<style id="mobile-fixes">
+/* ═══ dvh: real visible height on mobile browsers (100vh ignores the address bar) ═══ */
+.layout { height: calc(100dvh - var(--bars-h)); height: calc(100dvh - var(--bars-h)); }
+body.theater .layout { height: 100vh; height: 100dvh; }
+
+/* ═══ Game filter / box art placeholder ═══ */
+.game-filter-item .gf-thumb .game-ph { font-size: 11px; }
+
+/* ═══ Theater bar — big, obvious, right under the video ═══ */
+.theater-bar { padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.theater-btn-main {
+  padding: 10px 20px; font-size: 13px; color: #fff; border: 1.5px solid var(--accent);
+  background: linear-gradient(135deg, rgba(124,92,252,.38), rgba(252,92,125,.26));
+  box-shadow: 0 0 14px rgba(124,92,252,.35);
+}
+.theater-btn-main:hover { background: linear-gradient(135deg, rgba(124,92,252,.55), rgba(252,92,125,.38)); color: #fff; border-color: #a78bfa; box-shadow: 0 0 20px rgba(124,92,252,.55); }
+.theater-btn-main svg { width: 18px; height: 18px; }
+.tb-key { font-family: var(--mono); font-size: 10px; font-weight: 800; padding: 2px 7px; margin-left: 4px; color: #fff; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.45); border-bottom-width: 2px; border-radius: 4px; letter-spacing: .5px; }
+.tb-delay { display: flex; align-items: center; gap: 8px; margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.tb-delay-lbl { color: var(--text); letter-spacing: .3px; white-space: nowrap; }
+.tb-delay input { width: 52px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 11px; padding: 3px 6px; border-radius: 3px; text-align: center; }
+.theater-bar .parts-section { flex: 1 1 100%; align-items: flex-start; }
+@media (hover: none) { .tb-key { display: none; } }
+
+/* ═══ Mobile mini-games panel (hidden on desktop) ═══ */
+.mg-panel { display: none; }
+
+@media (max-width: 768px) {
+  /* 1 · Wrapped / Recap / Shorts: one row */
+  .grid-header > div { width: 100%; }
+  .grid-controls-row { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; width: 100%; }
+  #wrappedBtn, #recapBtn, #shortsBtn {
+    flex: 1 1 0 !important; min-width: 0 !important; justify-content: center !important;
+    padding: 10px 2px !important; font-size: 11px !important; letter-spacing: .1px !important;
+    gap: 4px !important; white-space: nowrap; box-sizing: border-box;
+  }
+  #wrappedBtn span { font-size: 11px; letter-spacing: .1px; }
+  #recapBtn svg, #shortsBtn svg { width: 12px !important; height: 12px !important; }
+
+  /* 2 · mini-games: obvious tiles + scroll hint on the bar */
+  #mainBtnRow { -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+  .mg-panel { display: block; margin: 0 0 14px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  .mg-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; font-family: var(--mono); font-size: 12px; font-weight: 800; letter-spacing: .8px; color: var(--text); }
+  .mg-head small { font-size: 10px; font-weight: 500; color: var(--muted); letter-spacing: .3px; }
+  .mg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mg-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+    min-height: 62px; padding: 8px 2px; border-radius: 8px; cursor: pointer;
+    font-family: var(--mono); font-size: 9px; font-weight: 800; letter-spacing: .2px; line-height: 1.15; text-align: center;
+    color: var(--c); background: var(--surface2); border: 1px solid var(--c);
+    -webkit-tap-highlight-color: transparent; min-width: 0;
+  }
+  .mg-tile svg, .mg-tile img { width: 20px; height: 20px; flex-shrink: 0; object-fit: contain; }
+  .mg-tile:active { transform: scale(.95); }
+
+  /* 5 · latest stream shorts: 3 at a time, wider cards, readable titles */
+  .yt-latest-section { grid-template-columns: minmax(0, 1fr) !important; }
+  .yt-col-header:not(.yt-col-header-shorts) { grid-area: 1 / 1 / 2 / 2 !important; }
+  #ytMainCardWrap { grid-area: 2 / 1 / 3 / 2 !important; }
+  .yt-col-header-shorts { grid-area: 3 / 1 / 4 / 2 !important; }
+  #ytShortLeft, #ytShortRight, .yt-short-arrow { display: none !important; }
+  .yt-shorts-list {
+    grid-area: 4 / 1 / 5 / 2 !important; width: 100% !important;
+    overflow-x: auto !important; overflow-y: hidden !important; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; scroll-snap-type: x proximity; touch-action: pan-x pan-y;
+  }
+  .yt-shorts-list::-webkit-scrollbar { display: none; }
+  .yt-short-card { flex: 0 0 calc((100% - 16px) / 3) !important; scroll-snap-align: start; }
+  .yt-short-thumb { aspect-ratio: 3 / 4 !important; }
+  .yt-short-title-bar { min-height: 70px; padding: 7px 7px 9px; }
+  .yt-short-title { font-size: 12px !important; line-height: 1.35; -webkit-line-clamp: 4 !important; }
+
+  /* 6 · shorts player: use the whole screen under the bars */
+  #shortsModal { justify-content: flex-start !important; padding: 6px 4px 6px; gap: 6px !important; box-sizing: border-box; }
+  #shortsModal .sh-row { flex-wrap: wrap; width: 100%; justify-content: center; gap: 6px !important; }
+  #shortsModal #shortEmbed { order: 1; border-radius: 6px !important; }
+  #shortsPrevBtn, #shortsNextBtn { order: 2; width: calc(50% - 4px) !important; height: 38px !important; font-size: 18px !important; }
+  #shortsModal .sh-info { gap: 12px !important; }
+  #shortSwipeHint span:nth-child(2) { font-size: 10px !important; letter-spacing: .5px !important; }
+  #shortsModal > button { top: 10px !important; right: 10px !important; }
+
+  /* 8 · VOD title: full-width row, date + share underneath */
+  .video-meta { padding: 12px 12px 14px; }
+  .video-top { flex-wrap: wrap; gap: 6px 10px; margin-bottom: 10px; }
+  .video-title { flex: 1 1 100%; order: 1; font-size: 16px; line-height: 1.3; }
+  .video-date-badge { order: 2; padding-top: 0; font-size: 11px; }
+  .share-time-btn { order: 3; margin-left: auto; }
+  .video-stats { flex-wrap: wrap; gap: 6px 14px; }
+  .player-topbar { padding: 6px 10px; gap: 8px; }
+  .back-btn { padding: 5px 10px; }
+
+  /* 9 · theater bar on phones: big full-width button */
+  .theater-btn-main { flex: 1 1 100%; justify-content: center; padding: 12px 16px; }
+  .tb-delay { margin-left: 0; }
+}
+
+/* 10 · phones held sideways: compact bars, video left / chat right */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --topbar-h: 42px; --navbar-h: 42px; }
+  .topbar { padding: 0 10px; gap: 10px; }
+  .navbar { padding: 0 10px; }
+  #mainBtnRow button { padding: 5px 10px !important; }
+  #playerView > div { flex-direction: row !important; }
+  .chat-panel { width: min(300px, 38vw) !important; height: 100% !important; border-left: 1px solid var(--border) !important; border-top: none !important; }
+  body.theater .main { height: 100% !important; flex: 1 !important; }
+  body.theater #playerView > div { flex-direction: row !important; }
+  body.theater .chat-panel { flex: none !important; width: min(300px, 36vw) !important; height: 100% !important; border-top: none !important; border-left: 1px solid var(--border) !important; }
+  .video-title { font-size: 15px; }
+  .mg-panel { margin-bottom: 10px; }
+  .mg-grid { grid-template-columns: repeat(8, 1fr); }
+  .theater-btn-main { padding: 7px 12px; font-size: 11px; }
+  .theater-exit-btn { bottom: 12px; }
+  #shortsPrevBtn, #shortsNextBtn { width: 36px !important; height: 56px !important; }
+  #shortSwipeHint { display: none !important; }
+  #shortsModal .sh-row { flex-wrap: nowrap !important; width: auto !important; }
+  #shortsPrevBtn, #shortsNextBtn { order: 0 !important; }
+  #shortsModal { justify-content: center !important; }
+}
+/* ═══ VOD page on phones: proper 16:9 video, top bar in a row, theater fits the screen ═══ */
+.tb-key-hint { opacity: .75; }
+@media (hover: none) { .tb-key-hint { display: none; } }
+@media (max-width: 768px) {
+  .video-wrapper { padding-bottom: 56.25%; }
+  #playerView > .player-topbar { flex-direction: row !important; }
+  .resize-handle { display: none !important; }
+}
+@media (max-width: 768px) and (orientation: portrait) {
+  body.theater #playerView > div:not(.theater-back-btn) { min-height: 0; }
+  body.theater .main { height: auto !important; flex: none !important; }
+  body.theater .video-content-wrap, body.theater .video-section { height: auto !important; flex: none !important; }
+  body.theater .video-wrapper { height: 56.25vw !important; flex: none !important; }
+  body.theater .chat-panel:not(.chat-hidden) { width: 100% !important; flex: 1 1 0 !important; min-height: 0; height: auto !important; }
+  body.theater .chat-messages { min-height: 0; }
+  .theater-exit-btn { bottom: 16px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .video-wrapper { padding-bottom: 0 !important; height: min(56.25vw, calc(100dvh - var(--bars-h) - 44px)); }
+  #playerView > .player-topbar { flex-direction: row !important; }
+  .resize-handle { display: none !important; }
+}
+</style>
+
 <script>
 setInterval(function(){ if (typeof _adminChapRefreshVisibility === 'function') _adminChapRefreshVisibility(); }, 1500);
 setTimeout(function(){ if (typeof _adminChapRefreshVisibility === 'function') _adminChapRefreshVisibility(); }, 300);
 </script>
 
+<script>
+/* ═══ Mobile fixes: mini-game tiles, Tab = theater, shorts refit ═══ */
+(function () {
+  // 2 · mini-game tiles on phones — reuse the real nav buttons so nothing is duplicated
+  const GAMES = [
+    ['randomClipBtn', '#a78bfa'], ['shibleBtn', '#fc5c7d'], ['higherLowerBtn', '#f59e0b'], ['emoteGuesserBtn', '#e879f9'],
+    ['aionBtn', '#f472b6'], ['flappyBtn', '#4ade80'], ['spaceBtn', '#60a5fa'], ['wheelSpinBtn', '#e4b84d']
+  ];
+  function buildTiles() {
+    const grid = document.getElementById('mobileGamesGrid');
+    if (!grid || grid.childElementCount) return;
+    GAMES.forEach(([id, color]) => {
+      const src = document.getElementById(id);
+      if (!src) return;
+      const icon = src.querySelector('svg, img');
+      const label = (src.textContent || '').replace(/\s+/g, ' ').trim();
+      const t = document.createElement('button');
+      t.type = 'button'; t.className = 'mg-tile'; t.style.setProperty('--c', color);
+      t.innerHTML = (icon ? icon.outerHTML.replace(/style="[^"]*"/, '') : '') + '<span>' + label.replace(/</g, '&lt;') + '</span>';
+      t.addEventListener('click', () => src.click());
+      grid.appendChild(t);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildTiles); else buildTiles();
+
+  // 9 · Tab toggles theater mode while watching a VOD
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const pv = document.getElementById('playerView');
+    if (!pv || !pv.classList.contains('active')) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const overlays = ['wmModal', 'adminChapModal', 'wrappedModal', 'shortsModal', 'egModal', 'holModal', 'aionModal', 'flappyModal', 'shibleModal', 'spaceModal', 'clipModal', 'profileModal'];
+    for (const id of overlays) {
+      const el = document.getElementById(id); if (!el) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display !== 'none' && cs.visibility !== 'hidden') return;
+    }
+    if (typeof toggleTheater !== 'function') return;
+    e.preventDefault();
+    toggleTheater();
+  });
+
+  // 6/10 · refit the shorts player when the phone rotates
+  let _rt = null;
+  function refit() {
+    clearTimeout(_rt);
+    _rt = setTimeout(() => {
+      const m = document.getElementById('shortsModal');
+      if (m && m.style.display !== 'none' && typeof _shortsRenderAt === 'function' && typeof _shortsIdx === 'number') _shortsRenderAt(_shortsIdx);
+    }, 250);
+  }
+  window.addEventListener('orientationchange', refit);
+  window.addEventListener('resize', refit);
+})();
+</script>
+
+<style id="mobileGameFixes">
+/* ═══ Mobile fixes for the mini-game modals (clip / higher-lower / emote guesser / AI or not) ═══
+   Root cause of the cut-off tops/bottoms: the boxes were sized with 100dvh maths and then centered, so any
+   mismatch pushed the overflow equally up (under the bars) and down. On phones every box now simply fills the
+   area between the bars and the bottom of the screen (or the top of the keyboard), and scrolls inside. */
+@media (max-width:768px), (orientation:landscape) and (max-height:500px) {
+  #holModal, #egModal, #aionModal {
+    top: var(--bars-h) !important; bottom: var(--kb, 0px) !important;
+    padding: 0 !important; align-items: stretch !important; justify-content: stretch !important;
+  }
+  #holModal > div, #egModal > div, #aionModal > div {
+    width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important;
+    border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important;
+    overflow: hidden !important; padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* ── 2 · HIGHER OR LOWER (phones) ── */
+@media (max-width:768px) {
+  #holModal > div > div:first-child { padding: 8px 12px !important; gap: 4px 10px; flex-wrap: wrap; flex-shrink: 0; }
+  #holModal > div > div:first-child > div:first-child > span:nth-child(2) { display: none; }
+  #holModal > div > div:first-child span { font-size: 13px !important; }
+  #holModal > div > div:first-child span span { font-size: 15px !important; }
+  #holGame { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 12px 12px !important; gap: 10px !important; }
+  /* two cards side by side, VS as a small badge on the seam */
+  #holGame > div:first-child {
+    grid-template-columns: 1fr 1fr !important; gap: 10px !important; align-items: stretch !important; flex: 1 1 auto; min-height: 0;
+  }
+  #holLeftCard, #holRightCard { min-height: 0 !important; padding: 12px 6px !important; gap: 8px !important; min-width: 0; }
+  #holLeftImg, #holRightImg { width: min(100%, 38vw, 24dvh) !important; height: auto !important; aspect-ratio: 1 / 1; }
+  #holLeftName, #holRightName { font-size: 14px !important; max-width: 100%; overflow-wrap: anywhere; line-height: 1.2; }
+  #holLeftCount, #holRightCount { font-size: 12px !important; text-align: center; }
+  #holGame > div:first-child > div:nth-child(2) {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4;
+    width: 40px; height: 40px; border-radius: 50%; background: #0a0a14; border: 2px solid var(--border);
+  }
+  #holGame > div:first-child > div:nth-child(2) > div { font-size: 14px !important; }
+  #holCheckmark > div { font-size: 64px !important; }
+  #holButtons { width: 100%; gap: 10px !important; flex-shrink: 0; }
+  #holButtons button { flex: 1; padding: 14px 6px !important; font-size: 15px !important; }
+  #holResult { font-size: 15px !important; min-height: 20px !important; flex-shrink: 0; }
+  #holGame > div:nth-last-child(2) { font-size: 11px !important; flex-shrink: 0; }
+  #holGame > div:last-child { font-size: 9px !important; text-align: center !important; padding-right: 0 !important; flex-shrink: 0; }
+  #holLbPanel { padding: 16px !important; justify-content: flex-start !important; overflow-y: auto; }
+  #holLbPanel > div:first-child { font-size: 36px !important; letter-spacing: 1px !important; margin-top: 8px; }
+  #holLbFinalScore { font-size: 20px !important; margin-bottom: 12px !important; }
+  #holLbRows { max-height: none !important; flex: 1 1 auto; min-height: 80px; }
+}
+
+/* ── 3 · EMOTE GUESSER (phones) ── */
+@media (max-width:768px) {
+  #egModal > div > div:first-child { padding: 8px 12px !important; gap: 4px 8px; flex-wrap: wrap; }
+  #egModal > div > div:first-child > div:first-child > span:nth-child(2) { display: none; }
+  #egModal > div > div:nth-child(2) { padding: 10px 12px 12px !important; gap: 8px !important; justify-content: flex-start; }
+  #egImgBox { max-width: 100%; }
+  #egInput { font-size: 16px !important; }              /* 16px stops iOS zooming the page on focus */
+  #egSuggest { top: auto !important; bottom: 100% !important; border-top: 1px solid var(--border) !important; border-bottom: 0 !important;
+               border-radius: 4px 4px 0 0 !important; max-height: min(205px, 28dvh) !important; }
+  #egLbOverlay { padding: 14px !important; justify-content: flex-start !important; overflow-y: auto; }
+  #egLbRows { flex: 1 0 140px !important; }
+  #egLbName { font-size: 16px !important; }
+}
+
+/* ── 4 · AI OR NOT (phones) ── */
+@media (max-width:768px) {
+  #aionModal > div > div:first-child { padding: 8px 12px !important; gap: 4px 8px; flex-wrap: wrap; flex-shrink: 0; }
+  #aionModal > div > div:first-child > div:first-child > span:nth-child(2) { display: none; }
+  #aionGame { padding: 8px 10px 10px !important; gap: 8px !important; flex: 1 1 auto; min-height: 0; }
+  #aionCard { max-height: none !important; }
+  #aionCard span { font-size: 36px !important; padding: 8px 16px !important; }
+  #aionGame > div:nth-last-child(2) { font-size: 11px !important; flex-shrink: 0; }
+  #aionGame > div:last-child { gap: 10px !important; flex-shrink: 0; }
+  #aionGame > div:last-child button { padding: 14px 6px !important; font-size: 15px !important; }
+  /* game-over screen is taller than a phone: scroll it instead of clipping top + bottom */
+  #aionGameOver { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 14px 20px !important; gap: 10px !important; justify-content: flex-start; }
+  #aionGoImg { width: min(240px, 100%) !important; height: auto !important; aspect-ratio: 1 / 1; max-height: 30dvh; flex-shrink: 0; }
+  #aionGameOver > div:first-child { font-size: 26px !important; }
+  #aionLbName { font-size: 16px !important; }
+  #aionLbRows { max-height: none !important; overflow: visible !important; }
+}
+
+/* ── 1 · RANDOM CLIP (portrait phones): edge-to-edge 16:9 player, controls where a thumb is ── */
+@media (max-width:768px) and (orientation:portrait) {
+  #clipModal { padding: 0 !important; bottom: var(--kb, 0px) !important; align-items: center !important; justify-content: center !important; }
+  #clipModal > div {
+    width: 100% !important; max-width: none !important; max-height: 100%; border-radius: 0 !important;
+    border-left: 0 !important; border-right: 0 !important; display: flex; flex-direction: column; position: relative;
+  }
+  #clipModal > div > div:first-child,
+  #clipModal > div > div:first-child > div:last-child { display: contents !important; }
+  #clipTitle { order: 1; padding: 12px 52px 10px 14px; font-size: 14px !important; line-height: 1.3; border-bottom: 1px solid var(--border);
+               overflow-wrap: anywhere; }
+  #clipModal button[onclick="closeClipModal()"] { position: absolute; top: 4px; right: 4px; z-index: 3; font-size: 24px !important; padding: 8px 12px !important; }
+  #clipEmbed { order: 2; }
+  #clipMeta { order: 3; padding: 10px 14px !important; font-size: 12px !important; }
+  #clipModal button[onclick="openRandomClip()"] {
+    order: 4; margin: 4px 14px 16px; padding: 15px 12px !important; font-size: 15px !important; border-radius: 8px !important;
+  }
+}
+</style>
+<script>
+/* Keeps the game modals above the on-screen keyboard (emote guesser guess box, leaderboard name boxes). */
+(function () {
+  const vv = window.visualViewport, root = document.documentElement;
+  function upd() {
+    const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    root.style.setProperty('--kb', (kb > 80 ? kb : 0) + 'px');           // ignore small browser-chrome changes
+  }
+  if (vv) { vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd(); }
+  document.addEventListener('focusin', function (e) {
+    const t = e.target;
+    if (!t || !t.closest || !t.closest('#egModal, #holModal, #aionModal')) return;
+    setTimeout(function () { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 300);
+  });
+})();
+</script>
+
+<style id="mobileGameFixes2">
+/* ═══ Flappy Shibez + Spacebez on phones ═══ */
+@media (max-width:768px) {
+  #flappyHeader { padding: 6px 12px !important; gap: 4px !important; }
+  #flappyHeader > div:first-child > div > span:nth-child(2) { display: none; }
+  #flappyScore { font-size: 26px !important; }
+}
+@media (max-width:768px), (orientation:landscape) and (max-height:500px) {
+  /* header: two compact rows, no keyboard hints, no volume sliders (🔊 mute stays) */
+  #spaceModal > div > div:nth-child(5) { flex-wrap: wrap !important; padding: 5px 8px !important; gap: 4px 8px !important; overflow: visible !important; }
+  #spaceModal > div > div:nth-child(5) > div:first-child > div:last-child { display: none !important; }
+  #spaceModal > div > div:nth-child(5) > div:last-child { flex: 1 1 auto; flex-wrap: wrap !important; overflow: visible !important; gap: 4px 8px !important; justify-content: flex-end; }
+  div:has(> #spaceMusicVol), div:has(> #spaceSfxVol), #spaceSkipBtn { display: none !important; }
+  #spacePauseBtn { padding: 5px 11px !important; font-size: 17px !important; }
+  #spaceModal > div > div:nth-child(5) span { font-size: 12px !important; }
+  #spaceModal > div > div:nth-child(5) span span { font-size: 14px !important; }
+  #spaceHeartsDisplay { font-size: 13px !important; letter-spacing: 0 !important; }
+  #spaceModal button[onclick="spaceShopToggle()"] { padding: 5px 10px !important; font-size: 12px !important; }
+  /* nothing floating over the playfield */
+  #spaceLbPanel { display: none !important; }
+  /* shop + chest overlays: scroll instead of overflowing */
+  #spaceShop, #spaceChestModal { padding: 10px !important; justify-content: flex-start !important; overflow-y: auto !important; gap: 6px !important; }
+  #shopGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; max-height: none !important; overflow: visible !important; flex: 0 0 auto; }
+  #chestGrid { grid-template-columns: 1fr !important; gap: 8px !important; }
+  #spaceShop .shopMusicLabel { display: none; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #shopGrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #chestGrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+</style>
+
+<style id="mobileLandscapeHome">
+/* ═══ Phone held sideways: slimmer bars + compact header so the first row of VODs is visible without scrolling ═══ */
+@media (orientation:landscape) and (max-height:500px) {
+  :root { --topbar-h: 34px; --navbar-h: 34px; }
+  .topbar { padding: 0 10px !important; gap: 8px !important; }
+  .logo { font-size: 14px !important; }
+  .social-link, .topbar-avatar { width: 24px !important; height: 24px !important; }
+  .social-link svg { width: 15px !important; height: 15px !important; }
+  #mainBtnRow button { padding: 3px 9px !important; font-size: 10px !important; }
+
+  .grid-view { padding-top: 6px !important; padding-bottom: 12px !important; }
+  .grid-header { margin-top: 2px !important; margin-bottom: 8px !important; gap: 4px 10px !important; flex-wrap: wrap !important; align-items: center !important; }
+  .grid-header > div:first-child { flex-direction: row !important; align-items: center !important; flex-wrap: wrap; gap: 4px 12px !important; width: auto !important; }
+  .grid-header-title { font-size: 12px !important; }
+  .grid-header-count { font-size: 11px !important; }
+  .grid-controls-row { flex-wrap: wrap !important; width: auto !important; gap: 6px !important; }
+  #wrappedBtn, #recapBtn, #shortsBtn { flex: 0 0 auto !important; padding: 5px 10px !important; font-size: 10px !important; letter-spacing: .3px !important; gap: 4px !important; }
+  #wrappedBtn span { font-size: 10px !important; }
+  #recapBtn svg, #shortsBtn svg { width: 11px !important; height: 11px !important; }
+  .grid-search-wrap { flex: 0 0 auto !important; }
+  .game-filter-btn { padding: 5px 9px !important; font-size: 10px !important; }
+  #streamSearch { width: 150px !important; padding: 6px 26px 6px 8px !important; font-size: 11px !important; }
+  #dateFilterWrap { width: auto !important; margin-left: auto !important; gap: 6px !important; }
+  #dateFilterWrap > div > span { display: none !important; }
+  #dateFilterWrap input { font-size: 10px !important; padding: 4px 5px !important; }
+  .game-watch-bar { margin-bottom: 8px !important; padding: 6px 10px !important; }
+
+  /* 4–5 compact columns instead of 2 huge ones */
+  .stream-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important; gap: 10px !important; }
+  .grid-card-body { padding: 6px !important; gap: 6px !important; }
+  .grid-card-game-icon { width: 30px !important; margin-top: -18px !important; }
+  .grid-card-title { font-size: 11px !important; }
+  .grid-card-chapters-btn { font-size: 10px !important; padding: 2px 6px 2px 2px !important; }
+
+  /* mini-games tile panel (only shown on narrower phones): one slim row */
+  .mg-panel { margin: 0 0 6px !important; padding: 4px !important; }
+  .mg-head { display: none !important; }
+  .mg-grid { gap: 4px !important; }
+  .mg-tile { flex-direction: row !important; min-height: 28px !important; padding: 3px 4px !important; gap: 4px !important; font-size: 8px !important; }
+  .mg-tile svg, .mg-tile img { width: 14px !important; height: 14px !important; }
+}
+</style>
+
+<style id="mobileLandscapeHome2">
+/* ═══ Game bar auto-hides while scrolling the VOD page on phones (comes back when you scroll up / reach the top) ═══ */
+@media (max-width:768px), (orientation:landscape) and (max-height:500px) {
+  .navbar { transition: height .2s ease, border-width .2s ease; }
+  .layout { transition: margin-top .2s ease, height .2s ease; }
+  html.nav-hidden:not(:has(#playerView.active)) { --navbar-h: 0px; }
+  html.nav-hidden:not(:has(#playerView.active)) .navbar { border-bottom-width: 0; }
+}
+
+/* ═══ Phone held sideways ═══ */
+@media (orientation:landscape) and (max-height:500px) {
+  /* slimmer top bar (logo · offline status · socials) and game bar */
+  :root { --topbar-h: 28px; --navbar-h: 30px; }
+  .topbar { padding: 0 10px !important; gap: 6px !important; }
+  .logo { font-size: 12px !important; gap: 5px !important; }
+  .logo-dot { width: 6px !important; height: 6px !important; }
+  .topbar-divider { height: 12px !important; margin: 0 6px !important; }
+  .stream-status, #streamStatusText { font-size: 10px !important; }
+  .status-emote { height: 18px !important; width: 18px !important; margin-left: 3px !important; }
+  .topbar-socials { gap: 2px !important; }
+  .social-link, .topbar-avatar { width: 22px !important; height: 22px !important; }
+  .social-link-vod { width: auto !important; }
+  .social-link svg { width: 14px !important; height: 14px !important; }
+  .social-vod-badge { font-size: 8px !important; }
+  .topbar-avatar { border-width: 1px !important; }
+  #mainBtnRow { padding: 0 8px !important; gap: 6px !important; }
+  #mainBtnRow button { padding: 2px 8px !important; font-size: 9px !important; }
+  #mainBtnRow button svg { width: 11px !important; height: 11px !important; }
+
+  /* Latest YouTube video + shorts: ONE compact row — video ≈ a third of the width, 4 shorts next to it */
+  .yt-latest-section {
+    display: grid !important; grid-template-columns: minmax(150px, 33%) 24px minmax(0, 1fr) 24px !important;
+    column-gap: 8px !important; row-gap: 4px !important; align-items: start !important;
+    padding: 8px 0 4px !important; margin-top: 10px !important;
+  }
+  .yt-latest-header, .yt-latest-row { display: contents !important; }
+  .yt-col-header { width: auto !important; margin: 0 !important; padding: 0 !important; gap: 6px !important; min-width: 0; flex-wrap: nowrap !important; }
+  .yt-col-header:not(.yt-col-header-shorts) { grid-area: 1 / 1 / 2 / 2 !important; }
+  .yt-col-header-shorts { grid-area: 1 / 2 / 2 / 5 !important; }
+  .yt-latest-title { font-size: 11px !important; letter-spacing: .3px !important; }
+  .yt-header-btn { padding: 2px 7px !important; font-size: 9px !important; }
+  .yt-header-btn svg { width: 10px !important; height: 10px !important; }
+
+  #ytMainCardWrap { grid-area: 2 / 1 / 3 / 2 !important; width: 100% !important; max-width: none !important; }
+  .yt-main-info { min-height: 0 !important; padding: 5px 8px 6px !important; }
+  .yt-main-label { font-size: 9px !important; margin-bottom: 2px !important; }
+  .yt-main-title { font-size: 11px !important; line-height: 1.25 !important; }
+
+  #ytShortLeft  { grid-area: 2 / 2 !important; display: flex !important; align-self: center !important; }
+  #ytShortRight { grid-area: 2 / 4 !important; display: flex !important; align-self: center !important; }
+  .yt-short-arrow { width: 24px !important; height: 44px !important; font-size: 18px !important; }
+  .yt-shorts-list { grid-area: 2 / 3 / 3 / 4 !important; width: auto !important; min-width: 0 !important; gap: 8px !important; scrollbar-width: none; }
+  .yt-shorts-list::-webkit-scrollbar { display: none; }
+  .yt-short-card { flex: 0 0 calc((100% - 24px) / 4) !important; }          /* 4 shorts visible at a time */
+  .yt-short-thumb { aspect-ratio: 9 / 14 !important; }                       /* slightly cropped so the row stays short */
+  .yt-short-title-bar { min-height: 0 !important; padding: 4px 6px 6px !important; }
+  .yt-short-title { font-size: 10px !important; line-height: 1.25 !important; -webkit-line-clamp: 2 !important; }
+}
+</style>
+<script>
+/* Hide the game bar when scrolling down the VOD page on phones, show it again on scroll up / at the top. */
+(function () {
+  const root = document.documentElement, gv = document.getElementById('gridView');
+  if (!gv || !window.matchMedia) return;
+  const mq = window.matchMedia('(max-width:768px), (orientation:landscape) and (max-height:500px)');
+  let last = 0, acc = 0, lock = 0;
+  function setHidden(h) {
+    if (root.classList.contains('nav-hidden') === h) return;
+    root.classList.toggle('nav-hidden', h);
+    lock = performance.now() + 350;            // ignore the scroll jitter caused by the layout resizing
+  }
+  gv.addEventListener('scroll', function () {
+    const t = gv.scrollTop;
+    if (!mq.matches) { setHidden(false); last = t; return; }
+    if (performance.now() < lock) { last = t; return; }
+    const d = t - last; last = t;
+    if (t < 24) { acc = 0; setHidden(false); return; }
+    acc = (d > 0) === (acc > 0) ? acc + d : d;
+    if (acc > 14) setHidden(true); else if (acc < -14) setHidden(false);
+  }, { passive: true });
+  (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(function () { setHidden(false); });
+})();
+</script>
+
+<style id="mobilePortraitCards">
+/* ═══ Portrait phones / wide-portrait screens (e.g. "Desktop site" mode, small tablets): roomier VOD cards ═══ */
+@media (orientation:portrait) and (max-width:1100px) {
+  /* title gets the FULL card width; the box art becomes a small badge on the thumbnail's bottom-left corner */
+  .grid-card-body { display: block !important; position: relative; padding: 10px 10px 11px !important; overflow: visible !important; }
+  .grid-card-game-icon { position: absolute !important; left: 8px !important; top: -30px !important; width: 30px !important; margin: 0 !important; z-index: 3; }
+  .grid-card-info { min-width: 0; padding-top: 2px; }
+  .grid-card-title-row { margin-bottom: 7px !important; }
+  .grid-card-title {
+    white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; font-size: 13px !important; line-height: 1.3 !important; min-height: 2.6em;
+  }
+  .grid-card-actions { gap: 6px !important; margin-top: 0 !important; align-items: flex-start !important; }
+  .grid-card-chapters-btn { font-size: 11px !important; padding: 3px 8px 3px 4px !important; }
+  .grid-card-chapters-icon { display: flex !important; }
+  .grid-card-games { gap: 4px !important; min-width: 0; }
+  .grid-game-tag { font-size: 10px !important; padding: 2px 6px !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stream-grid { row-gap: 16px !important; }
+  .grid-view { padding-top: 16px !important; }
+}
+/* wide portrait (Desktop-site mode / tablets): 4 cards per row instead of 5 */
+@media (orientation:portrait) and (min-width:769px) and (max-width:1100px) {
+  .stream-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 14px !important; }
+  /* latest video + shorts: stacked, 4 shorts visible, instead of a 600px video squeezing the shorts into a sliver */
+  .yt-latest-section { display: grid !important; grid-template-columns: 30px minmax(0, 1fr) 30px !important; column-gap: 8px !important; align-items: center !important; padding-top: 18px !important; }
+  .yt-latest-header, .yt-latest-row { display: contents !important; }
+  .yt-col-header { width: 100% !important; padding-left: 0 !important; }
+  .yt-col-header:not(.yt-col-header-shorts) { grid-area: 1 / 1 / 2 / 4 !important; margin-bottom: 8px !important; }
+  #ytMainCardWrap { grid-area: 2 / 1 / 3 / 4 !important; width: 100% !important; max-width: 560px !important; justify-self: start; }
+  .yt-col-header-shorts { grid-area: 3 / 1 / 4 / 4 !important; margin: 18px 0 8px !important; }
+  #ytShortLeft { grid-area: 4 / 1 !important; display: flex !important; }
+  .yt-shorts-list { grid-area: 4 / 2 !important; width: auto !important; min-width: 0 !important; }
+  #ytShortRight { grid-area: 4 / 3 !important; display: flex !important; }
+  .yt-short-arrow { width: 30px !important; height: 56px !important; }
+  .yt-short-card { flex: 0 0 calc((100% - 24px) / 4) !important; }
+}
+</style>
+
+<style id="mobileVodView">
+/* ═══ Phone portrait, watching a VOD: no game bar, slimmer top bar → more room for the player + chat ═══ */
+@media (max-width:768px) and (orientation:portrait) {
+  html:has(#playerView.active) { --topbar-h: 40px; --navbar-h: 0px; }
+  html:has(#playerView.active) .navbar { visibility: hidden; border-bottom-width: 0; }
+  html:has(#playerView.active) .social-link, html:has(#playerView.active) .topbar-avatar { width: 24px; height: 24px; }
+  html:has(#playerView.active) .social-link svg { width: 16px; height: 16px; }
+}
+/* ═══ Phone sideways, theater mode: narrow chat (≈20% of the width) so the video gets the room ═══ */
+@media (orientation:landscape) and (max-height:500px) {
+  body.theater .chat-panel:not(.chat-hidden) { width: max(150px, 20vw) !important; flex: none !important; }
+  body.theater .chat-msg { font-size: 11px !important; line-height: 1.35 !important; padding: 2px 6px !important; }
+  body.theater .chat-msg-time { display: none !important; }
+}
+</style>
+
+<style id="mobilePortraitGames">
+/* ═══ Phone portrait · all mini-games ═══
+   1) While a game is open the game bar is out of the way and the top bar is slim and stays put (more room, nothing toggles).
+   2) Every DOM-based game is a scroll container: content keeps its natural size and you scroll a bit instead of being
+      squished / cut top+bottom (the old "centered + overflow hidden" boxes clipped both ends). */
+@media (max-width:768px) and (orientation:portrait) {
+  html.game-open { --topbar-h: 40px !important; --navbar-h: 0px !important; }
+  html.game-open .navbar { visibility: hidden; border-bottom-width: 0; }
+  html.game-open .social-link, html.game-open .topbar-avatar { width: 24px; height: 24px; }
+  html.game-open .social-link svg { width: 16px; height: 16px; }
+
+  #clipModal, #shibleModal, #holModal, #egModal, #aionModal {
+    overflow-y: auto !important; overflow-x: hidden !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    align-items: flex-start !important; justify-content: center !important; padding: 0 !important;
+  }
+  #clipModal > div, #shibleModal > div, #holModal > div, #egModal > div, #aionModal > div {
+    width: 100% !important; max-width: none !important; height: auto !important; min-height: 100% !important; max-height: none !important;
+    overflow: visible !important; border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important;
+  }
+  #holGame, #aionGame, #aionGameOver, #egModal > div > div:nth-child(2) { flex: 1 0 auto !important; min-height: min-content !important; overflow: visible !important; }
+  #holLeftImg, #holRightImg { width: min(100%, 40vw) !important; }
+  #aionGoImg { max-height: none !important; }
+
+  /* SHIB.LE: day / month / year drums + GUESS wrap instead of overflowing the screen */
+  #shibleInputArea { padding: 10px 10px 14px !important; }
+  #shibleInputArea > div { flex-wrap: wrap !important; justify-content: center !important; gap: 10px 8px !important; }
+  #shibleInputArea > div > div { flex: 1 1 auto !important; min-width: 0; }
+  #shibleDayDisp, #shibleYearDisp, #shibleMonthDisp { font-size: 22px !important; }
+  #shibleDayDisp { width: 46px !important; } #shibleYearDisp { width: 72px !important; } #shibleMonthDisp { min-width: 54px !important; }
+  #shibleGuessBtn { flex: 1 1 100% !important; height: 48px !important; padding: 0 !important; }
+  #shibleHistory { padding: 6px 10px 2px !important; }
+
+  /* Wheel Spin: tighter header + reel so the wheel/reel gets the room (body already scrolls) */
+  .wm-topbar { padding: 6px 8px !important; gap: 6px !important; }
+  .wm-reel-outer { height: 132px !important; margin: 8px 0 !important; }
+  .wm-item { width: 110px !important; height: 124px !important; }
+  .wm-left { min-height: 300px !important; }
+}
+</style>
+<script>
+/* Marks <html> as .game-open while any mini-game is showing (set BEFORE the game measures itself, so canvases fit the final area). */
+(function () {
+  const IDS = ['clipModal','shibleModal','holModal','egModal','aionModal','flappyModal','spaceModal','wmModal'];
+  const OPENERS = ['openRandomClip','openShible','openHigherLower','openEmoteGuesser','openAiOrNot','openFlappyShibez','openSpacebez','openWheelSpin'];
+  const root = document.documentElement;
+  const shown = id => { const e = document.getElementById(id); return !!(e && e.style.display && e.style.display !== 'none'); };
+  function check() {
+    const open = IDS.some(shown);
+    if (open !== root.classList.contains('game-open')) {
+      root.classList.toggle('game-open', open);
+      if (open) root.classList.remove('nav-hidden');
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    }
+  }
+  OPENERS.forEach(name => {
+    const fn = window[name]; if (typeof fn !== 'function') return;
+    window[name] = function () { root.classList.add('game-open'); root.classList.remove('nav-hidden'); setTimeout(check, 500); return fn.apply(this, arguments); };
+  });
+  IDS.forEach(id => {
+    const e = document.getElementById(id); if (!e) return;
+    let was = shown(id);
+    new MutationObserver(() => { const now = shown(id); if (now && !was) e.scrollTop = 0; was = now; check(); }).observe(e, { attributes: true, attributeFilter: ['style'] });
+  });
+  /* iOS: focusing an input (keyboard) can scroll the page and push the fixed top bar out of view until you scroll back */
+  function pin() { if (!root.classList.contains('game-open')) return; if (window.scrollY || root.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); root.scrollTop = 0; document.body.scrollTop = 0; } }
+  if (window.visualViewport) { visualViewport.addEventListener('scroll', pin); visualViewport.addEventListener('resize', pin); }
+  document.addEventListener('focusin', () => { setTimeout(pin, 350); setTimeout(pin, 800); });
+  document.addEventListener('focusout', () => setTimeout(pin, 150));
+  check();
+})();
+</script>
 </body>
 </html>
