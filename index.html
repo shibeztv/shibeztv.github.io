@@ -23653,5 +23653,52 @@ setTimeout(function(){ if (typeof _adminChapRefreshVisibility === 'function') _a
   check();
 })();
 </script>
+
+<style id="theaterButtons">
+/* Theater mode: EXIT sits next to BACK (top-left, clear of chat + chat input) and fades out until you move / tap / press a key */
+body.theater .theater-exit-btn { bottom: auto !important; right: auto !important; padding: 6px 12px; transition: opacity .35s ease, border-color .15s, color .15s; }
+body.theater:not(.tx-hidden) .theater-back-btn, body.theater:not(.tx-hidden) .theater-exit-btn { opacity: 1 !important; pointer-events: auto; }
+body.theater.tx-hidden .theater-back-btn, body.theater.tx-hidden .theater-exit-btn { opacity: 0 !important; pointer-events: none; }
+@media (hover: none) { body.theater.tx-hidden .theater-back-btn, body.theater.tx-hidden .theater-exit-btn { opacity: .4 !important; pointer-events: auto; } }
+@media (max-width: 768px) { .tb-key-hint { display: none; } }
+/* invisible strip over the player's top-left corner: moving/tapping there brings the buttons back (the video iframe swallows normal mouse/touch events) */
+#theaterRevealZone { display: none; position: fixed; top: 0; left: 0; width: 340px; height: 56px; z-index: 998; }
+body.theater.tx-hidden #theaterRevealZone { display: block; }
+#theaterRevealZone2 { display: none; position: fixed; z-index: 998; }
+body.theater.tx-hidden #theaterRevealZone2 { display: block; }
+</style>
+<script>
+(function () {
+  const body = document.body; let timer = null;
+  const zone = document.createElement('div'); zone.id = 'theaterRevealZone'; body.appendChild(zone);
+  const zone2 = document.createElement('div'); zone2.id = 'theaterRevealZone2'; body.appendChild(zone2);
+  function place() {
+    if (!body.classList.contains('theater')) return;
+    const btn = document.querySelector('.theater-exit-btn'), vid = document.querySelector('.video-wrapper');
+    if (!btn) return;
+    const r = vid ? vid.getBoundingClientRect() : { right: innerWidth, bottom: innerHeight };
+    const bw = btn.offsetWidth || 150, bh = btn.offsetHeight || 28;
+    const left = Math.max(8, r.right - bw - 14), top = Math.max(8, r.bottom - bh - 64);   // 64px = above the player's control bar
+    btn.style.setProperty('left', left + 'px', 'important'); btn.style.setProperty('top', top + 'px', 'important');
+    zone2.style.left = (left - 20) + 'px'; zone2.style.top = (top - 14) + 'px'; zone2.style.width = (bw + 40) + 'px'; zone2.style.height = (bh + 28) + 'px';
+  }
+  window.addEventListener('resize', place); window.addEventListener('orientationchange', () => setTimeout(place, 250));
+  setInterval(place, 1000);
+  function hide() { if (body.classList.contains('theater')) body.classList.add('tx-hidden'); }
+  function show() {
+    if (!body.classList.contains('theater')) { body.classList.remove('tx-hidden'); return; }
+    place(); body.classList.remove('tx-hidden'); clearTimeout(timer); timer = setTimeout(hide, 2500);
+  }
+  ['mousemove', 'pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, show, { passive: true }));
+  ['mouseenter', 'mousemove', 'touchstart', 'pointerdown'].forEach(ev => { zone.addEventListener(ev, show, { passive: true }); zone2.addEventListener(ev, show, { passive: true }); });
+  let wasTheater = body.classList.contains('theater');
+  new MutationObserver(() => {
+    const now = body.classList.contains('theater');
+    if (now === wasTheater) return;           // ignore our own tx-hidden toggles
+    wasTheater = now;
+    if (now) show(); else { clearTimeout(timer); body.classList.remove('tx-hidden'); }
+  }).observe(body, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
 </body>
 </html>
