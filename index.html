@@ -23700,5 +23700,66 @@ body.theater.tx-hidden #theaterRevealZone2 { display: block; }
   }).observe(body, { attributes: true, attributeFilter: ['class'] });
 })();
 </script>
+
+<style id="mobileRound3">
+/* 1 · AI or Not (phones, portrait): the image card had collapsed to its 120px min-height after the scroll-container change → give it a real height */
+@media (max-width:768px) and (orientation:portrait) {
+  #aionCardWrap { flex: 0 0 auto !important; width: 100% !important; min-height: 0 !important; }
+  #aionCard { flex: 0 0 auto !important; height: min(58dvh, 118vw) !important; min-height: 280px !important; max-height: none !important; }
+}
+
+/* 2 · phone portrait: the mini-game tiles replace the game bar, so drop the bar entirely */
+@media (max-width:768px) and (orientation:portrait) {
+  html { --navbar-h: 0px !important; }
+  .navbar { display: none !important; }
+}
+
+/* 3 · phone landscape: exactly 4 VODs per row, title full-width with the chapters button under it */
+@media (orientation:landscape) and (max-height:500px) {
+  .stream-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .grid-card-body { display: block !important; position: relative; padding: 8px 8px 9px !important; overflow: visible !important; }
+  .grid-card-game-icon { position: absolute !important; left: 6px !important; top: -24px !important; width: 26px !important; margin: 0 !important; z-index: 3; }
+  .grid-card-info { min-width: 0; padding-top: 2px; }
+  .grid-card-title { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11px !important; line-height: 1.3 !important; }
+  .grid-card-actions { gap: 5px !important; margin-top: 4px !important; flex-wrap: wrap; }
+  .grid-card-chapters-btn { font-size: 10px !important; padding: 2px 6px 2px 3px !important; }
+  .grid-game-tag { font-size: 9px !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* 4 · phone portrait theater: compact chat strip under the video (~23% of the screen) */
+@media (max-width:768px) and (orientation:portrait) {
+  body.theater .chat-panel:not(.chat-hidden) { flex: none !important; width: 100% !important; height: 23dvh !important; min-height: 110px; }
+}
+
+/* 5 · theater button: right side, under the VOD (chat delay stays on the left) */
+.theater-bar { justify-content: flex-end; }
+.theater-bar .tb-delay { order: 1; margin-left: 0; margin-right: auto; }
+.theater-bar .theater-btn-main { order: 2; margin-left: auto; flex: 0 0 auto !important; }
+.theater-bar .parts-section { order: 3; }
+
+/* 6 · theater button: black & white with a spinning light on the border */
+@property --tb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.theater-btn-main {
+  color: #fff !important; border: 2px solid transparent !important; border-radius: 6px !important;
+  background: linear-gradient(#000, #000) padding-box, conic-gradient(from var(--tb-a), #000 0%, #000 55%, #fff 78%, #000 100%) border-box !important;
+  box-shadow: 0 0 12px rgba(255,255,255,.22) !important; animation: tbSpin 2.6s linear infinite;
+}
+.theater-btn-main:hover { background: linear-gradient(#111, #111) padding-box, conic-gradient(from var(--tb-a), #000 0%, #000 55%, #fff 78%, #000 100%) border-box !important; color: #fff !important; box-shadow: 0 0 18px rgba(255,255,255,.4) !important; }
+@keyframes tbSpin { to { --tb-a: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .theater-btn-main { animation: none; border-color: #fff !important; background: #000 !important; } }
+
+/* 7 · phone portrait main page: ALL GAMES + search share one row, bigger "ARCHIVED STREAMS" title */
+@media (max-width:768px) and (orientation:portrait) {
+  #gridView .grid-controls-row { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 6px !important; }
+  #gridView #wrappedBtn, #gridView #recapBtn, #gridView #shortsBtn { grid-column: span 2; }
+  #gridView .grid-search-wrap:has(#gameFilterBtn) { grid-column: span 2; min-width: 0; }
+  #gridView .grid-search-wrap:has(#streamSearch) { grid-column: span 4; min-width: 0; }
+  #gridView .game-filter-btn { width: 100%; justify-content: space-between; padding: 10px 8px; font-size: 11px; }
+  #gridView .game-filter-dropdown { min-width: min(300px, 92vw); }
+  #streamSearch { width: 100% !important; min-width: 0; }
+  .grid-header-title { font-size: 17px !important; letter-spacing: .8px !important; }
+  .grid-header-count { font-size: 16px !important; }
+}
+</style>
 </body>
 </html>
