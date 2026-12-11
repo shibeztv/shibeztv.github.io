@@ -10220,13 +10220,15 @@ async function loadStreams() {
   // Try cache first — show instantly, then refresh in background
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-    if (cached && cached.streams && (Date.now() - cached.ts) < CACHE_TTL) {
+    // Stale-while-revalidate: ANY cached list is shown instantly (even an old one); it only gets refreshed
+    // in the background when older than the TTL. Before, a cache older than 30 min meant a full 3-5s spinner.
+    if (cached && cached.streams && cached.streams.length) {
       allStreams = cached.streams;
       twitchVodMap = cached.vodMap || {};
       twitchVodDetails = cached.vodDetails || {};
       _mergeTwitchVodHistory();
       renderStreamList(allStreams);
-      refreshStreams(false); // silent background refresh
+      if ((Date.now() - cached.ts) >= CACHE_TTL) refreshStreams(false); // silent background refresh
       // VODs already cached — safe to load emotes now (won't compete)
       setTimeout(loadEmotes, 200);
       return;
@@ -10241,7 +10243,8 @@ async function loadStreams() {
 
 async function refreshStreams(showErrors) {
   const grid = document.getElementById('streamGrid');
-  const setStatus = msg => { if (grid) grid.innerHTML = `<div class="loader"><img class="loader-gif" src="loading.gif" alt=""><span>${msg}</span></div>`; };
+  // Only the first-ever load shows the spinner. A background refresh must NOT wipe the grid that the cache already drew.
+  const setStatus = msg => { if (showErrors && grid) grid.innerHTML = `<div class="loader"><img class="loader-gif" src="loading.gif" alt=""><span>${msg}</span></div>`; };
   try {
     setStatus('Resolving channel…');
     const channelId = config.ytChannel.startsWith('UC') ? config.ytChannel : await resolveChannelId(config.ytChannel, config.ytApiKey);
@@ -10258,23 +10261,29 @@ async function refreshStreams(showErrors) {
     console.log('Videos fetched:', videos.length);
 
     setStatus('Grouping streams…');
-    allStreams = groupIntoStreams(videos);
-    console.log('Streams grouped:', allStreams.length);
+    const _prevAll = allStreams;
+    const _freshStreams = groupIntoStreams(videos);
+    console.log('Streams grouped:', _freshStreams.length);
 
     // Fetch Twitch VODs
     const _tv = await twitchP;
     if (_tv) { twitchVodMap = _tv.map; twitchVodDetails = _tv.details; }
     _mergeTwitchVodHistory(); // fill any days the live fetch doesn't cover (old, expired VODs)
 
+    // Silent refresh + nothing new (same videos, same VOD count) -> just update the cache, don't redraw the grid
+    const _sig = arr => arr.map(x => x.vids.map(v => v.id).join(',')).join('|');
+    const _unchanged = !showErrors && _prevAll.length && _sig(_prevAll) === _sig(_freshStreams);
+    if (!_unchanged) allStreams = _freshStreams;
+
     // Cache result
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify({
-        ts: Date.now(), streams: allStreams,
+        ts: Date.now(), streams: _freshStreams,
         vodMap: twitchVodMap, vodDetails: twitchVodDetails,
       }));
     } catch(e) {}
 
-    renderStreamList(allStreams);
+    if (!_unchanged) renderStreamList(allStreams);
   } catch(e) {
     console.error('Load error:', e);
     if (!showErrors || !grid) return;
