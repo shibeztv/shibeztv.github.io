@@ -3065,6 +3065,7 @@ body.is-admin .grid-card-parts{left:40px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 <script>
   const _fbConfig = {
     apiKey: "AIzaSyBmd08FRwGlO0S4L-kwGKq3rLVcbtEUjpI",
@@ -17256,6 +17257,7 @@ async function vqFetchTitle(parsed) {
 const _vqParam = new URLSearchParams(location.search).get('queue') !== null ? 'queue'
   : new URLSearchParams(location.search).get('obs') !== null ? 'obs'
   : new URLSearchParams(location.search).get('submit') !== null ? 'submit'
+  : new URLSearchParams(location.search).get('modview') !== null ? 'modview'
   : null;
 
 if(_vqParam) {
@@ -17276,6 +17278,7 @@ function _vqInitPage(page) {
   if(page === 'submit') _vqRenderSubmit(app);
   else if(page === 'queue') _vqRenderMod(app);
   else if(page === 'obs') _vqRenderObs(app);
+  else if(page === 'modview') { const go = () => typeof window.mvRenderBoard === 'function' ? window.mvRenderBoard(app) : setTimeout(go, 50); go(); }
 }
 
 // ── SUBMIT PAGE ─────────────────────────────────────────────────────────────
@@ -17414,8 +17417,16 @@ function _vqRenderMod(app) {
       if(_MOD_TWITCH_USERS.includes(username)) {
         localStorage.setItem(_MOD_PERSIST_KEY, _MOD_HASH);
         sessionStorage.setItem(_MOD_SESSION_KEY, _MOD_HASH);
+        localStorage.setItem('shibez_mod_name', username);
+        if(localStorage.getItem('mv_after')){ localStorage.removeItem('mv_after'); location.replace(location.pathname+'?modview'); return; }
         history.replaceState(null,'',location.pathname+'?queue');
         _renderModContent();
+      } else if(localStorage.getItem('mv_after') && typeof window.mvInviteLogin === 'function') {
+        window.mvInviteLogin(username).then(ok => {
+          localStorage.removeItem('mv_after');
+          if(ok){ location.replace(location.pathname+'?modview'); return; }
+          app.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0f;font-family:var(--mono,monospace);color:#fc5c7d;font-size:14px;text-align:center;padding:20px">❌ <b>${username}</b> isn't on the Mod View invite list.<br>Ask shlbez to add you.</div>`;
+        });
       } else {
         app.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0f;font-family:var(--mono,monospace);color:#fc5c7d;font-size:14px">❌ Twitch account <b>${username}</b> is not authorised.</div>`;
       }
@@ -17647,6 +17658,7 @@ function _vqRenderObs(app) {
   };
   _obsPoll();
   setInterval(_obsPoll, 3000);
+  const _mvGo = () => typeof window.mvObsInit === 'function' ? window.mvObsInit() : setTimeout(_mvGo, 50); _mvGo();
 }
 
 let _vqObsCurrentId = null;
@@ -17675,6 +17687,251 @@ function vqObsRefresh() {
   }
 }
 // ────────────────────────────────────────────────────────────────────────────
+</script>
+<!-- ═══ MOD VIEW BOARD (?modview) + live stage renderer for OBS (?obs) ═══════════
+     Firestore: modview/stage (layers on the stream) · modview_library (files)
+                modview_desktops/<mod> (each mod's tile layout)
+     Storage:   modview/<file>   Needs read/write rules for signed-in users. -->
+<script>
+(function(){
+const OWNER='shlbez';                // always allowed; everyone else is invited with ?modview add <user> in chat
+const HASH='2dec7be85048c86f60acdf5281ca89abec6520bf1e0413290a619a3c20401034', SK='shibez_mod_auth', PK='shibez_mod_auth_persist', CHANNEL='shlbez';
+const H9=9/16, ICON={image:'🖼',gif:'🎞',video:'🎬',sound:'🔊',emote:'😀',link:'🔗'};
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const FV=()=>firebase.firestore.FieldValue;
+const stageDoc=()=>_wmDb.collection('modview').doc('stage');
+const libCol=()=>_wmDb.collection('modview_library');
+const cdn=id=>`https://cdn.7tv.app/emote/${id}/4x.webp`;
+const DEFAULTS=['01GB8HJ61R0000X4MX5ZF49QE8','01F9C42KS80009N7XVDB6JDCAH','01GB9W8JN80004CKF2H1TWA99H'].map((id,i)=>({id:'def'+i,type:'emote',name:'Default emote '+(i+1),url:cdn(id),ar:1,builtin:1}));
+
+function css(){ if($('#mvCss'))return; const s=document.createElement('style'); s.id='mvCss'; s.textContent=`
+.mvl{position:absolute;overflow:hidden}.mvin{position:absolute}.mvin>*{width:100%;height:100%;border:0;display:block;object-fit:fill}
+.mvchip{display:flex;align-items:center;justify-content:center;background:#7c5cfc;border-radius:50%;font-size:18px}
+#mvRoot{position:fixed;inset:0;display:flex;flex-direction:column;background:#0b0b10;color:#e8e8f0;font:12px var(--mono,monospace);user-select:none}
+#mvTop{height:44px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:#141417;border-bottom:1px solid #2a2a30}
+#mvTop b{font-size:14px;letter-spacing:1px}#mvTop .sp{flex:1}
+.mvb{background:#1d1d24;border:1px solid #33333d;color:#ddd;border-radius:5px;padding:6px 10px;cursor:pointer;font:inherit}.mvb:hover{border-color:#7c5cfc}.mvb.on{background:#7c5cfc;color:#fff;border-color:#7c5cfc}
+#mvBody{flex:1;display:flex;min-height:0}
+#mvDesk{flex:1;position:relative;overflow:hidden;background:radial-gradient(#1b1b24 1px,transparent 1px) 0 0/22px 22px}
+#mvCenter{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(58vw,calc((100vh - 230px)*1.7778))}
+#mvStage{position:relative;width:100%;aspect-ratio:16/9;background:#3a0b0b;border:2px solid #ff3b3b;overflow:hidden;box-shadow:0 0 40px rgba(255,59,59,.15)}
+#mvStage .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ff3b3b55;font-size:28px;font-weight:900;letter-spacing:6px;pointer-events:none}
+#mvLive{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:.35;pointer-events:none}
+#mvSel{position:absolute;border:1.5px solid #7c5cfc;pointer-events:none;z-index:9999}
+#mvSel i{position:absolute;width:11px;height:11px;background:#fff;border:2px solid #7c5cfc;border-radius:2px;pointer-events:auto;cursor:pointer}
+#mvSel i.c{background:#ffd700;border-color:#a80;width:9px;height:9px}
+#mvInsp{margin-top:8px;min-height:84px;background:#141417;border:1px solid #2a2a30;border-radius:6px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#mvInsp label{display:flex;align-items:center;gap:6px;color:#aaa}#mvInsp input[type=range]{width:110px;accent-color:#7c5cfc}
+#mvSide{width:330px;flex:none;background:#141417;border-left:1px solid #2a2a30;display:flex;flex-direction:column;min-height:0}
+#mvSide .row1{display:flex;gap:4px;padding:8px}#mvSide .row1 .mvb{flex:1;padding:7px 0;font-size:15px}
+#mvSide input[type=text]{flex:1;background:#0b0b10;border:1px solid #33333d;color:#eee;border-radius:5px;padding:7px;font:inherit;min-width:0}
+#mvList{flex:1;overflow:auto;padding:0 8px 8px}
+.mvrow{display:flex;align-items:center;gap:8px;padding:5px;border-radius:5px;cursor:grab;touch-action:none}.mvrow:hover{background:#1d1d27}
+.mvth{width:38px;height:38px;border-radius:4px;background:#0b0b10;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:18px}.mvth img{max-width:100%;max-height:100%}
+.mvrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mvrow .x{color:#fc5c7d;cursor:pointer;padding:2px 6px}
+.mvtile{position:absolute;width:64px;text-align:center;cursor:grab;touch-action:none}.mvtile .mvth{width:52px;height:52px;margin:0 auto;border:1px solid #33333d}
+.mvtile span{display:block;font-size:10px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvghost{position:fixed;width:56px;height:56px;z-index:99999;pointer-events:none;opacity:.85;background:#0b0b10;border:1px solid #7c5cfc;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px}.mvghost img{max-width:100%;max-height:100%}
+#mvCursors{position:absolute;inset:0;pointer-events:none;z-index:50;overflow:hidden}.mvcur{position:absolute;font-size:10px;white-space:nowrap}.mvcur b{position:absolute;left:-3px;top:-4px;font-size:15px;line-height:1;transform:rotate(-45deg)}.mvcur span{display:inline-block;margin:10px 0 0 12px;padding:1px 6px;border-radius:8px;color:#000}
+.mvps{position:absolute;pointer-events:none;z-index:9990;border:2px dashed}.mvps em{position:absolute;top:-17px;left:-2px;font:10px var(--mono,monospace);font-style:normal;padding:0 5px;color:#000;border-radius:3px;white-space:nowrap}
+#mvToast{position:fixed;left:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:99999}.mvto{background:#1d1d24;border:1px solid #33333d;padding:6px 10px;border-radius:6px;color:#eee;font:12px var(--mono,monospace)}
+#mvObsStage{position:fixed;left:0;top:0;width:min(100vw,177.78vh);height:min(56.25vw,100vh);overflow:hidden;pointer-events:none}`;
+ document.head.appendChild(s); }
+
+// ── shared renderer (mod preview + OBS) — all geometry in "stage-width units" ──
+const pos=l=>{const p=l.pb||{};let t=p.pos||0;if(p.p)t+=(Date.now()-(p.ts||Date.now()))/1000;if(l.dur)t=l.loop?t%l.dur:Math.min(t,l.dur);return t;};
+const rm=id=>stageDoc().update({['layers.'+id]:FV().delete()}).catch(()=>{});
+function mkMedia(l,audio){ let m;
+  if(l.type==='sound'){ if(audio){m=new Audio();m.src=l.url;m.preload='auto';m.onended=()=>{const c=m._l||l;if(!c.loop&&c.autoRemove!==false)rm(c.id);};} else {m=document.createElement('div');m.className='mvchip';m.textContent='🔊';} }
+  else if(l.yt){ m=document.createElement('iframe'); m.allow='autoplay; encrypted-media'; m.src=`https://www.youtube.com/embed/${l.yt}?enablejsapi=1&autoplay=1&controls=0&playsinline=1&rel=0&playlist=${l.yt}&loop=${l.loop?1:0}&mute=${audio?0:1}`; }
+  else if(l.type==='video'){ m=document.createElement('video'); m.src=l.url; m.muted=!audio; m.playsInline=true; m.preload='auto'; }
+  else { m=new Image(); m.src=l.url; m.draggable=false; }
+  return m; }
+function sync(m,l,audio){ m._l=l; const t=pos(l), p=l.pb&&l.pb.p;
+  if(m instanceof HTMLMediaElement){ m.volume=clamp(l.vol==null?1:l.vol,0,1); m.loop=!!l.loop;
+    if(l.type==='sound'&&l.dur&&!l.loop&&t>=l.dur){ if(audio&&l.autoRemove!==false)rm(l.id); return; }
+    if(m.readyState>0&&Math.abs(m.currentTime-t)>0.7) m.currentTime=t;
+    if(p&&m.paused) m.play().catch(()=>{}); else if(!p&&!m.paused) m.pause();
+  } else if(m.tagName==='IFRAME'){ const k=JSON.stringify([l.pb,l.vol,l.loop]); if(m._k===k)return; const first=!m._k; m._k=k;
+    const send=(f,a)=>{try{m.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),'*');}catch(e){}};
+    setTimeout(()=>{ if(audio)send('setVolume',[Math.round((l.vol==null?1:l.vol)*100)]); send('seekTo',[pos(l),true]); send(p?'playVideo':'pauseVideo'); },first?1800:0); } }
+function box(l,sw){ const W=l.w*sw,Hh=W/(l.ar||1),c=l.crop||[0,0,0,0];
+  return {W,H:Hh,c,left:l.x*sw-W/2+c[0]*W,top:l.y*sw-Hh/2+c[1]*Hh,bw:W*(1-c[0]-c[2]),bh:Hh*(1-c[1]-c[3])}; }
+function place(el,l,sw,z,audio){ const b=box(l,sw);
+  el.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform:rotate(${l.rot||0}deg);z-index:${z+1};${audio&&l.type==='sound'?'display:none':''}`;
+  el.firstChild.style.cssText=`left:${-b.c[0]*b.W}px;top:${-b.c[1]*b.H}px;width:${b.W}px;height:${b.H}px;transform:scale(${l.fx?-1:1},${l.fy?-1:1})`; }
+function draw(stage,layers,audio){ const sw=stage.clientWidth; if(!sw)return; const els=stage._els||(stage._els={}),ids={};
+  layers.forEach(l=>ids[l.id]=1);
+  for(const id in els) if(!ids[id]){ const e=els[id]; if(e._m&&e._m.pause)try{e._m.pause();}catch(_){} e.remove(); delete els[id]; }
+  layers.slice().sort((a,b)=>(a.z||0)-(b.z||0)).forEach((l,i)=>{ let el=els[l.id];
+    if(!el){ el=document.createElement('div'); el.className='mvl'; el.dataset.id=l.id; const inn=document.createElement('div'); inn.className='mvin'; el._m=mkMedia(l,audio); inn.appendChild(el._m); el.appendChild(inn); stage.appendChild(el); els[l.id]=el; }
+    place(el,l,sw,i,audio); sync(el._m,l,audio); }); }
+const toList=d=>Object.values((d&&d.layers)||{});
+async function authed(){ try{await _ensureWmAuth();return true;}catch(e){console.warn('modview auth',e);return false;} }
+
+// ── OBS browser source ──
+window.mvObsInit=async function(){ if(window._mvObs)return; window._mvObs=1; css();
+  const st=document.createElement('div'); st.id='mvObsStage'; document.getElementById('videoQueueApp').appendChild(st);
+  let L=[]; const go=()=>draw(st,L,true); new ResizeObserver(go).observe(st); setInterval(go,1000);
+  await authed(); stageDoc().onSnapshot(s=>{L=toList(s.data());go();},e=>console.warn(e)); };
+
+// ── 7TV ──
+async function emoteByName(n){ n=n.toLowerCase();
+  for(const s of ['01F6YHT8TG0003S6SNNTMYB87P','global']){ try{ const d=await (await fetch('https://7tv.io/v3/emote-sets/'+s)).json(); const e=(d.emotes||[]).find(e=>e.name.toLowerCase()===n); if(e)return{id:e.id,name:e.name}; }catch(_){} }
+  try{ const r=await fetch('https://7tv.io/v3/gql',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'query($q:String!){emotes(query:$q,limit:1){items{id name}}}',variables:{q:n}})}); const it=((await r.json()).data.emotes.items||[])[0]; if(it)return it; }catch(_){}
+  return null; }
+async function emoteById(id){ try{const d=await (await fetch('https://7tv.io/v3/emotes/'+id)).json();return{id,name:d.name||id};}catch(_){return{id,name:id};} }
+const imgAr=url=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth/i.naturalHeight||1);i.onerror=()=>r(1);i.src=url;});
+
+// ── invite list (Firestore config/modviewAccess, written by the bot) ──
+async function allowed(u){ u=(u||'').toLowerCase(); if(u===OWNER)return true; try{ await authed(); const d=await _wmDb.collection('config').doc('modviewAccess').get(); return !!(d.exists&&(d.data().users||[]).includes(u)); }catch(e){return false;} }
+window.mvInviteLogin=async u=>{ u=(u||'').toLowerCase(); if(!await allowed(u))return false; localStorage.setItem('mv_user',u); localStorage.setItem('shibez_mod_name',u); return true; };
+
+// ── MOD BOARD ──
+const S={layers:{},lib:[],desk:[],sel:null,filter:'all',crop:false,live:false,drag:false,name:localStorage.getItem('shibez_mod_name')||'mod'};
+const isAuthed=()=>sessionStorage.getItem(SK)===HASH||localStorage.getItem(PK)===HASH;
+window.mvRenderBoard=async function(app){ css();
+  let ok=isAuthed();
+  if(!ok&&localStorage.getItem('mv_user')){ const u=localStorage.getItem('mv_user'); if(await allowed(u)){ok=true;S.name=u;} else localStorage.removeItem('mv_user'); }
+  if(!ok){ const url=`https://id.twitch.tv/oauth2/authorize?client_id=w7fs2vuwtwg664uka8shdfo2h7kdl9&redirect_uri=${encodeURIComponent(location.origin+location.pathname+'?queue')}&response_type=token&scope=user%3Aread%3Aemail`;
+    app.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center"><div style="width:320px;text-align:center;font-family:var(--mono,monospace)"><div style="font-size:28px">🛡</div><div style="font-weight:900;letter-spacing:1px;margin:6px 0 4px">MOD VIEW</div><div style="color:#888;font-size:11px;margin-bottom:16px">Invite only</div>
+    <a href="${url}" onclick="localStorage.setItem('mv_after','1')" style="display:block;background:#9146ff;color:#fff;padding:12px;border-radius:6px;font-weight:700;text-decoration:none;margin-bottom:14px">LOGIN WITH TWITCH</a>
+    <input id="mvPw" type="password" placeholder="or password" style="width:100%;box-sizing:border-box;background:#111;border:1px solid #333;color:#fff;padding:11px;border-radius:6px;margin-bottom:8px;font:inherit">
+    <button class="mvb" style="width:100%;padding:10px" id="mvPwBtn">ENTER</button></div></div>`;
+    $('#mvPwBtn').onclick=async()=>{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('#mvPw').value)); const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+      if(h===HASH){sessionStorage.setItem(SK,h);localStorage.setItem(PK,h);location.reload();} else $('#mvPw').style.borderColor='#fc5c7d'; };
+    return; }
+  app.innerHTML=`<div id="mvRoot"><div id="mvTop"><b>🛡 MOD VIEW</b><span style="color:#888">${esc(S.name)}</span><span id="mvPeers" style="display:flex;gap:6px;margin-left:8px"></span><span class="sp"></span>
+    <span id="mvStat" style="color:#888"></span><button class="mvb" id="mvLiveBtn">Stream preview: red box</button><button class="mvb" id="mvClear">Clear stage</button><button class="mvb" id="mvResetDesk">Reset desktop</button>${isAuthed()?'<a class="mvb" href="?queue" style="text-decoration:none">Video queue</a>':''}</div>
+    <div id="mvBody"><div id="mvDesk"><div id="mvCursors"></div><div id="mvCenter"><div id="mvStage"><div class="lbl">STREAM</div></div><div id="mvInsp"></div></div></div>
+    <div id="mvSide"><div class="row1" id="mvFilt"></div>
+      <div class="row1"><input type="text" id="mvLink" placeholder="Paste video link · 7TV emote link or name"><button class="mvb" id="mvAdd">Add</button></div>
+      <div class="row1"><button class="mvb" id="mvUp" style="font-size:12px">⬆ Upload files</button><input type="file" id="mvFile" multiple accept="image/*,video/*,audio/*" hidden></div>
+      <div id="mvMsg" style="padding:0 10px 6px;color:#aaa;min-height:14px"></div><div id="mvList"></div></div></div></div>`;
+  const stage=$('#mvStage'), desk=$('#mvDesk'), msg=t=>{$('#mvMsg').textContent=t;};
+  const layers=()=>Object.values(S.layers), L=()=>S.layers[S.sel];
+  // ── who else is here: online list, live cursors, their selection, "X added Y" notices ──
+  const pcol=()=>_wmDb.collection('modview_presence'), colr=n=>`hsl(${[...n].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%360} 85% 62%)`;
+  let P={},cur=null,lastSend=0; const t0=Date.now();
+  function push(x){ pcol().doc(S.name).set(Object.assign({name:S.name,color:colr(S.name),seen:Date.now(),sel:S.sel||'',cx:cur?cur.x:null,cy:cur?cur.y:null},x||{}),{merge:true}).catch(()=>{}); }
+  function announce(t){ push({act:t,actAt:Date.now()}); }
+  function toast(t){ let b=$('#mvToast'); if(!b){b=document.createElement('div');b.id='mvToast';document.body.appendChild(b);} const d=document.createElement('div');d.className='mvto';d.textContent=t;b.appendChild(d);setTimeout(()=>d.remove(),4500); }
+  const peers=()=>Object.values(P).filter(p=>p.name!==S.name&&Date.now()-(p.seen||0)<45000);
+  function peerSel(){ stage.querySelectorAll('.mvps').forEach(e=>e.remove()); const sw=stage.clientWidth; peers().forEach(p=>{ const l=S.layers[p.sel]; if(!l)return; const b=box(l,sw),d=document.createElement('div'); d.className='mvps'; d.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform:rotate(${l.rot||0}deg);border-color:${p.color}`; d.innerHTML=`<em style="background:${p.color}">${esc(p.name)}</em>`; stage.appendChild(d); }); }
+  function peerUi(){ const ps=peers(); $('#mvPeers').innerHTML=ps.map(p=>`<span style="color:#000;background:${p.color};padding:2px 8px;border-radius:10px;font-size:11px">● ${esc(p.name)}</span>`).join('')||'<span style="color:#666">just you</span>';
+    const r=stage.getBoundingClientRect(),dr=desk.getBoundingClientRect(); $('#mvCursors').innerHTML=ps.filter(p=>p.cx!=null).map(p=>`<div class="mvcur" style="left:${r.left-dr.left+p.cx*r.width}px;top:${r.top-dr.top+p.cy*r.width}px"><b style="color:${p.color}">➤</b><span style="background:${p.color}">${esc(p.name)}</span></div>`).join(''); peerSel(); }
+  function startPresence(){ desk.addEventListener('pointermove',e=>{ const r=stage.getBoundingClientRect(); cur={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.width}; const n=Date.now(); if(n-lastSend>120){lastSend=n;push();} });
+    push(); setInterval(push,15000); setInterval(peerUi,10000); addEventListener('beforeunload',()=>pcol().doc(S.name).delete());
+    pcol().onSnapshot(s=>{ s.docChanges().forEach(c=>{ const p=c.doc.data(); if(c.type==='removed'){delete P[p.name];return;} const old=P[p.name]; P[p.name]=p; if(p.name!==S.name&&p.act&&p.actAt>t0&&(!old||old.actAt!==p.actAt))toast(p.name+' '+p.act); }); peerUi(); }); }
+  // filters
+  $('#mvFilt').innerHTML=['all','image','gif','video','sound','emote','link'].map(f=>`<button class="mvb ${f==='all'?'on':''}" data-f="${f}" title="${f}">${f==='all'?'All':ICON[f]}</button>`).join('');
+  $('#mvFilt').onclick=e=>{const f=e.target.dataset.f;if(!f)return;S.filter=f;[...$('#mvFilt').children].forEach(b=>b.classList.toggle('on',b.dataset.f===f));list();};
+  const items=()=>DEFAULTS.concat(S.lib), byId=id=>items().find(i=>i.id===id);
+  const thumb=it=>it.type==='video'?'🎬':it.type==='sound'?'🔊':(it.type==='link'&&it.yt)?`<img src="https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg">`:`<img src="${esc(it.url)}" draggable="false">`;
+  function list(){ const a=items().filter(i=>S.filter==='all'||i.type===S.filter);
+    $('#mvList').innerHTML=a.map(i=>`<div class="mvrow" data-id="${i.id}"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div><span>${ICON[i.type]}</span>${i.builtin?'':'<span class="x" data-x="1">✕</span>'}</div>`).join('')||'<div style="color:#666;padding:14px">Nothing here yet</div>'; }
+  $('#mvList').onpointerdown=e=>{ const r=e.target.closest('.mvrow'); if(!r||e.target.dataset.x)return; startDrag(e,byId(r.dataset.id)); };
+  $('#mvList').onclick=async e=>{ if(!e.target.dataset.x)return; const it=byId(e.target.closest('.mvrow').dataset.id); if(!it||!confirm('Delete "'+it.name+'" from the library?'))return;
+    await libCol().doc(it.id).delete().catch(()=>{}); if(it.path)try{await firebase.storage().ref(it.path).delete();}catch(_){} };
+  $('#mvList').ondblclick=e=>{const r=e.target.closest('.mvrow');if(r)addLayer(byId(r.dataset.id),.5,H9/2);};
+  // stage writes (optimistic + throttled)
+  let pend={},tm=null;
+  function commit(id,patch){ Object.assign(S.layers[id],patch); pend[id]=Object.assign(pend[id]||{},patch); redraw(); if(!tm)tm=setTimeout(()=>{tm=null;const u={};for(const i in pend)for(const k in pend[i])u[`layers.${i}.${k}`]=pend[i][k];pend={};stageDoc().update(u).catch(e=>msg('Save failed: '+e.code));},90); }
+  function redraw(){ draw(stage,layers(),false); drawSel(); peerSel(); }
+  function addLayer(it,x,y){ if(!it)return; const id=uid(), z=Math.max(0,...layers().map(l=>l.z||0))+1;
+    const l={id,type:it.type==='link'?'video':it.type,name:it.name,url:it.url||'',yt:it.yt||'',ar:it.ar||1,w:it.type==='sound'?.05:it.type==='emote'?.12:.3,x,y,rot:0,fx:0,fy:0,crop:[0,0,0,0],vol:1,loop:false,autoRemove:true,dur:it.dur||0,z,pb:{p:true,pos:0,ts:Date.now()}};
+    S.layers[id]=l; stageDoc().set({layers:{[id]:l}},{merge:true}).catch(e=>msg('Save failed: '+e.code)); select(id); redraw(); announce('added '+l.name); }
+  function delLayer(id){ if(S.layers[id])announce('removed '+S.layers[id].name); delete S.layers[id]; if(S.sel===id)S.sel=null; rm(id); redraw(); inspect(); }
+  // selection overlay + handles
+  function drawSel(){ let s=$('#mvSel'); const l=L(); if(!l){s&&s.remove();return;} if(!s){s=document.createElement('div');s.id='mvSel';stage.appendChild(s);}
+    const b=box(l,stage.clientWidth); s.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform:rotate(${l.rot||0}deg)`;
+    s.innerHTML=`<i data-h="rs" style="right:-6px;bottom:-6px;cursor:nwse-resize"></i><i data-h="rot" style="left:calc(50% - 6px);top:-24px;border-radius:50%" title="rotate"></i>`+(S.crop?`<i class="c" data-h="cl" style="left:-5px;top:calc(50% - 5px)"></i><i class="c" data-h="cr" style="right:-5px;top:calc(50% - 5px)"></i><i class="c" data-h="ct" style="top:-5px;left:calc(50% - 5px)"></i><i class="c" data-h="cb" style="bottom:-5px;left:calc(50% - 5px)"></i>`:''); }
+  function select(id){ S.sel=id; inspect(); drawSel(); push(); }
+  stage.onpointerdown=e=>{ const h=e.target.dataset.h, el=e.target.closest('.mvl'), l=L(); const r=stage.getBoundingClientRect(), sw=r.width;
+    if(h&&l){ const c0=l.crop.slice(),b=box(l,sw),cx=r.left+l.x*sw,cy=r.top+l.y*sw,a=-(l.rot||0)*Math.PI/180; S.drag=true;
+      const mv=ev=>{ if(h==='rs') commit(l.id,{w:clamp(2*Math.hypot(ev.clientX-cx,ev.clientY-cy)/Math.sqrt(1+1/(l.ar||1)**2)/sw,.02,2)});
+        else if(h==='rot'){ let d=Math.atan2(ev.clientY-cy,ev.clientX-cx)*180/Math.PI+90; if(ev.shiftKey)d=Math.round(d/15)*15; commit(l.id,{rot:Math.round(d)}); }
+        else { const dx=ev.clientX-e.clientX,dy=ev.clientY-e.clientY,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a),c=c0.slice();
+          if(h==='cl')c[0]=clamp(c0[0]+lx/b.W,0,.9-c0[2]); if(h==='cr')c[2]=clamp(c0[2]-lx/b.W,0,.9-c0[0]); if(h==='ct')c[1]=clamp(c0[1]+ly/b.H,0,.9-c0[3]); if(h==='cb')c[3]=clamp(c0[3]-ly/b.H,0,.9-c0[1]); commit(l.id,{crop:c}); } };
+      track(mv,()=>{S.drag=false;inspect();}); return; }
+    if(!el){select(null);return;} const id=el.dataset.id; select(id); const l2=S.layers[id],x0=l2.x,y0=l2.y; S.drag=true;
+    track(ev=>{ commit(id,{x:x0+(ev.clientX-e.clientX)/sw,y:y0+(ev.clientY-e.clientY)/sw}); stage.style.outline=(l2.x<0||l2.x>1||l2.y<0||l2.y>H9)?'3px dashed #fc5c7d':''; },
+      ()=>{ S.drag=false; stage.style.outline=''; if(l2.x<0||l2.x>1||l2.y<0||l2.y>H9)delLayer(id); }); };
+  function track(mv,up){ const m=e=>mv(e),u=e=>{removeEventListener('pointermove',m);removeEventListener('pointerup',u);up&&up(e);}; addEventListener('pointermove',m);addEventListener('pointerup',u); }
+  // inspector
+  const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  function inspect(){ const l=L(), p=$('#mvInsp'); if(!l){p.innerHTML='<span style="color:#777">Drag a file from the sidebar onto the stream (or double-click it). Click a layer to edit it. Drag a layer off the stream to remove it.</span>';return;}
+    const media=l.type==='video'||l.type==='sound'||l.yt;
+    p.innerHTML=`<b style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ICON[l.type]||''} ${esc(l.name)}</b>
+    ${media?`<label>🔊<input type="range" min="0" max="100" value="${Math.round((l.vol==null?1:l.vol)*100)}" data-k="vol"></label>`:''}
+    <label>Size<input type="range" min="2" max="200" value="${Math.round(l.w*100)}" data-k="w"></label><label>Rotate<input type="range" min="-180" max="180" value="${l.rot||0}" data-k="rot"></label>
+    <button class="mvb" data-a="fx">⇋ Flip H</button><button class="mvb" data-a="fy">⇵ Flip V</button><button class="mvb ${S.crop?'on':''}" data-a="crop">✂ Crop</button><button class="mvb" data-a="uncrop">Reset crop</button>
+    ${media?`<button class="mvb" data-a="b10">⏪10s</button><button class="mvb" data-a="pp">${l.pb&&l.pb.p?'⏸ Pause':'▶ Play'}</button><button class="mvb" data-a="f10">10s⏩</button><button class="mvb" data-a="r0">↺ Restart</button><button class="mvb ${l.loop?'on':''}" data-a="loop">Loop</button>
+      ${l.dur?`<label style="flex:1;min-width:200px"><input type="range" min="0" max="1000" value="0" id="mvSeek" style="flex:1;width:auto"><span id="mvT">0:00</span></label>`:''}`:''}
+    <button class="mvb" data-a="del" style="color:#fc5c7d">🗑 Remove</button>`; }
+  const setPb=(l,pp,ps)=>commit(l.id,{pb:{p:pp,pos:ps,ts:Date.now()}});
+  $('#mvInsp').oninput=e=>{ const l=L(),k=e.target.dataset.k; if(e.target.id==='mvSeek'&&l){setPb(l,!!l.pb.p,e.target.value/1000*l.dur);return;} if(!l||!k)return; const v=+e.target.value; commit(l.id,k==='vol'?{vol:v/100}:k==='w'?{w:v/100}:{rot:v}); };
+  $('#mvInsp').onclick=e=>{ const a=e.target.dataset.a,l=L(); if(!a||!l)return; const t=pos(l),pl=!!(l.pb&&l.pb.p);
+    if(a==='fx'||a==='fy')commit(l.id,{[a]:l[a]?0:1}); else if(a==='crop'){S.crop=!S.crop;inspect();drawSel();} else if(a==='uncrop')commit(l.id,{crop:[0,0,0,0]});
+    else if(a==='b10')setPb(l,pl,Math.max(0,t-10)); else if(a==='f10')setPb(l,pl,l.dur?Math.min(l.dur,t+10):t+10); else if(a==='r0')setPb(l,true,0);
+    else if(a==='pp'){setPb(l,!pl,t);inspect();} else if(a==='loop'){commit(l.id,{loop:!l.loop,autoRemove:l.loop});inspect();} else if(a==='del')delLayer(l.id); };
+  setInterval(()=>{ const l=L(),s=$('#mvSeek'); if(l&&s&&l.dur&&document.activeElement!==s){const t=pos(l);s.value=t/l.dur*1000;$('#mvT').textContent=fmt(t)+' / '+fmt(l.dur);} },300);
+  // drag from sidebar / tiles
+  function startDrag(e,it,tile){ if(e.button||!it)return; const sx=e.clientX,sy=e.clientY; let g=null;
+    track(ev=>{ if(!g&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>5){g=document.createElement('div');g.className='mvghost';g.innerHTML=thumb(it);document.body.appendChild(g);} if(g){g.style.left=ev.clientX-28+'px';g.style.top=ev.clientY-28+'px';} },
+    ev=>{ if(!g)return; g.remove(); const r=stage.getBoundingClientRect(), inS=ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom;
+      if(inS){ addLayer(it,(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.width); return; }
+      const dr=desk.getBoundingClientRect(); if(ev.clientX<dr.left||ev.clientX>dr.right||ev.clientY<dr.top||ev.clientY>dr.bottom){ if(tile){S.desk=S.desk.filter(t=>t!==tile);saveDesk();tiles();} return; }
+      const fx=clamp((ev.clientX-dr.left-32)/dr.width,0,.95),fy=clamp((ev.clientY-dr.top-30)/dr.height,0,.95);
+      if(tile){tile.x=fx;tile.y=fy;}else S.desk.push({k:uid(),id:it.id,x:fx,y:fy}); saveDesk(); tiles(); }); }
+  // desktop tiles (per mod)
+  function tiles(){ desk.querySelectorAll('.mvtile').forEach(t=>t.remove());
+    S.desk.forEach(t=>{ const it=byId(t.id); if(!it)return; const d=document.createElement('div'); d.className='mvtile'; d.style.left=t.x*100+'%'; d.style.top=t.y*100+'%';
+      d.innerHTML=`<div class="mvth">${thumb(it)}</div><span>${esc(it.name)}</span>`; d.title='Drag onto the stream · double-click to add · drag into the sidebar to remove';
+      d.onpointerdown=e=>startDrag(e,it,t); d.ondblclick=()=>addLayer(it,.5,H9/2); desk.appendChild(d); }); }
+  let dtm=null; const dk='mv_desk_'+S.name;
+  function saveDesk(){ localStorage.setItem(dk,JSON.stringify(S.desk)); clearTimeout(dtm); dtm=setTimeout(()=>_wmDb.collection('modview_desktops').doc(S.name).set({tiles:S.desk}).catch(()=>{}),600); }
+  try{S.desk=JSON.parse(localStorage.getItem(dk)||'[]');}catch(_){} tiles();
+  $('#mvResetDesk').onclick=()=>{if(confirm('Remove all desktop tiles?')){S.desk=[];saveDesk();tiles();}};
+  $('#mvClear').onclick=()=>{if(confirm('Remove everything from the stream?')){S.layers={};S.sel=null;stageDoc().set({layers:{}}).catch(()=>{});redraw();inspect();}};
+  $('#mvLiveBtn').onclick=()=>{ S.live=!S.live; $('#mvLiveBtn').textContent='Stream preview: '+(S.live?'live stream':'red box'); $('#mvLiveBtn').classList.toggle('on',S.live); const o=$('#mvLive'); if(o)o.remove();
+    if(S.live){const f=document.createElement('iframe');f.id='mvLive';f.src=`https://player.twitch.tv/?channel=${CHANNEL}&parent=${location.hostname}&muted=true&autoplay=true`;stage.insertBefore(f,stage.firstChild.nextSibling);} };
+  // upload + links
+  async function upload(files){ if(!await authed())return msg('Sign-in failed'); for(const f of files){
+      const type=f.type.startsWith('video')?'video':f.type.startsWith('audio')?'sound':f.type==='image/gif'?'gif':f.type.startsWith('image')?'image':null; if(!type){msg('Skipped '+f.name);continue;}
+      if(f.size>60*1024*1024){msg(f.name+' is over 60MB');continue;}
+      try{ const url0=URL.createObjectURL(f); let ar=1,dur=0;
+        if(type==='video'||type==='sound'){ await new Promise(r=>{const m=document.createElement(type==='video'?'video':'audio');m.preload='metadata';m.onloadedmetadata=()=>{dur=m.duration||0;if(type==='video')ar=m.videoWidth/m.videoHeight||16/9;r();};m.onerror=r;m.src=url0;}); } else ar=await imgAr(url0);
+        const path='modview/'+uid()+'_'+f.name.replace(/[^\w.\-]/g,'_'), task=firebase.storage().ref(path).put(f);
+        task.on('state_changed',s=>msg(`Uploading ${f.name} ${Math.round(s.bytesTransferred/s.totalBytes*100)}%`));
+        await task; const url=await task.snapshot.ref.getDownloadURL(); const id=uid();
+        await libCol().doc(id).set({type,name:f.name.replace(/\.[^.]+$/,''),url,path,ar,dur,by:S.name,at:Date.now()}); msg('Uploaded '+f.name); announce('uploaded '+f.name);
+      }catch(e){ msg('Upload failed: '+(e.code||e.message)+' — is Firebase Storage enabled?'); console.error(e); } } }
+  $('#mvUp').onclick=()=>$('#mvFile').click(); $('#mvFile').onchange=e=>{upload([...e.target.files]);e.target.value='';};
+  addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>{ if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();upload([...e.dataTransfer.files]);} });
+  async function saveItem(it){ if(!await authed())return; const id=uid(); await libCol().doc(id).set(Object.assign(it,{by:S.name,at:Date.now()})); msg('Added '+it.name); }
+  $('#mvAdd').onclick=async()=>{ const v=$('#mvLink').value.trim(); if(!v)return; msg('Looking it up…'); $('#mvLink').value='';
+    try{ let m;
+      if((m=v.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/))) return saveItem({type:'link',name:'YouTube '+m[1],yt:m[1],url:v,ar:/shorts/.test(v)?9/16:16/9,dur:0});
+      if(/\.(mp4|webm|mov)(\?|$)/i.test(v)) return saveItem({type:'video',name:v.split('/').pop().split('?')[0],url:v,ar:16/9,dur:0});
+      if(/\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(v)&&!/7tv\.app/.test(v)) return saveItem({type:/\.gif/i.test(v)?'gif':'image',name:v.split('/').pop().split('?')[0],url:v,ar:await imgAr(v)});
+      let e=null; const id7=(v.match(/[0-9A-Z]{26}/)||[])[0]; e=id7?await emoteById(id7):await emoteByName(v.replace(/^:|:$/g,''));
+      if(!e) return msg('Could not find "'+v+'" on 7TV'); const url=cdn(e.id); await saveItem({type:'emote',name:e.name,url,ar:await imgAr(url),emoteId:e.id});
+    }catch(e){ msg('Failed: '+(e.code||e.message)); } };
+  $('#mvLink').onkeydown=e=>{if(e.key==='Enter')$('#mvAdd').click();};
+  addEventListener('keydown',e=>{ if((e.key==='Delete'||e.key==='Backspace')&&S.sel&&!/INPUT/.test(document.activeElement.tagName))delLayer(S.sel); });
+  new ResizeObserver(redraw).observe(stage); inspect(); list();
+  (async()=>{ if(!await authed())return msg('Firebase sign-in failed');
+    $('#mvStat').textContent='● live'; startPresence();
+    if(!isAuthed()) _wmDb.collection('config').doc('modviewAccess').onSnapshot(s=>{ const u=(s.exists&&s.data().users)||[]; if(S.name!==OWNER&&!u.includes(S.name)){ localStorage.removeItem('mv_user'); pcol().doc(S.name).delete().catch(()=>{}); app.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;color:#fc5c7d;font:14px var(--mono,monospace)">Your Mod View access was removed.</div>'; } });
+    stageDoc().onSnapshot(s=>{ if(s.metadata.hasPendingWrites||S.drag)return; const m={}; toList(s.data()).forEach(l=>m[l.id]=l); S.layers=m; if(S.sel&&!m[S.sel])S.sel=null; redraw(); inspect(); },e=>msg('Stage sync error: '+e.code));
+    libCol().orderBy('at','desc').onSnapshot(s=>{S.lib=s.docs.map(d=>Object.assign({id:d.id},d.data()));list();tiles();},e=>msg('Library error: '+e.code));
+    _wmDb.collection('modview_desktops').doc(S.name).get().then(d=>{ if(d.exists&&d.data().tiles&&!S.desk.length){S.desk=d.data().tiles;tiles();} }).catch(()=>{}); })();
+};
+})();
 </script>
 <script>if(new URLSearchParams(location.search).has('obs')){const _vql=document.getElementById('vqLauncher');if(_vql)_vql.style.display='none';}
 // ─── AI OR NOT ────────────────────────────────────────────────────────────────
