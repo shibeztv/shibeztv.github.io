@@ -4428,6 +4428,12 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
   </button>
   <!-- RECAP button moved down to the grid controls row, left of SHORTS -->
   <div class="navbar-spacer"></div>
+  <a href="?modview" id="modViewBtn"
+    style="display:none;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:0.5px;background:rgba(145,70,255,0.12);border:1.5px solid rgba(145,70,255,0.5);color:#b794ff;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-decoration:none;margin-right:8px;box-shadow:0 0 10px rgba(145,70,255,0.12)"
+    onmouseover="this.style.borderColor='#9146ff';this.style.color='#d4c0ff';this.style.background='rgba(145,70,255,0.24)'"
+    onmouseout="this.style.borderColor='rgba(145,70,255,0.5)';this.style.color='#b794ff';this.style.background='rgba(145,70,255,0.12)'">
+    🛡 <b>MOD VIEW</b>
+  </a>
   <button onclick="openWheelSpin()" id="wheelSpinBtn"
     style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:0.5px;background:rgba(228,184,77,0.12);border:1.5px solid rgba(228,184,77,0.5);color:#e4b84d;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;box-shadow:0 0 10px rgba(228,184,77,0.1)"
     onmouseover="this.style.borderColor='#e4b84d';this.style.color='#f7d374';this.style.background='rgba(228,184,77,0.22)';this.style.boxShadow='0 0 16px rgba(228,184,77,0.28)'"
@@ -5625,6 +5631,21 @@ async function _profHandleOAuthCallback(token) {
     shibezProfileOpen();
   } catch(e){ console.error('Profile OAuth error',e); }
 }
+
+// Mod / Mod View Twitch login bounce: Twitch redirects to the plain (registered) site URL;
+// forward the token to ?queue where the mod login handler picks it up.
+(function(){
+  try{
+    if(!sessionStorage.getItem('shibez_mod_login_pending')) return;
+    const h = new URLSearchParams(location.hash.replace('#',''));
+    if(h.get('access_token')){
+      sessionStorage.removeItem('shibez_mod_login_pending');
+      location.replace(location.pathname + '?queue' + location.hash);
+    } else if(new URLSearchParams(location.search).get('error')){
+      sessionStorage.removeItem('shibez_mod_login_pending');
+    }
+  }catch(_){}
+})();
 
 // Check for OAuth callback on page load
 (function(){
@@ -17470,7 +17491,9 @@ function _vqRenderMod(app) {
   if(_isAuthed()) { _renderModContent(); return; }
 
   // Login screen
-  const _twitchAuthUrl = `https://id.twitch.tv/oauth2/authorize?client_id=w7fs2vuwtwg664uka8shdfo2h7kdl9&redirect_uri=${encodeURIComponent(location.origin+location.pathname+'?queue')}&response_type=token&scope=user%3Aread%3Aemail`;
+  // Redirect to the plain site URL (the one registered in the Twitch app); the early bounce script
+  // forwards the token to ?queue afterwards, so no extra redirect URI has to be registered.
+  const _twitchAuthUrl = `https://id.twitch.tv/oauth2/authorize?client_id=w7fs2vuwtwg664uka8shdfo2h7kdl9&redirect_uri=${encodeURIComponent(location.origin+location.pathname)}&response_type=token&scope=user%3Aread%3Aemail`;
 
   app.innerHTML = `
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0f">
@@ -17481,7 +17504,7 @@ function _vqRenderMod(app) {
           <div style="font-family:var(--mono,monospace);font-size:11px;color:#bbb;margin-top:4px">Mods only</div>
         </div>
 
-        <a href="${_twitchAuthUrl}" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;background:#9146ff;border:none;color:#fff;font-family:var(--mono,monospace);font-size:13px;font-weight:700;padding:12px;border-radius:6px;cursor:pointer;letter-spacing:1px;text-decoration:none;margin-bottom:16px">
+        <a href="${_twitchAuthUrl}" onclick="try{sessionStorage.setItem('shibez_mod_login_pending','queue')}catch(_){}" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;background:#9146ff;border:none;color:#fff;font-family:var(--mono,monospace);font-size:13px;font-weight:700;padding:12px;border-radius:6px;cursor:pointer;letter-spacing:1px;text-decoration:none;margin-bottom:16px">
           <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px;height:18px"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/></svg>
           LOGIN WITH TWITCH
         </a>
@@ -17497,7 +17520,7 @@ function _vqRenderMod(app) {
           onkeydown="if(event.key==='Enter') document.getElementById('modPwBtn').click()">
 
         <label style="display:flex;align-items:center;gap:8px;font-family:var(--mono,monospace);font-size:11px;color:#bbb;margin-bottom:12px;cursor:pointer">
-          <input type="checkbox" id="modRemember" style="accent-color:#7c5cfc;width:14px;height:14px">
+          <input type="checkbox" id="modRemember" checked style="accent-color:#7c5cfc;width:14px;height:14px">
           Remember this browser
         </label>
 
@@ -17847,6 +17870,7 @@ const imgAr=url=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWid
 
 // ── invite list (Firestore config/modviewAccess, written by the bot) ──
 async function allowed(u){ u=(u||'').toLowerCase(); if(u===OWNER)return true; try{ await authed(); const d=await _wmDb.collection('config').doc('modviewAccess').get(); return !!(d.exists&&(d.data().users||[]).includes(u)); }catch(e){return false;} }
+window.mvAllowed=allowed;
 window.mvInviteLogin=async u=>{ u=(u||'').toLowerCase(); if(!await allowed(u))return false; localStorage.setItem('mv_user',u); localStorage.setItem('shibez_mod_name',u); return true; };
 
 // ── MOD BOARD ──
@@ -17855,9 +17879,9 @@ const isAuthed=()=>sessionStorage.getItem(SK)===HASH||localStorage.getItem(PK)==
 window.mvRenderBoard=async function(app){ css();
   let ok=isAuthed();
   if(!ok&&localStorage.getItem('mv_user')){ const u=localStorage.getItem('mv_user'); if(await allowed(u)){ok=true;S.name=u;} else localStorage.removeItem('mv_user'); }
-  if(!ok){ const url=`https://id.twitch.tv/oauth2/authorize?client_id=w7fs2vuwtwg664uka8shdfo2h7kdl9&redirect_uri=${encodeURIComponent(location.origin+location.pathname+'?queue')}&response_type=token&scope=user%3Aread%3Aemail`;
+  if(!ok){ const url=`https://id.twitch.tv/oauth2/authorize?client_id=w7fs2vuwtwg664uka8shdfo2h7kdl9&redirect_uri=${encodeURIComponent(location.origin+location.pathname)}&response_type=token&scope=user%3Aread%3Aemail`;
     app.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center"><div style="width:320px;text-align:center;font-family:var(--mono,monospace)"><div style="font-size:28px">🛡</div><div style="font-weight:900;letter-spacing:1px;margin:6px 0 4px">MOD VIEW</div><div style="color:#888;font-size:11px;margin-bottom:16px">Invite only</div>
-    <a href="${url}" onclick="localStorage.setItem('mv_after','1')" style="display:block;background:#9146ff;color:#fff;padding:12px;border-radius:6px;font-weight:700;text-decoration:none;margin-bottom:14px">LOGIN WITH TWITCH</a>
+    <a href="${url}" onclick="localStorage.setItem('mv_after','1');try{sessionStorage.setItem('shibez_mod_login_pending','queue')}catch(_){}" style="display:block;background:#9146ff;color:#fff;padding:12px;border-radius:6px;font-weight:700;text-decoration:none;margin-bottom:14px">LOGIN WITH TWITCH</a>
     <input id="mvPw" type="password" placeholder="or password" style="width:100%;box-sizing:border-box;background:#111;border:1px solid #333;color:#fff;padding:11px;border-radius:6px;margin-bottom:8px;font:inherit">
     <button class="mvb" style="width:100%;padding:10px" id="mvPwBtn">ENTER</button></div></div>`;
     $('#mvPwBtn').onclick=async()=>{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('#mvPw').value)); const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -23403,6 +23427,32 @@ async function renderStreamSummary() {
     });
   }
 }
+
+// ── MOD VIEW nav button (next to WHEEL SPIN): only for broadcaster / mods with Mod View access ──
+(function(){
+  const OWNER_NAME = 'shlbez';
+  const MOD_HASH = '2dec7be85048c86f60acdf5281ca89abec6520bf1e0413290a619a3c20401034';
+  let _checked = '';
+  async function updateModViewBtn(){
+    const btn = document.getElementById('modViewBtn'); if(!btn) return;
+    let show = false, user = '';
+    try{
+      user = ((typeof _profUser!=='undefined' && _profUser && _profUser.login) || localStorage.getItem('mv_user') || localStorage.getItem('shibez_mod_name') || '').toLowerCase();
+      if(user === OWNER_NAME) show = true;
+      else if(localStorage.getItem('shibez_mod_auth_persist') === MOD_HASH) show = true;   // logged in via mod password/Twitch
+      else if(localStorage.getItem('mv_user')) show = true;                                 // invited mod (verified at login)
+      else if(user && typeof window.mvAllowed === 'function' && _checked !== user){          // Twitch-profile login: check invite list
+        _checked = user;
+        show = await window.mvAllowed(user);
+      }
+    }catch(_){}
+    if(show) btn.style.display = 'flex';
+  }
+  window.updateModViewBtn = updateModViewBtn;
+  // run a few times: the profile/Firestore code loads asynchronously
+  [300, 1500, 4000, 9000].forEach(t => setTimeout(updateModViewBtn, t));
+  window.addEventListener('storage', updateModViewBtn);
+})();
 
 // Handle the broadcaster-login OAuth redirect. Deliberately checked down
 // here (rather than in the earlier page-load IIFE) since _rcHandleOAuthCallback
