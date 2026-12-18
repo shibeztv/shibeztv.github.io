@@ -18004,9 +18004,13 @@ function sync(m,l,audio){ m._l=l; let t=pos(l), p=l.pb&&l.pb.p;
     setTimeout(()=>{ send('setMuted',[v===0]); if(v>0)send('setVolume',[v]); if(l.sk&&l.sk.n!==m._skn){ m._skn=l.sk.n; send('seek',[l.sk.to]); } },first?2500:0); } }
 function box(l,sw){ const W=l.w*sw,Hh=W/(l.ar||1),c=l.crop||[0,0,0,0];
   return {W,H:Hh,c,left:l.x*sw-W/2+c[0]*W,top:l.y*sw-Hh/2+c[1]*Hh,bw:W*(1-c[0]-c[2]),bh:Hh*(1-c[1]-c[3]),ox:W/2-c[0]*W,oy:Hh/2-c[1]*Hh}; }
+// X / reddit posts are drawn on a fixed-width virtual screen and scaled to the layer, so making the layer bigger or smaller zooms the post instead of re-flowing it
+const pageVW=l=>{ if(!l||l.type!=='page')return 0; const u=embedUrl(l.url||''); return /^https:\/\/platform\.twitter\.com\/embed\//i.test(u)?550:/^https:\/\/embed\.reddit\.com\//i.test(u)?600:0; };
 function place(el,l,sw,z,audio){ if(l.ao){ el.style.cssText=audio?'position:absolute;left:-3000px;top:0;width:400px;height:225px;opacity:0;pointer-events:none;z-index:0':'display:none'; el.firstChild.style.cssText='position:absolute;left:0;top:0;width:400px;height:225px'; return; }   // audio-only: never on screen
   if(!audio&&l.type==='sound'){ el.style.cssText=`left:${l.x*sw}px;top:${l.y*sw}px;width:215px;height:auto;overflow:visible;transform:translate(-50%,-50%);z-index:${z+1};display:${l.tmp?'none':'block'}`; el.firstChild.style.cssText='position:relative;left:0;top:0;width:100%;height:auto'; return; } const b=box(l,sw); const st=audio?stOf(el,l):'ok', pn=!!(el.parentNode&&el.parentNode._panic), bl=l.blur||0;
   el.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform-origin:${b.ox}px ${b.oy}px;transform:rotate(${l.rot||0}deg);z-index:${z+1};${audio&&l.type==='sound'?'display:none;':''}opacity:${pn?(audio?0:.25):(audio?(l.op==null?1:l.op):Math.max(l.op==null?1:l.op,.45))};transition:${audio?'left .35s linear,top .35s linear,width .35s linear,height .35s linear,transform .35s linear,':''}opacity 1s ease`;
+  const vw=pageVW(l);
+  if(vw){ const vh=vw/(l.ar||1), k=b.W/vw; el.firstChild.style.cssText=`left:${-b.c[0]*b.W+(b.W-vw)/2}px;top:${-b.c[1]*b.H+(b.H-vh)/2}px;width:${vw}px;height:${vh}px;transform:scale(${k*(l.fx?-1:1)},${k*(l.fy?-1:1)});filter:${bl?`blur(${bl*sw/1920}px)`:'none'}`; return; }
   el.firstChild.style.cssText=`left:${-b.c[0]*b.W}px;top:${-b.c[1]*b.H}px;width:${b.W}px;height:${b.H}px;transform:scale(${l.fx?-1:1},${l.fy?-1:1});filter:${bl?`blur(${bl*sw/1920}px)`:'none'}`; }
 function draw(stage,layers,audio){ const sw=stage.clientWidth; if(!sw)return; const els=stage._els||(stage._els={}),ids={};
   layers.forEach(l=>ids[l.id]=1);
@@ -18637,7 +18641,7 @@ window.mvRenderBoard=async function(app){ css();
   const loads=(tag,url,ms)=>new Promise(r=>{ const m=document.createElement(tag), t=setTimeout(()=>r(null),ms||10000), done=x=>{clearTimeout(t);r(x);}; m[tag==='img'?'onload':'onloadedmetadata']=()=>done(m); m.onerror=()=>done(null); m.preload='metadata'; if(tag==='img')m.referrerPolicy='no-referrer'; m.src=url; });
   // What is this link really? Short links like kappa.soy/EWgk3z have no .png/.mp4 on the end, so they used to be added as a web page (fixed 16:9 box, wrong size).
   async function sniff(u){ let ct=''; try{ ct=((await fetch(u,{method:'HEAD'})).headers.get('content-type')||'').toLowerCase(); }catch(_){}
-    if(/^text\/html|xhtml/.test(ct))return null;
+    if(/^text\/html|xhtml/.test(ct)&&!DIRECT_HOSTS.test(hostOf(u)))return null;
     const kinds=/^image\//.test(ct)?['img']:/^video\//.test(ct)?['video']:/^audio\//.test(ct)?['audio']:['img','video','audio'];
     const got=await Promise.all(kinds.map(t=>loads(t,u,7000))), at=t=>got[kinds.indexOf(t)];
     if(at('img'))return {type:(/gif/.test(ct)||/\.gif(\?|#|$)/i.test(u))?'gif':'image',ar:at('img').naturalWidth/at('img').naturalHeight||1};
@@ -18645,6 +18649,7 @@ window.mvRenderBoard=async function(app){ css();
     if(at('audio'))return {type:'sound',ar:1,dur:isFinite(at('audio').duration)?at('audio').duration:0};
     return null; }
   // ── sound pages: paste a myinstants / soundbuttonsworld / online-soundboard link (or any page that has a sound on it) and we dig out the real audio file ──
+  const DIRECT_HOSTS=/(^|\.)(kappa\.soy)$/i;   // short-link file hosts: the same address is a viewer page for browsers but the real image/video when loaded as media
   const SND_HOSTS=/(^|\.)(myinstants\.com|online-soundboard\.com|soundbuttonsworld\.com|101soundboards\.com|tuna\.voicemod\.net|soundboard\.com)$/i;
   const AUD_FILE=/^https?:\/\/[^?#]+\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|weba)([?#]|$)/i;
   const SND_FAIL='Could not find a sound on that page. Use the site\'s "Download MP3" address (a link ending in .mp3) instead.';
@@ -18736,7 +18741,7 @@ window.mvRenderBoard=async function(app){ css();
         return saveItem(kind==='image'?{type:/\.gif(\?|#|$)/i.test(v)?'gif':'image',name:nmx||fileName(v),url:v,ar:(el.naturalWidth&&el.naturalHeight)?el.naturalWidth/el.naturalHeight:1,safe:true}:{type:'sound',name:fileName(v).replace(/\.[^.]+$/,''),url:v,ar:1,dur:isFinite(el.duration)?el.duration:0,safe:true}); }
       if(/^https?:\/\/[^?#]+\.(mp3|wav|ogg|m4a|aac|flac|opus)([?#]|$)/i.test(v))return addLink(v,'sound');
       if(/^https?:\/\//i.test(v)&&SND_HOSTS.test(hostOf(v))){ const r=await soundFromPage(v); if(r)return saveItem(r); }   // sound-site link pasted in All / Links
- const pg=(name,url)=>saveItem({type:'page',name,url,ar:16/9,dur:0});
+ const pg=(name,url)=>saveItem({type:'page',name,url,ar:/reddit\.com\/r\/[^\/]+\/comments\//i.test(url)?4/5:16/9,dur:0});
       if((m=v.match(/^(?:g|google|search):?\s+(.+)$/i))) return pg('Google: '+m[1],'https://www.google.com/search?igu=1&q='+encodeURIComponent(m[1]));
       if((m=v.match(/twitch\.tv\/videos\/(\d+)/i))) return pg('Twitch VOD '+m[1],'https://player.twitch.tv/?video='+m[1]+'&parent={parent}&autoplay=true');
       if((m=v.match(/clips\.twitch\.tv\/(?:embed\?clip=)?([\w-]+)/i)||v.match(/twitch\.tv\/\w+\/clip\/([\w-]+)/i))) return pg('Twitch clip '+m[1].slice(0,18),'https://clips.twitch.tv/embed?clip='+m[1]+'&parent={parent}&autoplay=true');
@@ -18749,12 +18754,14 @@ window.mvRenderBoard=async function(app){ css();
           const vd=(md.videos||[])[0]; if(vd&&vd.url){ const el=await loads('video',vd.url,8000); return saveItem({type:'video',name:nm,url:vd.url,ar:(vd.width&&vd.height)?vd.width/vd.height:(el&&el.videoWidth?el.videoWidth/el.videoHeight:16/9),dur:vd.duration||(el&&isFinite(el.duration)?el.duration:0)}); }
           const ph=(md.photos||[])[0]; if(ph&&ph.url)return saveItem({type:'image',name:nm,url:ph.url,ar:(ph.width&&ph.height)?ph.width/ph.height:await imgAr(ph.url),safe:true});
         }catch(_){}
-        return saveItem({type:'page',name:nm,url:'https://platform.twitter.com/embed/Tweet.html?id='+xid+'&theme=dark',ar:1,dur:0}); }
+        return saveItem({type:'page',name:nm,url:'https://platform.twitter.com/embed/Tweet.html?id='+xid+'&theme=dark',ar:4/5,dur:0}); }
       if((m=v.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))){ let name='YouTube '+m[1],dur=0; try{ const x=(await ytApi('videos',{part:'snippet,contentDetails',id:m[1]})).items[0]; name=x.snippet.title.slice(0,90); dur=isoSec(x.contentDetails.duration); }catch(_){} return saveItem({type:'link',name,yt:m[1],url:v,ar:/shorts/.test(v)?9/16:16/9,dur}); }
       if(/\.(mp4|webm|mov)(\?|$)/i.test(v)){ const el=await loads('video',v,8000); return saveItem({type:'video',name:v.split('/').pop().split('?')[0],url:v,ar:el&&el.videoWidth?el.videoWidth/el.videoHeight:16/9,dur:el&&isFinite(el.duration)?el.duration:0}); }
       if(/\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(v)&&!/7tv\.app/.test(v)) { return saveItem({type:/\.gif/i.test(v)?'gif':'image',name:v.split('/').pop().split('?')[0],url:v,ar:await imgAr(v),safe:true}); }
       if(/^https?:\/\//i.test(v)&&IMG_HOSTS.test(hostOf(v))&&!/\.(mp4|webm|mov)(\?|#|$)/i.test(v)){ addLink._auto=1; return addLink(v,'image'); }
-      if(/^https?:\/\//i.test(v)&&!/7tv\.app/.test(v)){ const nm=v.replace(/^https?:\/\/(www\.)?/,'').slice(0,40), k=await sniff(v); if(k)return saveItem(Object.assign({name:nm,url:v,safe:true},k)); return pg(nm,v); }
+      if(/^https?:\/\//i.test(v)&&!/7tv\.app/.test(v)){ const nm=v.replace(/^https?:\/\/(www\.)?/,'').slice(0,40), k=await sniff(v); if(k)return saveItem(Object.assign({name:nm,url:v,safe:true},k));
+        if(DIRECT_HOSTS.test(hostOf(v))){ const mf=await mediaFromPage(v); if(mf&&mf.url)return saveItem({name:(mf.name||nm).slice(0,60),safe:true,type:mf.type,url:mf.url,ar:mf.ar,dur:mf.dur||0}); }
+        return pg(nm,v); }
       let e=null; const id7=(v.match(/[0-9A-Z]{26}/)||[])[0]; e=id7?await emoteById(id7):await emoteByName(v.replace(/^:|:$/g,''));
       if(!e) return msg('Could not find "'+v+'" on 7TV'); const url=cdn(e.id); await saveItem({type:'emote',name:e.name,url,th:'https://cdn.7tv.app/emote/'+e.id+'/2x.webp',ar:await imgAr('https://cdn.7tv.app/emote/'+e.id+'/2x.webp'),emoteId:e.id,safe:true});
     }catch(e){ msg('Failed: '+(e.code||e.message)); } }
