@@ -17868,6 +17868,7 @@ function css(){ if($('#mvCss'))return; const s=document.createElement('style'); 
 #mvSide input[type=text]::placeholder{color:#c8c8d8;opacity:1;font-weight:400}#mvSide input[type=text]:focus{border-color:#a78bfa;outline:0}
 #mvRoot *{scrollbar-width:auto;scrollbar-color:#e6e6f2 #22222c}
 #mvRoot ::-webkit-scrollbar{width:13px;height:13px}#mvRoot ::-webkit-scrollbar-track{background:#22222c}#mvRoot ::-webkit-scrollbar-thumb{background:#e6e6f2;border-radius:7px;border:2px solid #22222c}#mvRoot ::-webkit-scrollbar-thumb:hover{background:#fff}
+.mvyt{flex-wrap:wrap;row-gap:6px}.mvyt>div:nth-child(2){flex:1 1 0;min-width:0}.mvyt .mvytc{padding-left:0}.mvytc .mvb{cursor:pointer}
 .mvyt.hist{border-left:2px solid #fb7185;background:#17171f}.mvyt .hx{margin-left:auto;align-self:flex-start;color:#fc5c7d;cursor:pointer;padding:0 6px;font-size:15px;line-height:1.2;opacity:.6}.mvyt .hx:hover{opacity:1}
 .mvsec .hc{float:right;cursor:pointer;font-weight:400;color:#fc5c7d;font-size:10px}.mvsec .hc:hover{text-decoration:underline}
 `;
@@ -17896,7 +17897,8 @@ function paintText(cv,l){ const lines=txt(l).split('\n'), FS=200, LH=FS*1.3, ow=
 
 // ── shared renderer (mod preview + OBS) — all geometry in "stage-width units" ──
 const pos=l=>{const p=l.pb||{};let t=p.pos||0;if(p.p)t+=(Date.now()-(p.ts||Date.now()))/1000;if(l.dur)t=l.loop?t%l.dur:Math.min(t,l.dur);return t;};
-const sndOn=l=>!!(l.pb&&l.pb.p&&!(l.dur&&!l.loop&&pos(l)>=l.dur-.1));   // is this sound layer playing right now
+const sndOn=l=>!!(l.pb&&l.pb.p&&!(l.dur&&!l.loop&&pos(l)>=l.dur-.1));
+const aoOn=l=>!!(l.ao&&l.pb&&l.pb.p&&!(l.dur&&!l.loop&&pos(l)>=l.dur+1));   // is this audio-only YouTube layer playing on stream right now   // is this sound layer playing right now
 // the sound control: identical on the desk, in the sidebar-less stage preview and everywhere else  (▶ = play on stream · 🎧 = only you hear it)
 const VMAX=300, vpTxt=v=>Math.round(v)+'%';
 const vpSet=r=>{ const t=r&&r.nextElementSibling; if(t&&t.classList.contains('vp')){ t.textContent=vpTxt(+r.value); t.classList.toggle('boost',+r.value>100); } };
@@ -17912,6 +17914,7 @@ const sndW=(sp,on)=>`<div class="mvsnd"><button class="mvb" data-p="1" title="Te
 const rm=id=>stageDoc().update({['layers.'+id]:FV().delete()}).catch(()=>{});
 function mkMedia(l,audio){ let m; const retry=function(){ if(this.crossOrigin){this.removeAttribute('crossorigin');this.src=l.url;} };
   if(l.type==='sound'){ if(audio){m=new Audio();m.crossOrigin='anonymous';m.onerror=function(){ if(this.crossOrigin){this.removeAttribute('crossorigin');this._nocors=1;this.src=l.url;} };m.src=l.url;m.preload='auto';m.onended=()=>{const c=m._l||l;if(!c.loop&&c.autoRemove!==false)rm(c.id);};} else {m=document.createElement('div');m.className='mvsndw';m.innerHTML=sndW(false,false)+'<span>'+esc(l.name)+'</span>';} }
+  else if(l.yt&&l.ao&&!audio){ m=document.createElement('div'); }   // audio-only YouTube: nothing to show in the mod preview
   else if(l.yt){ m=document.createElement('iframe'); m.allow='autoplay; encrypted-media'; m.src=`https://www.youtube.com/embed/${l.yt}?enablejsapi=1&autoplay=${l.pb&&l.pb.p?1:0}&controls=0&playsinline=1&rel=0&playlist=${l.yt}&loop=${l.loop?1:0}&mute=${audio?0:1}`; }
   else if(l.type==='text'){ m=document.createElement('canvas'); }
   else if(l.type==='page'){ m=document.createElement('iframe'); m.allow=audio?'autoplay; encrypted-media; fullscreen':"autoplay 'none'; encrypted-media; fullscreen"; m.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-forms'); let pu=(l.url||'').replace('{parent}',location.hostname); if(!audio&&/\.twitch\.tv\//.test(pu))pu+=(pu.includes('?')?'&':'?')+'muted=true'; if(!audio&&/\.twitch\.tv\//.test(pu))m.allow='autoplay; encrypted-media'; m.src=/^https?:\/\//i.test(pu)?pu:'about:blank'; }
@@ -17919,6 +17922,8 @@ function mkMedia(l,audio){ let m; const retry=function(){ if(this.crossOrigin){t
   else { m=new Image(); m.decoding='async'; m.referrerPolicy='no-referrer'; m.src=l.url; m.draggable=false; }
   return m; }
 function sync(m,l,audio){ m._l=l; let t=pos(l), p=l.pb&&l.pb.p;
+  if(audio&&l.ao&&l.tmp){ const b=l.pb||{}, k=JSON.stringify([b.p,b.pos,b.ts]); if(m._aoK!==k){ m._aoK=k; m._aoAt=Date.now(); }   // time it from when THIS page saw it (mod PC clock may be off)
+    t=(b.pos||0)+(b.p?(Date.now()-m._aoAt)/1000:0); if(l.dur&&!l.loop&&b.p&&t>=l.dur+3){ m._mute=true; rm(l.id); return; } }
   if(!audio&&l.type==='sound'){ const bt=m.querySelector('[data-s]'), tx=sndOn(l)?'■ Stop':'📡 Play'; if(bt&&bt.textContent!==tx)bt.textContent=tx; const r=m.querySelector('[data-v]'), v=Math.round((l.vol==null?1:l.vol)*100); if(r&&document.activeElement!==r&&+r.value!==v)r.value=v; vpSet(r); return; }
   if(audio&&l.type==='sound'){ const b=l.pb||{}, k=JSON.stringify([b.p,b.pos,b.ts]);
     if(m._pbk===undefined){   // first time this OBS page sees the layer
@@ -17934,16 +17939,18 @@ function sync(m,l,audio){ m._l=l; let t=pos(l), p=l.pb&&l.pb.p;
     if(p&&m.paused) m.play().catch(()=>{}); else if(!p&&!m.paused) m.pause();
   } else if(m.tagName==='IFRAME'&&l.yt){ const k=JSON.stringify([l.pb,l.vol,l.loop,m._mute]); if(m._k===k)return; const first=!m._k, pk=JSON.stringify([l.pb,l.loop]), seek=m._pk!==pk; m._k=k; m._pk=pk;
     const send=(f,a)=>{try{m.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),'*');}catch(e){}};
-    setTimeout(()=>{ if(audio)send('setVolume',[m._mute?0:Math.min(100,Math.round((l.vol==null?1:l.vol)*100))]); if(seek||first){ send('seekTo',[pos(l),true]); send(p?'playVideo':'pauseVideo'); } },first?1800:0); } }
+    setTimeout(()=>{ if(audio)send('setVolume',[m._mute?0:Math.min(100,Math.round((l.vol==null?1:l.vol)*100))]); if(seek||first){ send('seekTo',[(audio&&l.ao&&l.tmp)?t:pos(l),true]); send(p?'playVideo':'pauseVideo'); } },first?1800:0); } }
 function box(l,sw){ const W=l.w*sw,Hh=W/(l.ar||1),c=l.crop||[0,0,0,0];
   return {W,H:Hh,c,left:l.x*sw-W/2+c[0]*W,top:l.y*sw-Hh/2+c[1]*Hh,bw:W*(1-c[0]-c[2]),bh:Hh*(1-c[1]-c[3]),ox:W/2-c[0]*W,oy:Hh/2-c[1]*Hh}; }
-function place(el,l,sw,z,audio){ if(!audio&&l.type==='sound'){ el.style.cssText=`left:${l.x*sw}px;top:${l.y*sw}px;width:215px;height:auto;overflow:visible;transform:translate(-50%,-50%);z-index:${z+1};display:${l.tmp?'none':'block'}`; el.firstChild.style.cssText='position:relative;left:0;top:0;width:100%;height:auto'; return; } const b=box(l,sw); const st=audio?stOf(el,l):'ok', pn=!!(el.parentNode&&el.parentNode._panic), bl=l.blur||0;
+function place(el,l,sw,z,audio){ if(l.ao){ el.style.cssText=audio?'position:absolute;left:-3000px;top:0;width:400px;height:225px;opacity:0;pointer-events:none;z-index:0':'display:none'; el.firstChild.style.cssText='position:absolute;left:0;top:0;width:400px;height:225px'; return; }   // audio-only: never on screen
+  if(!audio&&l.type==='sound'){ el.style.cssText=`left:${l.x*sw}px;top:${l.y*sw}px;width:215px;height:auto;overflow:visible;transform:translate(-50%,-50%);z-index:${z+1};display:${l.tmp?'none':'block'}`; el.firstChild.style.cssText='position:relative;left:0;top:0;width:100%;height:auto'; return; } const b=box(l,sw); const st=audio?stOf(el,l):'ok', pn=!!(el.parentNode&&el.parentNode._panic), bl=l.blur||0;
   el.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform-origin:${b.ox}px ${b.oy}px;transform:rotate(${l.rot||0}deg);z-index:${z+1};${audio&&l.type==='sound'?'display:none;':''}opacity:${pn?(audio?0:.25):(audio?(l.op==null?1:l.op):Math.max(l.op==null?1:l.op,.15))};transition:${audio?'left .35s linear,top .35s linear,width .35s linear,height .35s linear,transform .35s linear,':''}opacity 1s ease`;
   el.firstChild.style.cssText=`left:${-b.c[0]*b.W}px;top:${-b.c[1]*b.H}px;width:${b.W}px;height:${b.H}px;transform:scale(${l.fx?-1:1},${l.fy?-1:1});filter:${bl?`blur(${bl*sw/1920}px)`:'none'}`; }
 function draw(stage,layers,audio){ const sw=stage.clientWidth; if(!sw)return; const els=stage._els||(stage._els={}),ids={};
   layers.forEach(l=>ids[l.id]=1);
   for(const id in els) if(!ids[id]){ const e=els[id]; if(e._m&&e._m.pause)try{e._m.pause();}catch(_){} e.remove(); delete els[id]; }
   layers.slice().sort((a,b)=>(a.z||0)-(b.z||0)).forEach((l,i)=>{ let el=els[l.id];
+    if(!el&&audio&&l.ao&&l.tmp&&l.dur&&l.pb&&l.pb.ts&&(Date.now()-l.pb.ts)/1000>l.dur+15){ rm(l.id); return; }   // audio-only video that finished long ago: don't replay it because OBS reloaded
     if(!el){ el=document.createElement('div'); el.className='mvl'; el.dataset.id=l.id; const inn=document.createElement('div'); inn.className='mvin'; el._m=mkMedia(l,audio); inn.appendChild(el._m); el.appendChild(inn); stage.appendChild(el); els[l.id]=el; }
     place(el,l,sw,i,audio); el._m._mute=!!(audio&&(stage._panic||l.muted||el._st==='bad'||el._st==='pending'||el._st==='unv')); sync(el._m,l,audio); }); }
 const toList=d=>Object.values((d&&d.layers)||{}).filter(l=>l&&l.type);   // a half-deleted layer has no type
@@ -18064,9 +18071,10 @@ window.mvRenderBoard=async function(app){ css();
   hv.addEventListener('load',hvPos,true); hv.addEventListener('loadeddata',hvPos,true);
   const dw=it=>it.type==='sound'?.05:it.type==='emote'?.12:it.type==='gif'?.25:it.type==='page'?.5:.3, vv=id=>S.vols[id]!=null?S.vols[id]:1;
   let aud=null; const stopAud=()=>{if(aud){aud.pause();aud=null;}};
-  function audition(it,vol){ if(aud&&aud._id===it.id){stopAud();list();tiles();return;} stopAud(); aud=new Audio(); aud.crossOrigin='anonymous'; aud.onerror=function(){ if(this.crossOrigin){ this.removeAttribute('crossorigin'); this._nocors=1; this.src=it.url; this.play().catch(()=>{}); } }; aud.src=it.url; aud._id=it.id; aud._name=it.name; setVol(aud,vol); aud.onended=()=>{aud=null;list();tiles();audioUi();}; aud.play().catch(()=>{}); list();tiles();audioUi(); }
+  let ytA=null;   // 🎧 Test of a YouTube video: hidden player in THIS browser only (audio only, nothing goes to the stream)
+  function audition(it,vol){ if(aud&&aud._id===it.id){stopAud();list();tiles();return;} stopAud(); stopYtAud(); aud=new Audio(); aud.crossOrigin='anonymous'; aud.onerror=function(){ if(this.crossOrigin){ this.removeAttribute('crossorigin'); this._nocors=1; this.src=it.url; this.play().catch(()=>{}); } }; aud.src=it.url; aud._id=it.id; aud._name=it.name; setVol(aud,vol); aud.onended=()=>{aud=null;list();tiles();audioUi();}; aud.play().catch(()=>{}); list();tiles();audioUi(); }
   function list(){ fcount(); const q=(S.q||'').toLowerCase().trim(), qt=q.split(/\s+/).filter(Boolean), ok=i=>mf(i)&&(!q||S.filter==='video'||qt.every(w=>String(i.name).toLowerCase().includes(w)));
-    const row=i=>i.type==='sound'?`<div class="mvrow mvsrow" data-id="${i.id}" data-t="sound"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}<div class="mvsc"><button class="mvb" data-p="1" title="Preview — only you hear this">${aud&&aud._id===i.id?'⏸ Stop Test':'▶ Test Sound'}</button><button class="mvb mvlive" data-s="1" title="Plays instantly in the OBS source on stream">${spSrc(i.id)?'■ Stop':'📡 Play on Stream'}</button><input type="range" min="0" max="300" data-v="1" value="${Math.round(vv(i.id)*100)}" style="accent-color:#7c5cfc" title="Volume (up to 300%)"><span class="vp${vv(i.id)>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(vv(i.id)*100)}%</span></div></div>`:`<div class="mvrow" data-id="${i.id}" data-t="${i.type}"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div><span>${ICON[i.type]}</span>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}</div>`;
+    const row=i=>i.type==='sound'?`<div class="mvrow mvsrow" data-id="${i.id}" data-t="sound"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}<div class="mvsc"><button class="mvb" data-p="1" title="Preview — only you hear this">${aud&&aud._id===i.id?'⏸ Stop Test':'▶ Test Sound'}</button><button class="mvb mvlive" data-s="1" title="Plays instantly in the OBS source on stream">${spSrc(i.id)?'■ Stop':'📡 Play on Stream'}</button><input type="range" min="0" max="300" data-v="1" value="${Math.round(vv(i.id)*100)}" style="accent-color:#7c5cfc" title="Volume (up to 300%)"><span class="vp${vv(i.id)>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(vv(i.id)*100)}%</span></div></div>`:`<div class="mvrow${i.yt?' mvsrow':''}" data-id="${i.id}" data-t="${i.type}"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div><span>${ICON[i.type]}</span>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}${i.yt?ytCtl(i):''}</div>`;
     const sec=(t,a)=>a.length?`<div class="mvsec">${t}<small>${a.length}</small></div>`+a.map(row).join(''):'';
     const sbNote=S.sbErr&&(S.filter==='all'||S.filter==='sound')?'<div class="mvnote">Default soundboard list couldn\'t be loaded (see browser console).</div>':'';
     const emo=S.filter==='emote', ex=S.emX||(S.emX={}), lim=q?4:5;
@@ -18088,11 +18096,11 @@ window.mvRenderBoard=async function(app){ css();
         if(sb.length)put('mv_sb_v1',sb); }
       S.defSb=sb||[]; S.sbErr=!S.defSb.length; }catch(e){ console.warn('Soundboard list failed',e); S.sbErr=true; }
     list(); tiles(); }
-  $('#mvList').onpointerdown=e=>{ if(e.target.closest('.mvyt'))return ytDown(e); const gi=e.target.closest('.mvgi'); if(gi){ startDrag(e,tvBy(gi.dataset.tv)); return; } const r=e.target.closest('.mvrow'); if(e.detail>1&&e.target.closest('.nm'))return; if(!r||e.target.dataset.x||e.target.dataset.cp||e.target.dataset.p||e.target.dataset.s||e.target.dataset.v)return; startDrag(e,byId(r.dataset.id)); };
+  $('#mvList').onpointerdown=e=>{ if(e.target.closest('.mvyt'))return ytDown(e); const gi=e.target.closest('.mvgi'); if(gi){ startDrag(e,tvBy(gi.dataset.tv)); return; } const r=e.target.closest('.mvrow'); if(e.detail>1&&e.target.closest('.nm'))return; if(!r||e.target.dataset.x||e.target.dataset.cp||e.target.dataset.p||e.target.dataset.s||e.target.dataset.v||e.target.closest('.mvytc'))return; startDrag(e,byId(r.dataset.id)); };
   $('#mvList').oninput=e=>{ if(!e.target.dataset.v)return; const id=e.target.closest('.mvrow').dataset.id,v=e.target.value/100; S.vols[id]=v; if(aud&&aud._id===id)setVol(aud,v); };
   const copyLink=async it=>{ const t=String(it.url||'').replace('{parent}',location.hostname); try{ await navigator.clipboard.writeText(t); }catch(_){ const a=document.createElement('textarea'); a.value=t; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try{document.execCommand('copy');}catch(__){} a.remove(); } msg('Link copied: '+t.slice(0,70)); toast('Link copied'); };
   $('#mvList').oncontextmenu=e=>{ const r=e.target.closest('.mvrow'), it=r&&byId(r.dataset.id); if(!it||it.builtin||!it.url||it.type==='text')return; e.preventDefault(); copyLink(it); };
-  $('#mvList').onclick=async e=>{ if(e.target.dataset.cp){ const it=byId(e.target.closest('.mvrow').dataset.id); if(it)copyLink(it); return; } if(e.target.dataset.emx){ const k=e.target.dataset.emx; S.emX=S.emX||{}; S.emX[k]=!S.emX[k]; list(); return; } if(e.target.dataset.ytmore||e.target.dataset.ythclr||e.target.closest('.mvyt'))return ytClick(e); if(e.target.dataset.tvmore){ S.tv.page++; tvLoad(false); return; } const gi=e.target.closest('.mvgi'); if(gi){ saveTv(tvBy(gi.dataset.tv),gi); return; } if(e.target.dataset.s){const it=byId(e.target.closest('.mvrow').dataset.id); if(it)playOnStream(it,vv(it.id)); return;} if(e.target.dataset.p){const it=byId(e.target.closest('.mvrow').dataset.id); if(it)audition(it,vv(it.id)); return;} if(!e.target.dataset.x)return; const it=byId(e.target.closest('.mvrow').dataset.id); if(!it||!confirm('Delete "'+it.name+'" from the library?'))return;
+  $('#mvList').onclick=async e=>{ if(e.target.dataset.cp){ const it=byId(e.target.closest('.mvrow').dataset.id); if(it)copyLink(it); return; } if(e.target.dataset.emx){ const k=e.target.dataset.emx; S.emX=S.emX||{}; S.emX[k]=!S.emX[k]; list(); return; } if(e.target.dataset.ytmore||e.target.dataset.ythclr||e.target.closest('.mvyt'))return ytClick(e); if(e.target.closest('.mvytc'))return ytClick(e); if(e.target.dataset.tvmore){ S.tv.page++; tvLoad(false); return; } const gi=e.target.closest('.mvgi'); if(gi){ saveTv(tvBy(gi.dataset.tv),gi); return; } if(e.target.dataset.s){const it=byId(e.target.closest('.mvrow').dataset.id); if(it)playOnStream(it,vv(it.id)); return;} if(e.target.dataset.p){const it=byId(e.target.closest('.mvrow').dataset.id); if(it)audition(it,vv(it.id)); return;} if(!e.target.dataset.x)return; const it=byId(e.target.closest('.mvrow').dataset.id); if(!it||!confirm('Delete "'+it.name+'" from the library?'))return;
     await libCol().doc(it.id).delete().catch(()=>{}); S.desk.filter(t=>t.id===it.id).forEach(t=>delTile(t.k)); if(it.path)try{await firebase.storage().ref(it.path).delete();}catch(_){} };
   $('#mvList').ondblclick=e=>{ const nmEl=e.target.closest('.nm'); if(nmEl){ selText(nmEl); return; } const r=e.target.closest('.mvrow'), it=r&&byId(r.dataset.id);if(it&&it.type!=='sound')addLayer(it,.5,H9/2);};
   // stage writes (optimistic + throttled)
@@ -18121,7 +18129,7 @@ window.mvRenderBoard=async function(app){ css();
     const sweep=()=>{ const c=S.layers[id]; if(!c||c.loop||!(c.pb&&c.pb.p))return; if((Date.now()-n)/1000>(c.dur?c.dur+6:120)){ delete S.layers[id]; rm(id); redraw(); } else setTimeout(sweep,4000); };
     setTimeout(sweep,4000); }
   // keep every ▶/■ label in sync when a sound finishes by itself or another mod starts/stops one
-  setInterval(()=>{ const sig=layers().filter(l=>l.type==='sound').map(l=>l.id+(sndOn(l)?1:0)).join(); if(sig===spSig)return; spSig=sig; list(); tiles(); redraw(); },500);
+  setInterval(()=>{ const sig=layers().filter(l=>l.type==='sound'||l.ao).map(l=>l.id+((l.ao?aoOn(l):sndOn(l))?1:0)).join(); if(sig===spSig)return; spSig=sig; list(); ytUi(); tiles(); redraw(); },500);
   function delLayer(id){ if(S.layers[id])announce('removed '+S.layers[id].name); delete S.layers[id]; if(S.sel===id)S.sel=null; rm(id); redraw(); inspect(); }
   // selection overlay + handles
   function drawSel(){ let s=$('#mvSel'); const l=L(); if(!l){s&&s.remove();return;} if(!s){s=document.createElement('div');s.id='mvSel';stage.appendChild(s);}
@@ -18274,7 +18282,7 @@ window.mvRenderBoard=async function(app){ css();
   const hidUi=()=>{ const b=$('#mvHid'); b.textContent='Drop in hidden: '+(S.hidden?'On':'Off'); b.classList.toggle('on',!!S.hidden); };
   S.hidden=localStorage.getItem('mv_hidden')==='1'; hidUi();
   $('#mvHid').onclick=()=>{ S.hidden=!S.hidden; try{localStorage.setItem('mv_hidden',S.hidden?'1':'0');}catch(_){} hidUi(); };
-  $('#mvPauseAll').onclick=()=>{ let n=0; if(aud&&!aud.paused){ aud.pause(); n++; }
+  $('#mvPauseAll').onclick=()=>{ let n=0; if(aud&&!aud.paused){ aud.pause(); n++; } if(ytA){ stopYtAud(); n++; }
     layers().forEach(l=>{ if(!(l.type==='sound'||l.type==='video'||l.yt))return; if(l.pb&&l.pb.p&&!ended(l)){ setPb(l,false,pos(l)); n++; } });
     list(); tiles(); audioUi(); inspect(); msg(n?'⏸ Paused '+n+' sound'+(n>1?'s':''):'Nothing is playing'); announce('paused all sounds'); };
   $('#mvToDesk').onclick=()=>{ const ls=layers(); if(!ls.length){ msg('Nothing on the stream'); return; }
@@ -18385,11 +18393,44 @@ window.mvRenderBoard=async function(app){ css();
   function ytHistPush(it){ if(!it||!it.yt)return;
     const n={id:'yt_'+it.yt,type:'link',yt:it.yt,name:it.name||('YouTube '+it.yt),ch:it.ch||'',url:it.url||('https://www.youtube.com/watch?v='+it.yt),ar:it.ar||16/9,dur:it.dur||0};
     ytHistSave([n].concat(hist().filter(x=>x.yt!==n.yt))); if(S.pane==='yt'||S.filter==='video')ytUi(); }
-  function ytRow(i,h){ return `<div class="mvyt${h?' hist':''}${S.lib.some(x=>x.yt===i.yt)?' saved':''}" data-yt="${esc(i.yt)}"${h?' data-hist="1"':''} title="${esc(i.name)}${h?' — click: put on stream · drag: place it':''}"><div class="p"><img src="https://i.ytimg.com/vi/${esc(i.yt)}/mqdefault.jpg" draggable="false" alt="">${i.dur?`<b>${fmt(i.dur)}</b>`:''}</div><div style="min-width:0"><div class="t">${esc(i.name)}</div><small>${esc(i.ch||'')}</small></div>${h?'<span class="hx" data-ythx="1" title="Remove from recent">✕</span>':''}</div>`; }
+  // ── 🎧 Test / 📡 Play for YouTube videos (audio only — the video is never put on the screen) ──
+  const ytItemOf=el=>{ const r=el.closest('.mvyt,.mvrow'); return r&&(r.classList.contains('mvyt')?ytBy(r.dataset.yt):byId(r.dataset.id)); };
+  function ytSpOn(yt){ return layers().some(l=>l.ao&&l.yt===yt&&aoOn(l)); }
+  function ytCtl(i){ const t=!!(ytA&&ytA.yt===i.yt), s=ytSpOn(i.yt), v=Math.round(vv(i.id)*100);
+    return `<div class="mvsc mvytc"><button class="mvb" data-yp="1" title="Test — only you hear this (audio only, nothing goes to the stream)">${t?'⏸ Stop Test':'🎧 Test'}</button><button class="mvb mvlive" data-ys="1" title="Play — plays the audio on stream (OBS) without putting the video on screen. Click again to stop">${s?'■ Stop':'📡 Play'}</button><input type="range" min="0" max="100" data-yv="1" value="${v}" style="accent-color:#7c5cfc" title="Volume"><span class="vp" title="Double-click to reset to 100%">${v}%</span></div>`; }
+  function refreshYt(){ if(S.filter!=='video')list(); ytUi(); }
+  function stopYtAud(){ const c=ytA; if(!c)return; ytA=null; try{ c.p&&c.p.destroy&&c.p.destroy(); }catch(_){} try{ c.wrap.remove(); }catch(_){} refreshYt(); }
+  function ytAudition(it,vol){ if(!it||!it.yt)return; if(ytA&&ytA.yt===it.yt){ stopYtAud(); audioUi(); return; } stopYtAud(); stopAud();
+    if(!(window.YT&&YT.Player)){ msg('YouTube player is still loading — try again in a second'); return; }
+    const wrap=document.createElement('div'); wrap.style.cssText='position:fixed;left:-9999px;top:0;width:320px;height:240px;opacity:0;pointer-events:none'; const tgt=document.createElement('div'); wrap.appendChild(tgt); document.body.appendChild(wrap);
+    const cur={yt:it.yt,id:it.id,name:it.name,wrap,p:null,vol:vol==null?1:vol,muted:false}; ytA=cur;
+    try{ cur.p=new YT.Player(tgt,{width:320,height:240,videoId:it.yt,playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,disablekb:1},events:{
+      onReady:e=>{ try{ e.target.setVolume(Math.round(cur.vol*100)); e.target.playVideo(); }catch(_){} },
+      onStateChange:e=>{ if(e.data===0&&ytA===cur){ stopYtAud(); audioUi(); } },
+      onError:()=>{ if(ytA===cur){ stopYtAud(); audioUi(); msg('This video can\'t be played here (embedding is blocked)'); } } }}); }
+    catch(e){ console.warn('YT test',e); stopYtAud(); msg('Could not start the YouTube preview'); return; }
+    msg('🎧 Testing "'+it.name+'" — only you hear this'); refreshYt(); audioUi(); }
+  function playYtOnStream(it){ if(!it||!it.yt)return; const n=Date.now(); if(n-_psT<250)return; _psT=n;
+    const old=layers().filter(x=>x.ao&&x.yt===it.yt), wasOn=old.some(aoOn);
+    old.forEach(x=>{ delete S.layers[x.id]; rm(x.id); });
+    if(wasOn){ msg('■ Stopped "'+it.name+'"'); announce('stopped '+it.name); redraw(); refreshYt(); audioUi(); return; }
+    const id=uid(), z=Math.max(0,...layers().map(l=>l.z||0))+1;
+    const l={id,type:'video',name:it.name,url:it.url||('https://www.youtube.com/watch?v='+it.yt),yt:it.yt,ar:16/9,w:.2,x:.05,y:.06,rot:0,fx:0,fy:0,crop:[0,0,0,0],vol:vv(it.id),loop:false,autoRemove:true,tmp:1,ao:1,src:it.id,dur:it.dur||0,sf:'',blur:0,z,by:S.name,at:n,pb:{p:true,pos:0,ts:n}};
+    S.layers[id]=l; stageDoc().set({layers:{[id]:l}},{merge:true}).catch(e=>msg('Save failed: '+e.code));
+    setTimeout(()=>ytHistPush(it),0);
+    msg(S.panic?'Stream is paused (F9) — resume the overlay to hear "'+it.name+'"':'📡 Playing the audio of "'+it.name+'" on stream (video stays off screen)'); announce('played audio of '+it.name+' on stream');
+    redraw(); refreshYt(); audioUi();
+    if(!l.dur)ytApi('videos',{part:'contentDetails',id:it.yt}).then(j=>{ const d=isoSec(((j.items||[])[0]||{contentDetails:{}}).contentDetails.duration); if(d&&S.layers[id])commit(id,{dur:d}); }).catch(()=>{});   // so it can clean itself up when the video ends
+    // safety net: finished videos are removed here (and by OBS); forgotten paused ones after 10 min; unknown length after 4 h
+    const sweep=()=>{ const c=S.layers[id]; if(!c)return; const b=c.pb||{}, age=(Date.now()-(b.ts||n))/1000;
+      const gone=(b.p&&!c.loop)?(c.dur?pos(c)>=c.dur+8:age>14400):(!b.p&&age>600);
+      if(gone){ delete S.layers[id]; rm(id); redraw(); refreshYt(); audioUi(); return; } setTimeout(sweep,4000); };
+    setTimeout(sweep,4000); }
+  function ytRow(i,h){ return `<div class="mvyt${h?' hist':''}${S.lib.some(x=>x.yt===i.yt)?' saved':''}" data-yt="${esc(i.yt)}"${h?' data-hist="1"':''} title="${esc(i.name)}${h?' — click: put on stream · drag: place it':''}"><div class="p"><img src="https://i.ytimg.com/vi/${esc(i.yt)}/mqdefault.jpg" draggable="false" alt="">${i.dur?`<b>${fmt(i.dur)}</b>`:''}</div><div style="min-width:0"><div class="t">${esc(i.name)}</div><small>${esc(i.ch||'')}</small></div>${h?'<span class="hx" data-ythx="1" title="Remove from recent">✕</span>':''}${ytCtl(i)}</div>`; }
   function histHtml(){ const h=hist(); return h.length?'<div class="mvsec">Recently used<small>'+h.length+'/5</small><span class="hc" data-ythclr="1">clear</span></div>'+h.map(i=>ytRow(i,1)).join(''):''; }
   function ytList(){ if(S.filter!=='video')return ''; const y=S.yt, h=histHtml(), r=(y.items.length||y.busy||y.err||y.done)?'<div class="mvsec">YouTube results<small>'+(y.busy?'':y.items.length)+'</small></div>'+ytHtml(1):''; return h+r; }
   function ytUi(){ $('#mvYt').innerHTML=ytHtml(); if(S.filter==='video')list(); }
-  function ytHtml(noHist){ const y=S.yt; return (noHist?'':histHtml())+(y.items.length?'<div style="padding:4px;color:#a8a8b8;font-size:10px">Drag onto the stream or desk · click to save to Videos</div>':'')
+  function ytHtml(noHist){ const y=S.yt; return (noHist?'':histHtml())+(y.items.length?'<div style="padding:4px;color:#a8a8b8;font-size:10px">Drag onto the stream or desk · click to save to Videos · 🎧 Test = only you hear it · 📡 Play = audio only on stream</div>':'')
       +y.items.map(i=>ytRow(i,0)).join('')
       +(y.err?`<div class="mvnote">${esc(y.err)}</div>`:'')
       +(y.busy?'<div style="padding:10px">Searching YouTube…</div>':y.next?'<button class="mvb" data-ytmore="1" style="width:100%;margin-top:6px">Load more</button>':!y.items.length&&!y.err?'<div style="color:#888;padding:14px">'+(y.done?'No videos found':'Type what you want above and press Enter')+'</div>':''); }
@@ -18399,10 +18440,14 @@ window.mvRenderBoard=async function(app){ css();
     else if(view==='yt'||view==='video'){ S.yt.q=v; ytSearch(false); }
     else if(view==='emote'&&/7tv\.app\/|^[0-9A-Z]{26}$/.test(v)){ e.target.value=S.q=''; list(); addLink(v,'emote'); }
     else if(view==='sound'&&/^https?:\/\//i.test(v)){ e.target.value=S.q=''; list(); addLink(v,'sound'); } };
-  const ytDown=e=>{ if(e.target.dataset.ythx)return; const c=e.target.closest('.mvyt'); if(!c)return; const it=ytBy(c.dataset.yt); if(e.pointerType==='touch')return; startDrag(e,it); c._x=e.clientX; c._y=e.clientY; };
-  const ytClick=async e=>{ if(e.target.dataset.ythclr){ ytHistSave([]); return ytUi(); } if(e.target.dataset.ythx){ const v=e.target.closest('.mvyt').dataset.yt; ytHistSave(hist().filter(x=>x.yt!==v)); return ytUi(); } if(e.target.dataset.ytmore)return ytSearch(true); const c=e.target.closest('.mvyt'), it=c&&ytBy(c.dataset.yt); if(!it||(c._x!=null&&Math.hypot(e.clientX-c._x,e.clientY-c._y)>5))return;
+  const ytDown=e=>{ if(e.target.dataset.ythx||e.target.closest('.mvytc'))return; const c=e.target.closest('.mvyt'); if(!c)return; const it=ytBy(c.dataset.yt); if(e.pointerType==='touch')return; startDrag(e,it); c._x=e.clientX; c._y=e.clientY; };
+  const ytClick=async e=>{ if(e.target.closest('.mvytc')){ const b=e.target.closest('button'), it=b&&ytItemOf(b); if(it){ if(b.dataset.yp)ytAudition(it,vv(it.id)); else if(b.dataset.ys)playYtOnStream(it); } return; } if(e.target.dataset.ythclr){ ytHistSave([]); return ytUi(); } if(e.target.dataset.ythx){ const v=e.target.closest('.mvyt').dataset.yt; ytHistSave(hist().filter(x=>x.yt!==v)); return ytUi(); } if(e.target.dataset.ytmore)return ytSearch(true); const c=e.target.closest('.mvyt'), it=c&&ytBy(c.dataset.yt); if(!it||(c._x!=null&&Math.hypot(e.clientX-c._x,e.clientY-c._y)>5))return;
     if(c.dataset.hist){ addLayer(it,.5,H9/2); return; } if(S.lib.some(x=>x.yt===it.yt))return msg('Already in Videos'); const {id,ch,...rest}=it; await saveItem(rest); c.classList.add('saved'); msg('Saved → Videos'); announce('added YouTube '+it.name.slice(0,40)); };
   $('#mvYt').onpointerdown=ytDown; $('#mvYt').onclick=ytClick;
+  const ytVolIn=e=>{ if(!e.target.dataset||!e.target.dataset.yv)return; const it=ytItemOf(e.target); if(!it)return; const v=e.target.value/100; S.vols[it.id]=v;
+    if(ytA&&ytA.yt===it.yt){ ytA.vol=v; try{ ytA.p.setVolume(Math.round(v*100)); }catch(_){} }
+    layers().filter(l=>l.ao&&l.yt===it.yt).forEach(l=>commit(l.id,{vol:v})); };   // moving the slider while it plays on stream changes the stream volume too
+  $('#mvYt').addEventListener('input',ytVolIn); $('#mvList').addEventListener('input',ytVolIn);
   // ── text ──
   const TB={text:'Árvíztűrő tükörfúrógép',font:'Montserrat',color:'#ffffff',oc:'#000000',ow:8,bg:'',bold:1,align:'center',size:96};
   S.tx=Object.assign({},TB,{text:''}); try{Object.assign(S.tx,JSON.parse(localStorage.getItem('mv_text')||'{}'));}catch(_){}
@@ -18435,21 +18480,23 @@ window.mvRenderBoard=async function(app){ css();
   const ended=l=>!l.loop&&l.dur&&pos(l)>=l.dur-.1;
   function audioRows(){ const rows=[];
     if(aud)rows.push({id:'me',name:aud._name,who:'preview · only you hear this',on:!aud.paused,muted:aud.muted,vol:aud.volume});
+    if(ytA)rows.push({id:'ytme',name:ytA.name,who:'preview · only you hear this',on:true,muted:!!ytA.muted,vol:ytA.vol,yt:true,local:true});
     layers().forEach(l=>{ const page=l.type==='page'; if(!(page||l.type==='sound'||l.type==='video'||l.yt))return; const p=!!(l.pb&&l.pb.p);
       if(!page&&(ended(l)||(!p&&!(l.pb&&l.pb.pos>0))))return;
-      rows.push({id:l.id,page,yt:!!l.yt,name:l.name,who:(page?'web page, may make sound':'on stream')+(l.by?' · added by '+l.by:''),on:page||p,muted:!!l.muted,vol:l.vol==null?1:l.vol}); });
+      rows.push({id:l.id,page,yt:!!l.yt,ao:!!l.ao,name:l.name,who:(page?'web page, may make sound':l.ao?'on stream · audio only':'on stream')+(l.by?' · added by '+l.by:''),on:page||p,muted:!!l.muted,vol:l.vol==null?1:l.vol}); });
     return rows; }
   function audioUi(){ const rows=audioRows(); if(!rows.length){au.style.display='none';auSig='';return;} au.style.display='block';
     const sig=JSON.stringify([rows,auMin,!!S.panic]); if(sig===auSig||auDown)return; auSig=sig; const n=rows.filter(r=>r.on&&!r.muted).length;
-    au.innerHTML=`<div class="hd" data-au="min"><span>🔊 ${n} playing${S.panic?' · <em style="color:#ffb020">stream is paused</em>':''}</span>${auMin?'▲':'▼'}</div>`+(auMin?'':rows.map(r=>`<div class="r${r.on&&!r.muted?'':' off'}" data-id="${r.id}"><div class="nm" title="${esc(r.name)}">${esc(r.name)}</div><div class="who">${esc(r.who)}${!r.on?' · paused':r.muted?' · muted':''}</div><div class="c"><button class="mvb" data-au="pp" title="${r.page?'Web pages cannot be paused here':'Play / pause'}"${r.page?' disabled':''}>${r.on&&!r.page?'⏸':'▶'}</button><button class="mvb${r.muted?' on':''}" data-au="mute" title="${r.page?'Web pages cannot be muted here':'Mute'}"${r.page?' disabled':''}>🔇</button><button class="mvb" data-au="find" title="${r.id==='me'?'Preview only - nothing to select':'Select it so you can control it'}"${r.id==='me'?' disabled':''}>🎯</button><input type="range" min="0" max="${r.yt?100:300}" value="${Math.round(r.vol*100)}" data-au="vol" title="${r.page?'Volume cannot be changed for web pages':'Volume'}"${r.page?' disabled':''}><span class="vp${r.vol>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(r.vol*100)}%</span></div></div>`).join('')); }
+    au.innerHTML=`<div class="hd" data-au="min"><span>🔊 ${n} playing${S.panic?' · <em style="color:#ffb020">stream is paused</em>':''}</span>${auMin?'▲':'▼'}</div>`+(auMin?'':rows.map(r=>`<div class="r${r.on&&!r.muted?'':' off'}" data-id="${r.id}"><div class="nm" title="${esc(r.name)}">${esc(r.name)}</div><div class="who">${esc(r.who)}${!r.on?' · paused':r.muted?' · muted':''}</div><div class="c"><button class="mvb" data-au="pp" title="${r.page?'Web pages cannot be paused here':'Play / pause'}"${r.page?' disabled':''}>${r.on&&!r.page?'⏸':'▶'}</button><button class="mvb${r.muted?' on':''}" data-au="mute" title="${r.page?'Web pages cannot be muted here':'Mute'}"${r.page?' disabled':''}>🔇</button><button class="mvb" data-au="find" title="${r.id==='me'||r.local?'Preview only - nothing to select':r.ao?'Audio only - nothing on screen to select':'Select it so you can control it'}"${r.id==='me'||r.local||r.ao?' disabled':''}>🎯</button><input type="range" min="0" max="${r.yt?100:300}" value="${Math.round(r.vol*100)}" data-au="vol" title="${r.page?'Volume cannot be changed for web pages':'Volume'}"${r.page?' disabled':''}><span class="vp${r.vol>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(r.vol*100)}%</span></div></div>`).join('')); }
   au.onclick=e=>{ const a=e.target.closest('[data-au]'); if(!a)return; const k=a.dataset.au; if(k==='min'){auMin=!auMin;return audioUi();} if(k==='vol')return; const id=a.closest('.r').dataset.id; auDown=false;
+    if(id==='ytme'){ if(!ytA)return; if(k==='pp'){ stopYtAud(); } else if(k==='mute'){ ytA.muted=!ytA.muted; try{ ytA.muted?ytA.p.mute():ytA.p.unMute(); }catch(_){} } return audioUi(); }
     if(id==='me'){ if(!aud)return; if(k==='pp'){aud.paused?aud.play().catch(()=>{}):aud.pause();} else if(k==='mute')aud.muted=!aud.muted; list();tiles();return audioUi(); }
     const l=S.layers[id]; if(!l)return;
     if(k==='pp'){ const p=!!(l.pb&&l.pb.p); setPb(l,!p,pos(l)); announce((p?'paused ':'played ')+l.name); }
     else if(k==='mute'){ commit(id,{muted:!l.muted}); announce((l.muted?'muted ':'unmuted ')+l.name); }
         else if(k==='find'){ select(id); const sr=stage.getBoundingClientRect(), dr=desk.getBoundingClientRect(); desk.scrollBy({left:sr.left+l.x*sr.width-dr.left-dr.width/2,top:sr.top+l.y*sr.width-dr.top-dr.height/2,behavior:'smooth'}); toast(l.type==='sound'?l.name+' is a sound: its controls are in the bar below':'Selected '+l.name); }
     inspect(); audioUi(); };
-  au.oninput=e=>{ if(e.target.dataset.au!=='vol')return; const id=e.target.closest('.r').dataset.id, v=e.target.value/100; if(id==='me'){ if(aud)setVol(aud,v); } else commit(id,{vol:v}); };
+  au.oninput=e=>{ if(e.target.dataset.au!=='vol')return; const id=e.target.closest('.r').dataset.id, v=e.target.value/100; if(id==='me'){ if(aud)setVol(aud,v); } else if(id==='ytme'){ if(ytA){ ytA.vol=v; try{ ytA.p.setVolume(Math.round(v*100)); }catch(_){} } } else commit(id,{vol:v}); };
   setInterval(audioUi,400);
   $('#mvGif').onpointerdown=e=>{ const c=e.target.closest('.mvgi'); if(c)startDrag(e,gifBy(c.dataset.id)); };
   $('#mvGif').onclick=async e=>{ if(e.target.dataset.more){ S.gif.page++; gifLoad(false); return; } const c=e.target.closest('.mvgi'), it=c&&gifBy(c.dataset.id); if(!it)return;
