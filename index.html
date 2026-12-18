@@ -6269,7 +6269,7 @@ async function fetchAllVideos(channelId, apiKey) {
     const pd = await pr.json();
     if (!pd.items) break;
     const ids = pd.items.map(i => i.contentDetails.videoId).join(',');
-    const detailP = apiFetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics&id=${ids}&key=${apiKey}`).then(r => r.json());
+    const detailP = apiFetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${ids}&key=${apiKey}`).then(r => r.json());
     detailP.catch(() => {}); // handled below; avoids an unhandled-rejection warning while later pages load
     pages.push({ pd, detailP });
     pageToken = pd.nextPageToken || '';
@@ -6284,14 +6284,21 @@ async function fetchAllVideos(channelId, apiKey) {
       const sn = item.snippet;
       const vid = item.contentDetails.videoId;
       const detail = detailMap[vid] || {};
+      // The uploads playlist sometimes reports "Deleted video"/"Private video" placeholders
+      // (empty thumbnails + blank description) for videos that still exist. videos.list has the
+      // real data, so prefer that whenever the playlist entry is a placeholder.
+      const dsn = detail.snippet || {};
+      const isPlaceholder = sn.title === 'Deleted video' || sn.title === 'Private video' || !sn.thumbnails || !Object.keys(sn.thumbnails).length;
+      const best = isPlaceholder && dsn.title ? dsn : sn;
+      const th = best.thumbnails || sn.thumbnails || {};
       videos.push({
         id: vid,
-        title: sn.title,
-        publishedAt: sn.publishedAt,
-        thumb: (sn.thumbnails.high || sn.thumbnails.maxres || sn.thumbnails.medium || {url:''}).url, // 480px is plenty for grid cards; maxres (1280px) was ~5x the bytes
+        title: best.title || sn.title,
+        publishedAt: sn.publishedAt || dsn.publishedAt,
+        thumb: (th.high || th.maxres || th.medium || {}).url || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`, // 480px is plenty for grid cards; maxres (1280px) was ~5x the bytes
         duration: detail.contentDetails ? parseISO8601(detail.contentDetails.duration) : 0,
         views: detail.statistics ? parseInt(detail.statistics.viewCount||0) : 0,
-        description: sn.description || '',
+        description: best.description || sn.description || '',
       });
     });
   }
@@ -7171,7 +7178,7 @@ function renderPage() {
       </div>` : '';
     return `<a class="grid-card" href="#stream-${s.day}" onclick="selectStream(${globalIdx});return false;">
       <div class="grid-card-thumb">
-        <img src="${s.thumb}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <img src="${s.thumb || (s.vids[0] ? 'https://i.ytimg.com/vi/'+s.vids[0].id+'/hqdefault.jpg' : '')}" alt="" loading="lazy" onerror="if(!this.dataset.r&&'${s.vids[0]?s.vids[0].id:''}'){this.dataset.r=1;this.src='https://i.ytimg.com/vi/${s.vids[0]?s.vids[0].id:''}/mqdefault.jpg';return;}this.style.display='none';this.nextElementSibling.style.display='flex'">
         <div class="thumb-fallback" style="display:none">📺</div>
         ${(typeof _wmIsShibez === 'function' && _wmIsShibez()) ? _adminPenHtml(s.day) : ''}
         <span class="grid-card-date-badge">${date}</span>
@@ -10328,7 +10335,7 @@ async function refreshStreams(showErrors) {
     _mergeTwitchVodHistory(); // fill any days the live fetch doesn't cover (old, expired VODs)
 
     // Silent refresh + nothing new (same videos, same VOD count) -> just update the cache, don't redraw the grid
-    const _sig = arr => arr.map(x => x.vids.map(v => v.id).join(',')).join('|');
+    const _sig = arr => arr.map(x => x.vids.map(v => v.id + ':' + (v.thumb || '') + ':' + (v.title || '')).join(',')).join('|');
     const _unchanged = !showErrors && _prevAll.length && _sig(_prevAll) === _sig(_freshStreams);
     if (!_unchanged) allStreams = _freshStreams;
 
