@@ -17818,10 +17818,16 @@ function css(){ if($('#mvCss'))return; const s=document.createElement('style'); 
 #mvInsp{margin:0;min-height:0;background:none;border:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}#mvInsp .mvb,#mvCtl .mvb{padding:3px 8px;font-size:11px}
 #mvCtl{margin:0 0 5px}
 .mvcard{background:#1a1a22;border:1px solid #3a3a46;border-radius:6px;padding:3px 8px;display:flex;flex-direction:column;gap:2px;justify-content:center;font-size:11px}
+#mvLink{text-overflow:ellipsis}#mvLink::placeholder{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .mvct{font-size:9px;letter-spacing:.6px;text-transform:uppercase;color:#d0d0dc}
 .mvrw{display:flex;align-items:center;gap:8px}.mvrw input[type=range]{width:90px;accent-color:#7c5cfc}.mvrw .val{min-width:36px;text-align:right;color:#fff;font-weight:900}
 .mvname{display:flex;align-items:center;gap:8px;max-width:210px}.mvname .mvth{width:24px;height:24px}.mvname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#mvSel i{width:14px;height:14px}#mvSel i[data-h=rot]{width:22px;height:22px;box-shadow:0 0 0 2px #0b0b10;z-index:2;background:#7c5cfc;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;border-color:#fff;cursor:grab}
+#mvSel i{width:14px;height:14px}#mvSel i[data-h=rot],#mvSel i[data-h=fx]{width:26px;height:26px;border:2px solid #fff;border-radius:50%;background:linear-gradient(145deg,#9a7bff,#5a3df0);box-shadow:0 0 0 2px #0b0b10,0 3px 10px #000a;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;z-index:2;cursor:grab;transition:transform .12s,box-shadow .12s,filter .12s}
+#mvSel i[data-h=fx]{cursor:pointer}
+#mvSel i[data-h=rot]:hover,#mvSel i[data-h=fx]:hover{transform:scale(1.12);filter:brightness(1.15);box-shadow:0 0 0 2px #0b0b10,0 0 12px #8b6cffcc}
+#mvSel i[data-h=rot] .mvi,#mvSel i[data-h=fx] .mvi{width:15px;height:15px}
+#mvStage .mvl::after{content:'';position:absolute;inset:0;border:2px solid transparent;pointer-events:none;z-index:5;transition:border-color .12s,box-shadow .12s}
+#mvStage .mvl:hover::after{border-color:#a78bfa;box-shadow:inset 0 0 14px #7c5cfc66}
 #mvZ{display:flex;align-items:center;gap:4px}#mvZ .mvb{padding:4px 9px}#mvZ input{width:90px;accent-color:#7c5cfc}
 .mvsec{position:sticky;top:0;z-index:2;background:#141417;padding:7px 4px 5px;margin-top:4px;font-weight:900;letter-spacing:.4px;color:#fff;border-bottom:1px solid #2a2a30}.mvsec small{color:#d0d0dc;font-weight:400;margin-left:6px}
 .mvnote{padding:10px 6px;color:#ffb020}
@@ -17889,6 +17895,7 @@ function css(){ if($('#mvCss'))return; const s=document.createElement('style'); 
 #mvInsp>span{align-self:center;line-height:1.35;color:#d0d0dc}
 #mvInsp .mvcard{flex:none;height:46px;box-sizing:border-box;padding:3px 9px;gap:3px;justify-content:center;white-space:nowrap}
 #mvInsp .mvct{line-height:11px;height:11px}
+#mvInsp .mvcard{align-items:center;text-align:center}#mvInsp .mvct{font-weight:900;text-align:center;align-self:stretch;color:#fff}#mvInsp .mvcard .mvrw,#mvInsp .mvcard .mvname{justify-content:center}
 #mvInsp .mvrw{height:24px;gap:6px}
 #mvDock .mvb{height:24px;padding:0 9px;font-size:11px;line-height:1;white-space:nowrap;box-sizing:border-box}
 #mvInsp .mvrw input[type=range]{width:96px;height:18px;margin:0}
@@ -18072,8 +18079,8 @@ window.mvRenderBoard=async function(app){ css();
     <div id="mvSide"><div class="row1" id="mvFilt"></div>
       <div class="row1"><button class="mvb mvact" id="mvUp">${IC.upload} Upload</button><button class="mvb mvact" id="mvGifBtn">${IC.gif} GIFs</button><input type="file" id="mvFile" multiple accept="image/*,video/*,audio/*" hidden></div>
       <div class="row1"><button class="mvb mvact" id="mvYtBtn">${IC.video} YouTube</button><button class="mvb mvact" id="mvTextBtn">${IC.text} Text</button></div>
-      <div class="row1"><input type="text" id="mvSearch" placeholder="Search emotes, sounds, files…"></div>
-      <div class="row1"><input type="text" id="mvLink" placeholder="Link: YouTube · Twitch · web page · 7TV · or  g: search"><button class="mvb" id="mvAdd">Add</button></div>
+      <div class="row1"><input type="text" id="mvSearch" placeholder="Search Emotes, Sounds, Files..."></div>
+      <div class="row1"><input type="text" id="mvLink" placeholder="Link (YouTube, Twitch, X…) or g: search"><button class="mvb" id="mvAdd">Add</button></div>
       <div id="mvMsg" style="padding:0 10px 6px;color:#e4e4ee;min-height:14px"></div><div id="mvList"></div><div id="mvGif"></div><div id="mvYt"></div><div id="mvText"></div></div></div></div>`;
   const stage=$('#mvStage'), desk=$('#mvDesk'), cv=$('#mvCanvas'), msg=t=>{$('#mvMsg').textContent=t;};
   const layers=()=>Object.values(S.layers), L=()=>S.layers[S.sel];
@@ -18108,9 +18115,9 @@ window.mvRenderBoard=async function(app){ css();
   $('#mvFilt').innerHTML=FILTERS.map(f=>`<button class="mvb mvfb ${f[0]==='all'?'on':''}" data-f="${f[0]}" title="${f[3]||f[2]}"><span class="fi">${f[1]}</span><span>${f[2]}</span><small class="fc"></small></button>`).join('');
   function fcount(){ const all=items(); [...$('#mvFilt').children].forEach(b=>{ const c=b.querySelector('.fc'); if(c)c.textContent=all.filter(i=>mfx(b.dataset.f,i)).length; }); }
   // which bar(s) each view shows. All: library search + link box · Emotes/Videos: search · Image/Sound/Links: link box
-  const BARS={all:['Search emotes, sounds, files…','Link: YouTube · Twitch · web page · 7TV · or  g: search'],emote:['Search 7TV emote',''],image:['','Image Link'],sound:['Search sounds by name…','Paste a sound page or .mp3 link'],video:['Search YouTube Video',''],page:['','Link: YouTube · Twitch · web page · 7TV · or  g: search']}, qs={};
+  const BARS={all:['Search Emotes, Sounds, Files...','Link (YouTube, Twitch, X…) or g: search'],emote:['Search 7TV emote',''],image:['','Image Link'],sound:['Search sounds by name…','Paste a sound page or .mp3 link'],video:['Search YouTube Video',''],page:['','Link (YouTube, Twitch, X…) or g: search']}, qs={};
   function barUi(){ const sb=$('#mvSearch'), ln=$('#mvLink'), n=S.pane, [sp,lp]=BARS[S.filter];
-    const s=n==='gif'?'Search KLIPY…':n==='yt'?'Search YouTube Video':n?'':sp, l=n?'':lp;
+    const s=n==='gif'?'Search GIF':n==='yt'?'Search YouTube Video':n?'':sp, l=n?'':lp;
     sb.parentNode.style.display=s?'':'none'; sb.placeholder=s; sb.value=n==='gif'?S.gif.q:n==='yt'?S.yt.q:S.filter==='video'?S.yt.q:S.q;
     ln.parentNode.style.display=l?'':'none'; ln.placeholder=l; }
   function setFilter(f){ if(S.pane)setPane(null); qs[S.filter]=S.q; S.q=qs[f]||''; S.emX={}; S.filter=f; $('#mvLink').value=''; msg(''); [...$('#mvFilt').children].forEach(b=>b.classList.toggle('on',b.dataset.f===f)); barUi(); list(); tvTrigger(); }
@@ -18119,7 +18126,11 @@ window.mvRenderBoard=async function(app){ css();
   const items=()=>S.defEm.concat(S.defSb,S.lib), byId=id=>items().find(i=>i.id===id);
   const txCache={}; const txThumb=it=>{ const k=tkey(it)+(document.fonts.check(fontStr(it),txt(it))?1:0); if(!txCache[k]){ const c=document.createElement('canvas'); paintText(c,it); txCache[k]=c.toDataURL(); } return txCache[k]; };
   const small=u=>String(u||'').replace(/\/4x\.(webp|avif|gif)(\?.*)?$/,'/2x.$1');
-  const thumb=it=>it.type==='text'?`<img src="${txThumb(it)}" draggable="false">`:it.type==='video'?IC.video:it.type==='sound'?IC.sound:it.type==='page'?IC.page:(it.type==='link'&&it.yt)?`<img src="https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg">`:`<img src="${esc(small(it.th||it.url))}" loading="lazy" draggable="false" referrerpolicy="no-referrer">`;
+  // Links get a still picture of the site instead of the globe icon (Twitch players can't be screenshotted, so those keep the icon)
+  const pageThumb=it=>{ const u=embedUrl(String(it.url||'').replace('{parent}',location.hostname)); if(!/^https?:\/\//i.test(u)||/^https?:\/\/(player|clips|embed)\.twitch\.tv\//i.test(u))return IC.page;
+    const alt='https://s0.wp.com/mshots/v1/'+encodeURIComponent(u).replace(/'/g,'%27')+'?w=160&h=90';
+    return `<img src="https://image.thum.io/get/width/160/crop/90/noanimate/${esc(u)}" loading="lazy" draggable="false" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='${esc(alt)}'">`; };
+  const thumb=it=>it.type==='text'?`<img src="${txThumb(it)}" draggable="false">`:it.type==='video'?IC.video:it.type==='sound'?IC.sound:it.type==='page'?pageThumb(it):(it.type==='link'&&it.yt)?`<img src="https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg">`:`<img src="${esc(small(it.th||it.url))}" loading="lazy" draggable="false" referrerpolicy="no-referrer">`;
   const selText=el=>{ const r=document.createRange(); r.selectNodeContents(el); const g=getSelection(); g.removeAllRanges(); g.addRange(r); };   // double-click a title = highlight it, then Ctrl/Cmd+C
 
   // ── hover preview: rest the mouse on any image / emote / GIF / video / link (sidebar, search results or desk tiles) to see it big next to the cursor ──
@@ -18157,7 +18168,7 @@ window.mvRenderBoard=async function(app){ css();
   let ytA=null;   // 🎧 Test of a YouTube video: hidden player in THIS browser only (audio only, nothing goes to the stream)
   function audition(it,vol){ if(aud&&aud._id===it.id){stopAud();list();tiles();return;} stopAud(); stopYtAud(); aud=new Audio(); aud.crossOrigin='anonymous'; aud.onerror=function(){ if(this.crossOrigin){ this.removeAttribute('crossorigin'); this._nocors=1; this.src=it.url; this.play().catch(()=>{}); } }; aud.src=it.url; aud._id=it.id; aud._name=it.name; setVol(aud,vol); aud.onended=()=>{aud=null;list();tiles();audioUi();}; aud.play().catch(()=>{}); list();tiles();audioUi(); }
   function list(){ fcount(); const q=(S.q||'').toLowerCase().trim(), qt=q.split(/\s+/).filter(Boolean), ok=i=>mf(i)&&(!q||S.filter==='video'||qt.every(w=>String(i.name).toLowerCase().includes(w)));
-    const row=i=>i.type==='sound'?`<div class="mvrow mvsrow" data-id="${i.id}" data-t="sound"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}<div class="mvsc"><button class="mvb" data-p="1" title="Preview — only you hear this">${aud&&aud._id===i.id?'Stop':'Test'}</button><button class="mvb mvlive" data-s="1" title="${spSrc(i.id)?'Stop Playing':'Play on Stream'}">${spSrc(i.id)?'Stop':'Play on Stream'}</button><input type="range" min="0" max="200" data-v="1" value="${Math.round(Math.min(vv(i.id),2)*100)}" style="accent-color:#7c5cfc" title="Volume (up to 200%)"><span class="vp${vv(i.id)>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(vv(i.id)*100)}%</span></div></div>`:`<div class="mvrow${i.yt?' mvsrow':''}" data-id="${i.id}" data-t="${i.type}"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div><span>${ICON[i.type]}</span>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}${i.yt?ytCtl(i):''}</div>`;
+    const row=i=>i.type==='sound'?`<div class="mvrow mvsrow" data-id="${i.id}" data-t="sound"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}<div class="mvsc"><button class="mvb" data-p="1" title="Preview — only you hear this">${aud&&aud._id===i.id?'Stop':'Test'}</button><button class="mvb mvlive" data-s="1" title="${spSrc(i.id)?'Stop Playing':'Play on Stream'}">${spSrc(i.id)?'Stop':'Play on Stream'}</button><input type="range" min="0" max="200" data-v="1" value="${Math.round(Math.min(vv(i.id),2)*100)}" style="accent-color:#7c5cfc" title="Volume (up to 200%)"><span class="vp${vv(i.id)>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(vv(i.id)*100)}%</span></div></div>`:`<div class="mvrow${i.yt?' mvsrow':''}" data-id="${i.id}" data-t="${i.type}"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}${i.yt?ytCtl(i):''}</div>`;
     const sec=(t,a)=>a.length?`<div class="mvsec">${t}<small>${a.length}</small></div>`+a.map(row).join(''):'';
     const sbNote=S.sbErr&&(S.filter==='all'||S.filter==='sound')?'<div class="mvnote">Default soundboard list couldn\'t be loaded (see browser console).</div>':'';
     const emo=S.filter==='emote', ex=S.emX||(S.emX={}), lim=q?4:5;
@@ -18218,13 +18229,13 @@ window.mvRenderBoard=async function(app){ css();
   // selection overlay + handles
   function drawSel(){ let s=$('#mvSel'); const l=L(); if(!l){s&&s.remove();return;} if(!s){s=document.createElement('div');s.id='mvSel';stage.appendChild(s);}
     const sw0=stage.clientWidth, e0=l.type==='sound'&&stage._els&&stage._els[l.id], b=e0?{left:l.x*sw0-e0.offsetWidth/2,top:l.y*sw0-e0.offsetHeight/2,bw:e0.offsetWidth,bh:e0.offsetHeight,W:e0.offsetWidth,H:e0.offsetHeight,ox:e0.offsetWidth/2,oy:e0.offsetHeight/2}:box(l,sw0); s.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform-origin:${b.ox}px ${b.oy}px;transform:rotate(${l.rot||0}deg)`; s.toggleAttribute('data-snd',l.type==='sound');
-    const hh=`<i data-h="rs" style="left:-7px;top:-7px;cursor:nwse-resize" title="Resize"></i><i data-h="rs" style="right:-7px;top:-7px;cursor:nesw-resize" title="Resize"></i><i data-h="rs" style="left:-7px;bottom:-7px;cursor:nesw-resize" title="Resize"></i><i data-h="rs" style="right:-7px;bottom:-7px;cursor:nwse-resize" title="Resize"></i><i data-h="rot" style="left:calc(50% - 10px);top:-34px;border-radius:50%" title="Rotate (hold Shift to snap)">${IC.rot}</i>`+(S.crop?`<i class="c" data-h="cl" style="left:-5px;top:calc(50% - 5px)"></i><i class="c" data-h="cr" style="right:-5px;top:calc(50% - 5px)"></i><i class="c" data-h="ct" style="top:-5px;left:calc(50% - 5px)"></i><i class="c" data-h="cb" style="bottom:-5px;left:calc(50% - 5px)"></i>`:''); const hh2=l.type==='sound'?'':hh; if(s._h!==hh2){ s.innerHTML=hh2; s._h=hh2; }
+    const hh=`<i data-h="rs" style="left:-7px;top:-7px;cursor:nwse-resize" title="Resize"></i><i data-h="rs" style="right:-7px;top:-7px;cursor:nesw-resize" title="Resize"></i><i data-h="rs" style="left:-7px;bottom:-7px;cursor:nesw-resize" title="Resize"></i><i data-h="rs" style="right:-7px;bottom:-7px;cursor:nwse-resize" title="Resize"></i><i data-h="rot" style="left:calc(50% - 29px);top:-36px" title="Rotate (hold Shift to snap)">${IC.rot}</i><i data-h="fx" style="left:calc(50% + 3px);top:-36px" title="Flip horizontally">${IC.fh}</i>`+(S.crop?`<i class="c" data-h="cl" style="left:-5px;top:calc(50% - 5px)"></i><i class="c" data-h="cr" style="right:-5px;top:calc(50% - 5px)"></i><i class="c" data-h="ct" style="top:-5px;left:calc(50% - 5px)"></i><i class="c" data-h="cb" style="bottom:-5px;left:calc(50% - 5px)"></i>`:''); const hh2=l.type==='sound'?'':hh; if(s._h!==hh2){ s.innerHTML=hh2; s._h=hh2; }
     fixRot(s,l,b); }
   // keep the rotate handle on screen: try above, then below, then inside the top edge
   function fixRot(s,l,b){ const h=s.querySelector('[data-h=rot]'); if(!h)return; const dr=desk.getBoundingClientRect(), sr=stage.getBoundingClientRect(), k=sr.width/(stage.clientWidth||1), a=(l.rot||0)*Math.PI/180;
     const cx=sr.left+(b.left+b.bw/2)*k, cy=sr.top+(b.top+b.bh/2)*k, tops=[-(b.bh/2+23),(b.bh/2+23),-(b.bh/2-14)];
     let pick=tops[0]; for(const o of tops){ const x=cx-Math.sin(a)*o*k, y=cy+Math.cos(a)*o*k; if(x>=dr.left+14&&x<=dr.right-14&&y>=dr.top+14&&y<=dr.bottom-14){pick=o;break;} }
-    h.style.top=(b.bh/2+pick-11)+'px'; }
+    h.style.top=(b.bh/2+pick-13)+'px'; const fb=s.querySelector('[data-h=fx]'); if(fb)fb.style.top=h.style.top; }
   // video / YouTube layers: fully outside the red frame -> pause; back inside -> play again (only if it was this that paused it)
   function edgePlay(id){ const l=S.layers[id]; if(!l||!(l.type==='video'||l.yt||l.type==='sound'))return; let b; const snd=l.type==='sound';
     if(snd){ const e0=stage._els&&stage._els[l.id], sw=stage.clientWidth||1, w=e0?e0.offsetWidth/sw:.2, h=e0?e0.offsetHeight/sw:.08; b={left:l.x-w/2,top:l.y-h/2,bw:w,bh:h}; } else b=box(l,1);
@@ -18240,6 +18251,7 @@ window.mvRenderBoard=async function(app){ css();
   stage.onpointerdown=e=>{ stage._nc=0; if(e.target.dataset&&(e.target.dataset.s||e.target.dataset.p||e.target.dataset.v)){ const e0=e.target.closest('.mvl'); if(e0&&e0.dataset.id!==S.sel)select(e0.dataset.id);
       const tg=e.target, snd=tg.closest('.mvsnd')||e0, f={target:snd,clientX:e.clientX,clientY:e.clientY,button:0,buttons:1,pointerId:e.pointerId,pointerType:e.pointerType,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,altKey:e.altKey,metaKey:e.metaKey,detail:1,preventDefault(){},stopPropagation(){}};
       armHold(e,!!tg.dataset.v,()=>{ stage._nc=1; stage.onpointerdown(f); }); return; } const hd=e.target.closest('[data-h]'), h=hd&&hd.dataset.h, el=e.target.closest('.mvl'), l=L(); const r=stage.getBoundingClientRect(), sw=r.width;
+    if(h==='fx'&&l){ commit(l.id,{fx:l.fx?0:1}); flush(); inspect(); return; }
     if(h&&l){ const c0=l.crop.slice(),b=box(l,sw),cx=r.left+l.x*sw,cy=r.top+l.y*sw,a=-(l.rot||0)*Math.PI/180,w0=l.w,d0=Math.max(8,Math.hypot(e.clientX-cx,e.clientY-cy)); S.drag=true;
       const mv=ev=>{ if(h==='rs') commit(l.id,{w:(l.type==='emote'||l.type==='gif')?clamp(w0*Math.hypot(ev.clientX-cx,ev.clientY-cy)/d0,dw(l)*.1,dw(l)*5):clamp(w0*Math.hypot(ev.clientX-cx,ev.clientY-cy)/d0,.02,2)});
         else if(h==='rot'){ let d=Math.atan2(ev.clientY-cy,ev.clientX-cx)*180/Math.PI+90; if(ev.shiftKey)d=Math.round(d/15)*15; commit(l.id,{rot:Math.round(d)}); }
@@ -18392,7 +18404,7 @@ window.mvRenderBoard=async function(app){ css();
     const sr=stage.getBoundingClientRect(), cr=cv.getBoundingClientRect(); if(!sr.width)return;
     old.forEach(t=>saveTile({k:t.k||uid(),id:t.id,x:(t.x*cr.width-(sr.left-cr.left))/sr.width,y:(t.y*cr.height-(sr.top-cr.top))/sr.width,...(t.w?{w:t.w}:{}),...(t.vol!=null?{vol:t.vol}:{}),by:S.name}));
     localStorage.setItem(flag,'1'); tiles(); }
-  const hidUi=()=>{ const b=$('#mvHid'); b.textContent='Drop hidden'; b.title='Drop in hidden: '+(S.hidden?'ON':'OFF')+' — when on, things you put on the stream start invisible. Fade them in when ready.'; b.classList.toggle('on',!!S.hidden); };
+  const hidUi=()=>{ const b=$('#mvHid'); b.textContent='Drop Hidden'; b.title='Drop in hidden: '+(S.hidden?'ON':'OFF')+' — when on, things you put on the stream start invisible. Fade them in when ready.'; b.classList.toggle('on',!!S.hidden); };
   S.hidden=localStorage.getItem('mv_hidden')==='1'; hidUi();
   $('#mvHid').onclick=()=>{ S.hidden=!S.hidden; try{localStorage.setItem('mv_hidden',S.hidden?'1':'0');}catch(_){} hidUi(); };
   $('#mvPauseAll').onclick=()=>{ let n=0; if(aud&&!aud.paused){ aud.pause(); n++; } if(ytA){ stopYtAud(); n++; }
@@ -18467,14 +18479,15 @@ window.mvRenderBoard=async function(app){ css();
     const p=new URLSearchParams({page,per_page:24,customer_id:'shibez_'+S.name}); if(q)p.set('q',q);
     const r=await fetch('https://api.klipy.com/api/v1/'+encodeURIComponent(k)+'/gifs/'+(q?'search':'trending')+'?'+p); if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json(), d=j.data||{}, arr=Array.isArray(d)?d:(d.data||[]); return {items:arr.map(gifItem).filter(Boolean),more:!!d.has_next}; }
-  const gifBy=id=>S.gif.items.find(i=>i.id===id);
-  function gifUi(){ const g=S.gif; let h;
+  const gifBy=id=>S.gif.items.find(i=>i.id===id)||S.lib.find(i=>i.id===id&&i.type==='gif');
+  function gifUi(){ const g=S.gif, rec=!g.q, arr=rec?S.lib.filter(i=>i.type==='gif').slice(0,48):g.items; let h;   // no search typed = the GIFs added most recently (newest first), not trending
     if(g.err==='nokey') h='<div class="mvnote">GIF search isn\'t set up yet — shlbez needs to add a free KLIPY API key.</div>';
-    else h=(g.q?'':'<div class="mvsec">Trending GIFs</div>')+'<div class="mvgg">'+g.items.map(i=>`<div class="mvgi" data-id="${esc(i.id)}" title="${esc(i.name)} — drag onto the stream, or click to save it to Emotes"><img src="${esc(i.th)}" loading="lazy" draggable="false" alt=""></div>`).join('')+'</div>'
-      +(g.err?`<div class="mvnote">${esc(g.err)}</div>`:'')+(g.busy?'<div style="padding:10px;color:#d0d0dc">Loading…</div>':g.more?'<button class="mvb" data-more="1" style="width:100%;margin-top:6px">Load more</button>':'')
-      +(!g.busy&&!g.items.length&&!g.err?'<div style="color:#666;padding:14px">No GIFs found</div>':'')+'<div style="text-align:center;color:#888;font-size:10px;padding:10px">Powered by KLIPY</div>';
+    else h=(rec?'<div class="mvsec">Recently Used GIFs</div>':'')+'<div class="mvgg">'+arr.map(i=>`<div class="mvgi" data-id="${esc(i.id)}" title="${esc(i.name)} — drag onto the stream${rec?'':', or click to save it to Emotes'}"><img src="${esc(i.th||i.url)}" loading="lazy" draggable="false" alt=""></div>`).join('')+'</div>'
+      +(g.err?`<div class="mvnote">${esc(g.err)}</div>`:'')+(g.busy?'<div style="padding:10px;color:#d0d0dc">Loading…</div>':(!rec&&g.more)?'<button class="mvb" data-more="1" style="width:100%;margin-top:6px">Load more</button>':'')
+      +(!g.busy&&!arr.length&&!g.err?'<div style="color:#666;padding:14px">'+(rec?'No GIFs saved yet. Search above and click one to save it.':'No GIFs found')+'</div>':'')+(rec?'':'<div style="text-align:center;color:#888;font-size:10px;padding:10px">Powered by KLIPY</div>');
     $('#mvGif').innerHTML=h; }
-  async function gifLoad(reset){ const g=S.gif; if(reset){g.items=[];g.page=1;g.more=false;} g.busy=true; g.err=''; const my=++gseq; gifUi();
+  async function gifLoad(reset){ const g=S.gif; if(!g.q){ ++gseq; g.items=[]; g.page=1; g.more=false; g.busy=false; g.err=''; gifUi(); return; }
+    if(reset){g.items=[];g.page=1;g.more=false;} g.busy=true; g.err=''; const my=++gseq; gifUi();
     try{ const r=await klipy(g.q,g.page); if(my!==gseq)return; g.items=g.items.concat(r.items.filter(x=>!g.items.some(y=>y.id===x.id))); g.more=r.more; }
     catch(e){ if(my!==gseq)return; g.err=e.message==='nokey'?'nokey':'GIF search failed ('+e.message+')'; console.warn('GIF search',e); }
     g.busy=false; gifUi(); }
@@ -18620,6 +18633,7 @@ window.mvRenderBoard=async function(app){ css();
   $('#mvGif').onpointerdown=e=>{ const c=e.target.closest('.mvgi'); if(c)startDrag(e,gifBy(c.dataset.id)); };
   $('#mvGif').onclick=async e=>{ if(e.target.dataset.more){ S.gif.page++; gifLoad(false); return; } const c=e.target.closest('.mvgi'), it=c&&gifBy(c.dataset.id); if(!it)return;
     
+    if(S.lib.some(i=>i.id===it.id))return msg('"'+it.name+'" is already in Emotes. Drag it onto the stream.');
     await saveItem({type:'gif',name:it.name,url:it.url,th:it.th,ar:it.ar,safe:true,src:'klipy'}); c.classList.add('saved'); msg('Saved "'+it.name+'" → Emotes'); announce('added GIF '+it.name); };
   // upload + links
   async function upload(files){ if(!await authed())return msg('Sign-in failed'); for(const f of files){
@@ -18794,7 +18808,7 @@ window.mvRenderBoard=async function(app){ css();
       Object.keys(loc).forEach(k=>{ if(fresh(k)&&!out.some(x=>x.k===k))out.push(loc[k]); });
       S.desk=out; deskCache(); tiles(); if(S.dk==='global'&&!moved&&!s.metadata.fromCache){moved=true;moveOldDesk();} },deskErr); };
     const dkUi=()=>{ const sel=$('#mvDkSel'); if(!sel)return; const ids=Object.keys(S.dks).sort((a,b)=>(S.dks[a].at||0)-(S.dks[b].at||0));
-      sel.innerHTML='<option value="global">🌐 Global desk (everyone)</option>'+ids.map(id=>`<option value="${id}">👤 ${esc(S.dks[id].name||'Desk')}</option>`).join(''); sel.value=S.dk;
+      sel.innerHTML='<option value="global">🌐 Global Desk</option>'+ids.map(id=>`<option value="${id}">👤 ${esc(S.dks[id].name||'Desk')}</option>`).join(''); sel.value=S.dk;
       const priv=S.dk!=='global'; $('#mvDkRen').style.display=$('#mvDkDel').style.display=priv?'':'none'; $('#mvDesk').classList.toggle('mvpriv',priv); { const dn=$('#mvDeskName'); if(dn){ dn.textContent=priv?('Desk · '+((S.dks[S.dk]||{}).name||'Personal')):'Global Source'; dn.style.color=priv?'#4ade80':'#a78bfa'; } } };
     const gotoDesk=id=>{ if(id!=='global'&&!S.dks[id])id='global'; S.dk=id; try{localStorage.setItem('mv_desk_sel_'+safeN,id);}catch(_){}
       try{ S.desk=(JSON.parse(localStorage.getItem(dkKey())||'[]')||[]).filter(x=>x&&x.k&&x.x!=null); }catch(_){ S.desk=[]; }
@@ -18810,7 +18824,7 @@ window.mvRenderBoard=async function(app){ css();
       doc.delete().catch(()=>{}); dkListDoc().set({list:{[id]:FV().delete()}},{merge:true}).catch(deskErr); gotoDesk('global'); };
     dkListDoc().onSnapshot(s=>{ const l=(s.data()||{}).list||{}; if(s.metadata.fromCache&&!Object.keys(l).length&&Object.keys(S.dks).length)return; S.dks=l; dkSave(); if(S.dk!=='global'&&!S.dks[S.dk]){ gotoDesk('global'); } else dkUi(); },e=>console.warn('desks',e));
     dkUi(); subDesk();
-    libCol().orderBy('at','desc').onSnapshot(s=>{S.lib=s.docs.map(d=>Object.assign({id:d.id},d.data()));list();tiles();},e=>msg('Library error: '+e.code)); })();
+    libCol().orderBy('at','desc').onSnapshot(s=>{S.lib=s.docs.map(d=>Object.assign({id:d.id},d.data()));list();tiles();if(S.pane==='gif'&&!(S.gif&&S.gif.q)&&typeof gifUi==='function')gifUi();},e=>msg('Library error: '+e.code)); })();
 };
 })();
 </script>
