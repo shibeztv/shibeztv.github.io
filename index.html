@@ -17787,7 +17787,7 @@ function css(){ if($('#mvCss'))return; const s=document.createElement('style'); 
 #mvFrame.drop i{background:#fff}
 #mvStage.feed>:not(#mvLive):not(#mvFrame){visibility:hidden}#mvStage.feed #mvLive{pointer-events:auto}
 #mvStage .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ff3b3b55;font-size:28px;font-weight:900;letter-spacing:6px;pointer-events:none}
-#mvLive{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;border:0;opacity:1;pointer-events:none;z-index:0}
+#mvLive{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;border:0;opacity:1!important;filter:none!important;backdrop-filter:none!important;mix-blend-mode:normal!important;pointer-events:none;z-index:0}
 #mvSel i *{pointer-events:none}
 #mvSel{position:absolute;border:1.5px solid #7c5cfc;box-shadow:0 0 0 1.5px #7c5cfc;pointer-events:none;z-index:9999}
 #mvSel i{position:absolute;width:11px;height:11px;background:#fff;border:2px solid #7c5cfc;border-radius:2px;pointer-events:auto;cursor:pointer}
@@ -17806,14 +17806,14 @@ function css(){ if($('#mvCss'))return; const s=document.createElement('style'); 
 .mvtb{width:100%;border:1px solid #44444f;background:#0b0b10;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:26px}.mvtb img,.mvtb video{width:100%;height:100%;object-fit:contain;pointer-events:none;display:block}
 .mvrz{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;background:#fff;border:2px solid #7c5cfc;border-radius:3px;cursor:nwse-resize}
 .mvtile>span{display:block;font-size:10px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mvsnd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#1d1d24;border:1px solid #44444f;border-radius:8px;padding:7px;box-sizing:border-box}.mvsnd .mvb{flex:1 1 0;min-width:0}.mvsnd{flex-wrap:nowrap}.mvsnd .mvb{flex:0 0 auto;padding:4px 7px}.mvsnd .mvsv{flex:1 1 36px;min-width:36px;display:flex;align-items:center;gap:8px}.mvsnd .mvsv .vp{display:none}.mvsnd input{flex:1;min-width:0;accent-color:#7c5cfc;height:22px;cursor:pointer;margin:0}.vp{min-width:42px;text-align:right;font-weight:900;font-size:11px;color:#fff;cursor:pointer;user-select:none}.vp.boost{color:#ffb020}
+.mvsnd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#1d1d24;border:1px solid #44444f;border-radius:8px;padding:7px;box-sizing:border-box}.mvsnd .mvb{flex:1 1 0;min-width:0}.mvsnd{flex-wrap:nowrap}.mvsnd .mvb *{pointer-events:none}#mvSel[data-snd] i[data-h=rs]{display:none}.mvsnd .mvb{flex:0 0 auto;padding:4px 7px}.mvsnd .mvsv{flex:1 1 36px;min-width:36px;display:flex;align-items:center;gap:8px}.mvsnd .mvsv .vp{display:none}.mvsnd input{flex:1;min-width:0;accent-color:#7c5cfc;height:22px;cursor:pointer;margin:0}.vp{min-width:42px;text-align:right;font-weight:900;font-size:11px;color:#fff;cursor:pointer;user-select:none}.vp.boost{color:#ffb020}
 .mvghost{position:fixed;left:0;top:0;will-change:transform;width:56px;height:56px;z-index:99999;pointer-events:none;opacity:.85;background:#0b0b10;border:1px solid #7c5cfc;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px}.mvghost img{max-width:100%;max-height:100%}
 #mvCursors{position:absolute;inset:0;pointer-events:none;z-index:50;overflow:hidden}.mvcur{position:absolute;font-size:10px;white-space:nowrap}.mvcur b{position:absolute;left:-3px;top:-4px;font-size:15px;line-height:1;transform:rotate(-45deg)}.mvcur span{display:inline-block;margin:10px 0 0 12px;padding:1px 6px;border-radius:8px;color:#000}
 .mvps{position:absolute;pointer-events:none;z-index:9990;border:2px dashed}.mvps em{position:absolute;top:-17px;left:-2px;font:10px var(--mono,monospace);font-style:normal;padding:0 5px;color:#000;border-radius:3px;white-space:nowrap}
 #mvToast{position:fixed;left:14px;top:54px;pointer-events:none;display:flex;flex-direction:column;gap:6px;z-index:99999}.mvto{background:#1d1d24;border:1px solid #33333d;padding:6px 10px;border-radius:6px;color:#eee;font:12px var(--mono,monospace)}
 #mvStage iframe{pointer-events:none}
 #mvMain{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}#mvDeskWrap{flex:1;position:relative;display:flex;min-height:0;min-width:0}
-#mvDock{flex:none;background:#101014;border-top:1px solid #2a2a30;padding:5px 10px;max-height:16vh;overflow:auto}
+#mvDock{flex:none;box-sizing:border-box;background:#101014;border-top:1px solid #2a2a30;padding:5px 10px;height:clamp(112px,15vh,150px);max-height:none;overflow-y:auto;overflow-x:hidden}   /* one fixed height for every source type (YouTube / Twitch VOD / image / sound / nothing selected), extra controls scroll inside it instead of resizing the bar */
 #mvInsp{margin:0;min-height:0;background:none;border:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}#mvInsp .mvb,#mvCtl .mvb{padding:3px 8px;font-size:11px}
 #mvCtl{margin:0 0 5px}
 .mvcard{background:#1a1a22;border:1px solid #3a3a46;border-radius:6px;padding:3px 8px;display:flex;flex-direction:column;gap:2px;justify-content:center;font-size:11px}
@@ -17826,7 +17826,7 @@ function css(){ if($('#mvCss'))return; const s=document.createElement('style'); 
 .mvnote{padding:10px 6px;color:#ffb020}
 #mvList .mvrow{content-visibility:auto;contain-intrinsic-size:48px}
 .mvin>.mvsndw{height:auto;display:block;text-align:center;cursor:grab}.mvsndw .mvsnd{width:100%;box-sizing:border-box}.mvsndw>span{display:block;font-size:10px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;text-shadow:0 1px 3px #000}.mvsnd .mvb{white-space:nowrap;font-size:11px}
-.mvrow.mvsrow{flex-wrap:wrap;row-gap:6px}#mvList .mvsrow{contain-intrinsic-size:78px}.mvsc{flex:0 0 100%;display:flex;align-items:center;gap:6px;padding-left:46px;box-sizing:border-box}.mvsc input{flex:1;min-width:40px}.mvsc .mvb{padding:4px 8px;font-size:11px;white-space:nowrap}.mvb.mvlive{background:rgba(124,92,252,.2);border-color:#7c5cfc;color:#fff}.mvb.mvlive:hover{background:#7c5cfc}
+.mvrow.mvsrow{flex-wrap:wrap;row-gap:6px}#mvList .mvsrow{contain-intrinsic-size:78px}.mvsc{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-left:46px;box-sizing:border-box}.mvsc input{flex:1 1 90px;min-width:70px}.mvsc .mvb{padding:4px 8px;font-size:11px;white-space:nowrap}.mvb.mvlive{background:rgba(124,92,252,.2);border-color:#7c5cfc;color:#fff}.mvb.mvlive:hover{background:#7c5cfc}
 #mvCtl{display:none;align-items:center;gap:6px;margin-top:0;background:#141417;border:1px solid #2a2a30;border-radius:6px;padding:3px 8px}#mvCtl input[type=range]{accent-color:#7c5cfc;width:110px}#mvCtl #mvSeek{flex:1;width:auto}
 .mvi{width:15px;height:15px;flex:none;display:block}.mvb{display:inline-flex;align-items:center;justify-content:center;gap:5px}.mvth .mvi,.mvghost .mvi{width:20px;height:20px}.mvrow>span .mvi{width:15px;height:15px;opacity:.6}
 #mvSide #mvFilt{flex-wrap:wrap;gap:4px;padding:8px 8px 4px}#mvFilt .mvb{flex:0 0 auto;flex-direction:row;padding:3px 8px;font-size:11px;line-height:1.2;border-radius:999px;height:24px}#mvFilt .mvb .mvi{width:13px;height:13px}
@@ -17834,7 +17834,7 @@ function css(){ if($('#mvCss'))return; const s=document.createElement('style'); 
 #mvGif{flex:1;overflow:auto;padding:0 8px 8px;display:none}.mvgg{column-count:2;column-gap:6px}.mvgi{position:relative;break-inside:avoid;margin-bottom:6px;border-radius:6px;overflow:hidden;background:#0b0b10;border:1px solid #2a2a30;cursor:grab;touch-action:none}.mvgi:hover{border-color:#7c5cfc}.mvgi img{display:block;width:100%;height:auto;pointer-events:none}.mvgg.em{column-count:4}.mvgg.em .mvgi img{height:56px;object-fit:contain;padding:3px;box-sizing:border-box}.mvgi.saved::after{content:'✓';position:absolute;right:4px;top:4px;background:#4ade80;color:#000;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-weight:900}
 #mvAdd{flex:none!important;padding:7px 14px!important}
 #mvSide.mvdel{outline:3px dashed #fc5c7d;outline-offset:-3px}#mvSide.mvdel::before{content:"";position:absolute;inset:0;z-index:5;background:rgba(80,10,25,.55);pointer-events:none}
-#mvTrash{position:fixed;right:350px;bottom:calc(16vh + 16px);width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fc5c7d;background:#1d1d24;border:2px solid #44444f;z-index:99990;pointer-events:none;opacity:.55;transition:transform .12s,background .12s,opacity .12s,border-color .12s}
+#mvTrash{position:absolute;right:16px;bottom:16px;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fc5c7d;background:#1d1d24;border:2px solid #44444f;z-index:99990;pointer-events:none;opacity:.55;transition:transform .12s,background .12s,opacity .12s,border-color .12s}
 #mvTrash .mvi{width:26px;height:26px}#mvTrash.on{opacity:1;border-color:#fc5c7d}#mvTrash.hot{color:#fff}#mvTrash.hot{background:#c0233f;border-color:#fff;transform:scale(1.35);box-shadow:0 0 0 6px rgba(252,92,125,.35)}
 #mvObsStage .mvl,#mvObsStage .mvin{transition:left .35s linear,top .35s linear,width .35s linear,height .35s linear,transform .35s linear,opacity .2s}
 #mvGif,#mvYt,#mvText{min-height:0}#mvYt,#mvText{flex:1;overflow:auto;padding:0 8px 8px;display:none}
@@ -17872,6 +17872,13 @@ function css(){ if($('#mvCss'))return; const s=document.createElement('style'); 
 .mvyt{flex-wrap:wrap;row-gap:6px}.mvyt>div:nth-child(2){flex:1 1 0;min-width:0}.mvyt .mvytc{padding-left:0}.mvytc .mvb{cursor:pointer}
 .mvyt.hist{border-left:2px solid #fb7185;background:#17171f}.mvyt .hx{margin-left:auto;align-self:flex-start;color:#fc5c7d;cursor:pointer;padding:0 6px;font-size:15px;line-height:1.2;opacity:.6}.mvyt .hx:hover{opacity:1}
 .mvsec .hc{float:right;cursor:pointer;font-weight:400;color:#fc5c7d;font-size:10px}.mvsec .hc:hover{text-decoration:underline}
+.mvgi.mvtvr{display:flex;align-items:center;gap:8px;padding:5px;margin:0;border:0;border-radius:5px;background:none;overflow:visible;break-inside:auto}.mvgi.mvtvr:hover{background:#1d1d27}.mvgi.mvtvr .mvth img{width:auto;height:auto;max-width:100%;max-height:100%}.mvgi.mvtvr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:grab;user-select:none;-webkit-user-select:none}.mvgi.mvtvr.saved::after{top:50%;right:8px;transform:translateY(-50%)}
+/* sidebar lists never scroll sideways: rows shrink / wrap to fit instead */
+#mvList,#mvYt,#mvGif,#mvText{overflow-x:hidden}
+.mvyt{min-width:0;max-width:100%;box-sizing:border-box}.mvyt .mvytc{flex-wrap:wrap;min-width:0;max-width:100%}.mvytc .mvb{padding:4px 6px;min-width:0}.mvytc input[type=range]{flex:1 1 60px;min-width:50px}
+/* desk tiles + drag ghost = the exact same look as a layer on the stream: no frame, fills its box, live media */
+.mvtb.lv{border:0;background:none;overflow:hidden;font-size:0}.mvtb.lv>img,.mvtb.lv>video,.mvtb.lv>iframe,.mvtb.lv>canvas{width:100%;height:100%;object-fit:fill;border:0;display:block;pointer-events:none}
+.mvtile:hover .mvtb.lv{outline:1px dashed rgba(124,92,252,.55)}
 `;
  document.head.appendChild(s); }
 
@@ -17912,7 +17919,7 @@ function setVol(m,v){ v=Math.max(0,+v||0); m._wantV=v; if(m._g){ m.volume=1; m._
   if(v<=1||m._nocors||!m.crossOrigin){ m.volume=Math.min(1,v); return; }
   m.volume=1; if(m.readyState<2){ if(!m._wl){ m._wl=1; m.addEventListener('canplay',()=>setVol(m,m._wantV)); } return; }
   try{ _vac=_vac||new (window.AudioContext||window.webkitAudioContext)(); const src=_vac.createMediaElementSource(m), g=_vac.createGain(); src.connect(g); g.connect(_vac.destination); m._g=g; g.gain.value=v; if(_vac.state==='suspended')_vac.resume().catch(()=>{}); }catch(e){ m.volume=1; } }
-const sndW=(sp,on)=>`<div class="mvsnd"><button class="mvb" data-p="1" title="Test — only you hear this. Click again to stop the test">Test</button><button class="mvb mvlive" data-s="1" title="Play — plays on stream (OBS)">Play</button><button class="mvb" data-s="1" data-stop="1" title="Stop — stops it on stream" style="opacity:${sp?1:.4}">Stop</button><div class="mvsv"><input type="range" min="0" max="300" value="100" data-v="1" title="Volume (up to 300%)"><span class="vp" title="Double-click to reset to 100%">100%</span></div></div>`;
+const sndW=(sp,on)=>`<div class="mvsnd"><button class="mvb" data-p="1" title="Test — only you hear this. Click again to stop the test">Test</button><button class="mvb mvlive" data-s="1" title="Play on stream">${IC.play}</button><button class="mvb" data-s="1" data-stop="1" title="Pause on stream" style="opacity:${sp?1:.4}">${IC.pause}</button><div class="mvsv"><input type="range" min="0" max="300" value="100" data-v="1" title="Volume (up to 300%)"><span class="vp" title="Double-click to reset to 100%">100%</span></div></div>`;
 const rm=id=>stageDoc().update({['layers.'+id]:FV().delete()}).catch(()=>{});
 function mkMedia(l,audio){ let m; const retry=function(){ if(this.crossOrigin){this.removeAttribute('crossorigin');this.src=l.url;} };
   if(l.type==='sound'){ if(audio){m=new Audio();m.crossOrigin='anonymous';m.onerror=function(){ if(this.crossOrigin){this.removeAttribute('crossorigin');this._nocors=1;this.src=l.url;} };m.src=l.url;m.preload='auto';m.onended=()=>{const c=m._l||l;if(!c.loop&&c.autoRemove!==false)rm(c.id);};} else {m=document.createElement('div');m.className='mvsndw';m.innerHTML=sndW(false,false)+'<span>'+esc(l.name)+'</span>';} }
@@ -18003,17 +18010,16 @@ window.mvRenderBoard=async function(app){ css();
     $('#mvPwBtn').onclick=async()=>{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('#mvPw').value)); const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
       if(h===HASH){sessionStorage.setItem(SK,h);localStorage.setItem(PK,h);location.reload();} else $('#mvPw').style.borderColor='#fc5c7d'; };
     return; }
-  app.innerHTML=`<div id="mvRoot"><div id="mvTop"><b style="white-space:nowrap">Mod Source -</b><span id="mvPeers" style="display:flex;gap:8px;flex-wrap:wrap;font-weight:900">${esc(S.name)}</span><span class="sp"></span><span id="mvDk" title="Desks: Global is shared by every mod. Personal desks are only shown to you."><select id="mvDkSel" aria-label="Desk"></select><button class="mvb" id="mvDkNew" title="New personal desk">＋</button><button class="mvb" id="mvDkRen" title="Rename this personal desk">✎</button><button class="mvb" id="mvDkDel" title="Delete this personal desk">🗑</button></span><span id="mvZ" title="Zoom the stream view (mouse wheel also works) · Fit = 60%"><button class="mvb" data-z="-">−</button><input type="range" id="mvZr" min="30" max="250" value="60"><button class="mvb" data-z="+">+</button><span id="mvZv" style="min-width:42px;text-align:center">60%</span><button class="mvb" data-z="fit">Fit</button></span>
-    <span id="mvSafe" style="color:#d0d0dc"></span><span id="mvStat" style="color:#d0d0dc"></span><button class="mvb" id="mvPlay" title="Hides your layers on this screen only, so you can click play in the preview">Play feed</button><button class="mvb" id="mvFeed" title="Reload the live preview">Reload feed</button><button class="mvb" id="mvHid" title="When on, things you put on the stream start invisible. Fade them in when ready."></button><button class="mvb" id="mvPanic" title="Hide the overlay on stream and mute it (F9)">${IC.pause} Pause</button><button class="mvb" id="mvPauseAll" title="Pause every sound that is playing (stream layers and your preview). Nothing is removed.">⏸ Pause all sounds</button><button class="mvb" id="mvToDesk" title="Move everything on the stream off the window and onto the desk beside it. Nothing is deleted.">⇥ Move all to desk</button>${isAuthed()?'<a class="mvb" href="?queue" style="text-decoration:none">Video queue</a>':''}</div>
-    <div id="mvBody"><div id="mvMain"><div id="mvDeskWrap"><div id="mvDesk"><div id="mvDeskTag">👤 PERSONAL DESK · only you see this</div><div id="mvCanvas"><div id="mvCenter"><div id="mvStage"><div id="mvFrame"><i></i><i></i><i></i><i></i></div></div></div></div></div><div id="mvAudio"></div></div>
+  app.innerHTML=`<div id="mvRoot"><div id="mvTop"><div id="mvTitle" style="display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.2"><div style="display:flex;align-items:center;gap:10px"><b style="white-space:nowrap">Mod Source -</b><span id="mvPeers" style="display:flex;gap:8px;flex-wrap:wrap;font-weight:900">${esc(S.name)}</span></div><span id="mvDeskName" style="font-size:11px;font-weight:900;letter-spacing:.5px;color:#4ade80;white-space:nowrap">Global Source</span></div><span class="sp"></span><span id="mvDk" title="Desks: Global is shared by every mod. Personal desks are only shown to you."><select id="mvDkSel" aria-label="Desk"></select><button class="mvb" id="mvDkNew" title="New personal desk">＋</button><button class="mvb" id="mvDkRen" title="Rename this personal desk">✎</button><button class="mvb" id="mvDkDel" title="Delete this personal desk">🗑</button></span><span id="mvZ" title="Zoom the stream view (mouse wheel also works) · Fit = 60%"><button class="mvb" data-z="-">−</button><input type="range" id="mvZr" min="30" max="250" value="60"><button class="mvb" data-z="+">+</button><span id="mvZv" style="min-width:42px;text-align:center">60%</span><button class="mvb" data-z="fit">Fit</button></span>
+    <span id="mvSafe" style="color:#d0d0dc"></span><span id="mvStat" style="color:#d0d0dc"></span><button class="mvb" id="mvPlay" title="Hides your layers on this screen only, so you can click play in the preview">Play feed</button><button class="mvb" id="mvHid" title="When on, things you put on the stream start invisible. Fade them in when ready."></button><button class="mvb" id="mvPanic" title="Hide the overlay on stream and mute it (F9)">${IC.pause} Pause</button><button class="mvb" id="mvPauseAll" title="Pause every sound that is playing (stream layers and your preview). Nothing is removed.">⏸ Pause all sounds</button><button class="mvb" id="mvToDesk" title="Move everything on the stream off the window and onto the desk beside it. Nothing is deleted.">⇥ Move all to desk</button></div>
+    <div id="mvBody"><div id="mvMain"><div id="mvDeskWrap"><div id="mvDesk"><div id="mvDeskTag">👤 PERSONAL DESK · only you see this</div><div id="mvCanvas"><div id="mvCenter"><div id="mvStage"><div id="mvFrame"><i></i><i></i><i></i><i></i></div></div></div></div></div><div id="mvAudio"></div><div id="mvTrash" title="Drag things here to delete them">${IC.trash}</div></div>
     <div id="mvDock"><div id="mvCtl"></div><div id="mvInsp"></div></div></div>
     <div id="mvSide"><div class="row1" id="mvFilt"></div>
       <div class="row1"><button class="mvb mvact" id="mvUp">${IC.upload} Upload</button><button class="mvb mvact" id="mvGifBtn">${IC.gif} GIFs</button><input type="file" id="mvFile" multiple accept="image/*,video/*,audio/*" hidden></div>
       <div class="row1"><button class="mvb mvact" id="mvYtBtn">${IC.video} YouTube</button><button class="mvb mvact" id="mvTextBtn">${IC.text} Text</button></div>
       <div class="row1"><input type="text" id="mvSearch" placeholder="Search emotes, sounds, files…"></div>
       <div class="row1"><input type="text" id="mvLink" placeholder="Link: YouTube · Twitch · web page · 7TV · or  g: search"><button class="mvb" id="mvAdd">Add</button></div>
-      <div id="mvMsg" style="padding:0 10px 6px;color:#e4e4ee;min-height:14px"></div><div id="mvList"></div><div id="mvGif"></div><div id="mvYt"></div><div id="mvText"></div></div></div>
-    <div id="mvTrash" title="Drag things here to delete them">${IC.trash}</div></div>`;
+      <div id="mvMsg" style="padding:0 10px 6px;color:#e4e4ee;min-height:14px"></div><div id="mvList"></div><div id="mvGif"></div><div id="mvYt"></div><div id="mvText"></div></div></div></div>`;
   const stage=$('#mvStage'), desk=$('#mvDesk'), cv=$('#mvCanvas'), msg=t=>{$('#mvMsg').textContent=t;};
   const layers=()=>Object.values(S.layers), L=()=>S.layers[S.sel];
   const trash=$('#mvTrash'), overTrash=ev=>{ if(!ev)return false; const r=trash.getBoundingClientRect(); return ev.clientX>=r.left-16&&ev.clientX<=r.right+16&&ev.clientY>=r.top-16&&ev.clientY<=r.bottom+16; }, trashUi=(on,hot)=>{ trash.classList.toggle('on',!!on); trash.classList.toggle('hot',!!hot); };
@@ -18066,30 +18072,42 @@ window.mvRenderBoard=async function(app){ css();
   const hvHide=()=>{ clearTimeout(hvT); hvEl=null; hv.style.display='none'; hv.innerHTML=''; };
   const hvPos=()=>{ if(hv.style.display==='none')return; const w=hv.offsetWidth,h=hv.offsetHeight; let x=hvE.clientX+20,y=hvE.clientY+20; if(x+w>innerWidth-8)x=hvE.clientX-w-20; if(y+h>innerHeight-8)y=innerHeight-h-8; hv.style.transform='translate('+Math.max(8,x)+'px,'+Math.max(8,y)+'px)'; };
   const hvItemOf=el=>{ if(el.classList.contains('mvtile')){ const t=S.desk.find(x=>x.k===el.dataset.k); return t&&(t.it||byId(t.id)); } if(el.classList.contains('mvgi'))return el.dataset.tv?tvBy(el.dataset.tv):gifBy(el.dataset.id); return byId(el.dataset.id); };
-  const hvHtml=it=>{ if(!it||it.type==='sound')return ''; const cap='<div style="margin-top:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(it.name||'')+'</div>', lim='display:block;min-width:160px;max-width:min(58vw,520px);max-height:min(58vh,520px);object-fit:contain;background:#000;border-radius:4px;';
+  const hvHtml=it=>{ if(!it||it.type==='sound')return ''; const cap='<div style="margin-top:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(it.name||'')+'</div>', lim='display:block;min-width:112px;max-width:min(41vw,364px);max-height:min(41vh,364px);object-fit:contain;background:#000;border-radius:4px;';
     if(it.type==='text')return '<img src="'+txThumb(it)+'" style="'+lim+'">'+cap;
     if(it.type==='video')return '<video src="'+esc(it.url)+'" muted autoplay loop playsinline style="'+lim+'"></video>'+cap;
     if(it.yt)return '<img src="https://i.ytimg.com/vi/'+esc(it.yt)+'/hqdefault.jpg" style="'+lim+'">'+cap;
-    if(it.type==='page')return '<div style="max-width:380px;word-break:break-all;line-height:1.5">🌐 Web page<br>'+esc(it.url||'')+'</div>'+cap;
+    if(it.type==='page'){ const u=String(it.url||'').replace('{parent}',location.hostname), box='width:420px;max-width:min(41vw,420px);aspect-ratio:16/9;border:0;display:block;background:#000;border-radius:4px;';
+      if(/^https?:\/\/(player|clips)\.twitch\.tv\//i.test(u))return '<iframe src="'+esc(u+(u.includes('?')?'&':'?')+'muted=true')+'" allow="encrypted-media" style="'+box+'"></iframe>'+cap;
+      const alt='https://s0.wp.com/mshots/v1/'+encodeURIComponent(u).replace(/'/g,'%27')+'?w=840&h=472';
+      return '<div style="'+box+'position:relative;overflow:hidden"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a8a8b8">Loading site preview…</span><img src="https://image.thum.io/get/width/840/crop/472/noanimate/'+esc(u)+'" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\''+alt+'\'" style="position:relative;width:100%;height:100%;object-fit:cover;display:block"></div><div style="max-width:420px;word-break:break-all;margin-top:5px;opacity:.8">'+esc(u)+'</div>'; }
     return '<img src="'+esc(it.url)+'" referrerpolicy="no-referrer" style="'+lim+'">'+cap; };
-  document.addEventListener('mouseover',e=>{ const t=e.target; if(!t.closest)return; const el=t.closest('#mvList .mvrow,#mvList .mvgi,#mvGif .mvgi,#mvCanvas .mvtile');
+  document.addEventListener('mouseover',e=>{ const t=e.target; if(!t.closest)return; let el=t.closest('#mvList .mvrow,#mvList .mvgi,#mvGif .mvgi,#mvCanvas .mvtile'); if(el&&!el.classList.contains('mvtile')){ const _it=hvItemOf(el); if(!_it||_it.type==='emote'||_it.type==='gif')el=null; }   // sidebar emotes need no zoom preview
     if(!el||S.drag||dragK){ if(hvEl)hvHide(); return; } if(el===hvEl)return; hvHide(); hvEl=el; hvE=e;
     hvT=setTimeout(()=>{ const h=hvHtml(hvItemOf(el)); if(!h||hvEl!==el)return; hv.innerHTML=h; hv.style.display='block'; hvPos(); },180); });
   document.addEventListener('mousemove',e=>{ hvE=e; hvPos(); },true);
   ['pointerdown','wheel','keydown','dragstart'].forEach(n=>document.addEventListener(n,hvHide,true)); document.addEventListener('scroll',hvHide,true); document.documentElement.addEventListener('mouseleave',hvHide);
   hv.addEventListener('load',hvPos,true); hv.addEventListener('loadeddata',hvPos,true);
-  const dw=it=>it.type==='sound'?.05:it.type==='emote'?.12:it.type==='gif'?.25:it.type==='page'?.5:.3, vv=id=>S.vols[id]!=null?S.vols[id]:1;
+  const dw=it=>it.type==='sound'?.05:it.type==='emote'?.09:it.type==='gif'?.18:it.type==='image'?.2:it.type==='page'?.35:it.type==='link'?.25:.3, vv=id=>S.vols[id]!=null?S.vols[id]:1;
+  // desk tile / drag ghost media: built by the very same mkMedia() the stream preview uses, and started right away (looping, muted),
+  // so the first drop on the desk already looks and behaves like it does once it is on the stream
+  const liveOk=it=>it&&it.type!=='sound'&&it.type!=='text'&&!it.yt&&it.type!=='page';
+  function tileMedia(it,fast){ const lay={id:'tl_'+uid(),type:it.type==='link'?'video':it.type,name:it.name,url:(fast&&it.th&&(it.type==='emote'||it.type==='gif'||it.type==='image'))?it.th:(it.url||''),yt:it.yt||'',ar:it.ar||1,loop:true,pb:{p:true,pos:0,ts:Date.now()}};
+    const m=mkMedia(lay,false);
+    if(m.tagName==='VIDEO'){ m.autoplay=false; m.loop=false; m.preload='metadata'; if(m.src&&!/#t=/.test(m.src))m.src=m.src+'#t=0.1'; }   // desk tiles start PAUSED on a still frame; it only plays once it is on the stream
+    else if(m.tagName==='IFRAME'&&m.src.includes('youtube.com/embed/'))m.src=m.src.replace('autoplay=1','autoplay=0');
+    else if(m.tagName==='IMG'){ m.onerror=function(){ this.onerror=null; if(it.th&&this.src!==it.th)this.src=it.th; }; }
+    return m; }
   let aud=null; const stopAud=()=>{if(aud){aud.pause();aud=null;}};
   let ytA=null;   // 🎧 Test of a YouTube video: hidden player in THIS browser only (audio only, nothing goes to the stream)
   function audition(it,vol){ if(aud&&aud._id===it.id){stopAud();list();tiles();return;} stopAud(); stopYtAud(); aud=new Audio(); aud.crossOrigin='anonymous'; aud.onerror=function(){ if(this.crossOrigin){ this.removeAttribute('crossorigin'); this._nocors=1; this.src=it.url; this.play().catch(()=>{}); } }; aud.src=it.url; aud._id=it.id; aud._name=it.name; setVol(aud,vol); aud.onended=()=>{aud=null;list();tiles();audioUi();}; aud.play().catch(()=>{}); list();tiles();audioUi(); }
   function list(){ fcount(); const q=(S.q||'').toLowerCase().trim(), qt=q.split(/\s+/).filter(Boolean), ok=i=>mf(i)&&(!q||S.filter==='video'||qt.every(w=>String(i.name).toLowerCase().includes(w)));
-    const row=i=>i.type==='sound'?`<div class="mvrow mvsrow" data-id="${i.id}" data-t="sound"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}<div class="mvsc"><button class="mvb" data-p="1" title="Preview — only you hear this">${aud&&aud._id===i.id?'⏸ Stop Test':'▶ Test Sound'}</button><button class="mvb mvlive" data-s="1" title="Plays instantly in the OBS source on stream">${spSrc(i.id)?'■ Stop':'📡 Play on Stream'}</button><input type="range" min="0" max="300" data-v="1" value="${Math.round(vv(i.id)*100)}" style="accent-color:#7c5cfc" title="Volume (up to 300%)"><span class="vp${vv(i.id)>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(vv(i.id)*100)}%</span></div></div>`:`<div class="mvrow${i.yt?' mvsrow':''}" data-id="${i.id}" data-t="${i.type}"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div><span>${ICON[i.type]}</span>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}${i.yt?ytCtl(i):''}</div>`;
+    const row=i=>i.type==='sound'?`<div class="mvrow mvsrow" data-id="${i.id}" data-t="sound"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}<div class="mvsc"><button class="mvb" data-p="1" title="Preview — only you hear this">${aud&&aud._id===i.id?'Stop':'Test'}</button><button class="mvb mvlive" data-s="1" title="Plays instantly in the OBS source on stream">${spSrc(i.id)?'Stop':'Play on Stream'}</button><input type="range" min="0" max="300" data-v="1" value="${Math.round(vv(i.id)*100)}" style="accent-color:#7c5cfc" title="Volume (up to 300%)"><span class="vp${vv(i.id)>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(vv(i.id)*100)}%</span></div></div>`:`<div class="mvrow${i.yt?' mvsrow':''}" data-id="${i.id}" data-t="${i.type}"><div class="mvth">${thumb(i)}</div><div class="nm" title="${esc(i.name)}">${esc(i.name)}</div><span>${ICON[i.type]}</span>${i.builtin||!i.url||i.type==='text'?'':'<span class="cp" data-cp="1" title="Copy link address (or right-click the row)">🔗</span>'}${i.builtin?'':'<span class="x" data-x="1">✕</span>'}${i.yt?ytCtl(i):''}</div>`;
     const sec=(t,a)=>a.length?`<div class="mvsec">${t}<small>${a.length}</small></div>`+a.map(row).join(''):'';
     const sbNote=S.sbErr&&(S.filter==='all'||S.filter==='sound')?'<div class="mvnote">Default soundboard list couldn\'t be loaded (see browser console).</div>':'';
     const emo=S.filter==='emote', ex=S.emX||(S.emX={}), lim=q?4:5;
     // Emotes tab: only the first 5 shlbez emotes (4 while searching) with a button to expand
     const secL=(t,a,k,n)=>{ if(!a.length)return ''; const open=!!ex[k]; return `<div class="mvsec">${t}<small>${a.length}</small></div>`+(open?a:a.slice(0,n)).map(row).join('')+(a.length>n?`<button class="mvb" data-emx="${k}" style="width:100%;margin:4px 0 8px">${open?'Show less ▲':'Show '+(a.length-n)+' more ▼'}</button>`:''); };
-    const mods=sec('Added by mods',S.lib.filter(ok)), shl=emo?secL('7TV · shlbez emotes',S.defEm.filter(ok),'def',lim):sec('7TV · shlbez emotes',S.defEm.filter(ok));
+    const mods=sec('Added by Mods',S.lib.filter(ok)), shl=emo?secL('7TV · shlbez emotes',S.defEm.filter(ok),'def',lim):sec('7TV · shlbez emotes',S.defEm.filter(ok));
     $('#mvList').innerHTML=(ytList()+(emo&&q?shl+tvHtml()+mods:mods+shl+tvHtml())+sec('Soundboard · forsen.horse',S.defSb.filter(ok))+sbNote)||'<div style="color:#666;padding:14px">Nothing here yet</div>'; }
   // default lists: shlbez's active 7TV emotes + the forsen.horse soundboard (cached 6h)
   async function loadDefaults(){ const cached=k=>{try{const c=JSON.parse(localStorage.getItem(k)||'null');return c&&Date.now()-c.t<216e5?c.d:null;}catch(_){return null;}}, put=(k,d)=>{try{localStorage.setItem(k,JSON.stringify({t:Date.now(),d}));}catch(_){}};
@@ -18118,9 +18136,9 @@ window.mvRenderBoard=async function(app){ css();
   function commit(id,patch){ if(!S.layers[id])return; Object.assign(S.layers[id],patch); touch[id]=Date.now(); pend[id]=Object.assign(pend[id]||{},patch); redraw(); if(!tm)tm=setTimeout(flush,peers().length||Date.now()-((S.safety||{}).at||0)<150000?350:1500); }
   let rq=0; function redraw(){ if(rq)return; rq=requestAnimationFrame(()=>{ rq=0; draw(stage,layers(),false); drawSel(); peerSel(); applyAct(); }); }
   function addLayer(it,x,y,tile){ if(!it)return; const _n=Date.now(); if(addLayer._l&&addLayer._l.k===it.id&&_n-addLayer._l.t<700)return; addLayer._l={k:it.id,t:_n}; if(it.yt)setTimeout(()=>ytHistPush(it),0); const id=uid(), z=Math.max(0,...layers().map(l=>l.z||0))+1;
-    const l={id,type:it.type==='link'?'video':it.type,name:it.name,url:it.url||'',yt:it.yt||'',ar:it.ar||1,w:(tile&&tile.w)||(it.type==='text'?textW(it):dw(it)),x,y,rot:0,fx:0,fy:0,crop:[0,0,0,0],vol:(tile&&tile.vol!=null)?tile.vol:vv(it.id),loop:false,autoRemove:it.type!=='sound',dur:it.dur||0,sf:it.safe?'ok':'',blur:0,z,by:S.name,at:Date.now(),pb:{p:true,pos:0,ts:Date.now()}};
+    const l={id,type:it.type==='link'?'video':it.type,name:it.name,url:it.url||'',yt:it.yt||'',ar:it.ar||1,w:(tile&&tile.w)||(it.type==='text'?textW(it):dw(it)),x,y,rot:0,fx:0,fy:0,crop:[0,0,0,0],vol:(tile&&tile.vol!=null)?tile.vol:(S.vols[it.id]!=null?S.vols[it.id]:((it.type==='video'||it.type==='link'||it.yt)?.5:1)),loop:false,autoRemove:it.type!=='sound',dur:it.dur||0,sf:it.safe?'ok':'',blur:0,z,by:S.name,at:Date.now(),pb:{p:true,pos:0,ts:Date.now()}};
     if(it.type==='text')Object.assign(l,textProps(it),{cw:it.cw,pb:{p:false,pos:0,ts:Date.now()}});
-    if(S.hidden&&l.type!=='sound')l.op=0;
+    if(S.hidden&&l.type!=='sound'){ l.op=0; msg('Dropped hidden — press Fade In in the bar below to show it on stream'); }   // same rule for everything that enters the stream: from the sidebar, from a desk tile, double-click
     S.layers[id]=l; stageDoc().set({layers:{[id]:l}},{merge:true}).catch(e=>msg('Save failed: '+e.code)); if(tile&&tile.k)delTile(tile.k); /* desk tile MOVES onto the stream (it is not a reusable copy) */ select(id); redraw(); announce('added '+l.name);
     if((l.type==='sound'||l.type==='video')&&!l.dur&&!l.yt&&l.url){ const m=document.createElement(l.type==='sound'?'audio':'video'); m.preload='metadata'; m.onloadedmetadata=()=>{ if(isFinite(m.duration)&&m.duration)commit(id,{dur:m.duration}); if(l.type==='video'&&m.videoWidth&&Math.abs(m.videoWidth/m.videoHeight/(l.ar||1)-1)>.02)commit(id,{ar:m.videoWidth/m.videoHeight}); m.removeAttribute('src'); }; m.src=l.url; } }
   // ▶ Play on Stream (list row or desk tile): plays the sound once in the OBS source. The tile / row stays where it is; click again while it plays to stop.
@@ -18143,7 +18161,7 @@ window.mvRenderBoard=async function(app){ css();
   function delLayer(id){ if(S.layers[id])announce('removed '+S.layers[id].name); delete S.layers[id]; if(S.sel===id)S.sel=null; rm(id); redraw(); inspect(); }
   // selection overlay + handles
   function drawSel(){ let s=$('#mvSel'); const l=L(); if(!l){s&&s.remove();return;} if(!s){s=document.createElement('div');s.id='mvSel';stage.appendChild(s);}
-    const sw0=stage.clientWidth, e0=l.type==='sound'&&stage._els&&stage._els[l.id], b=e0?{left:l.x*sw0-e0.offsetWidth/2,top:l.y*sw0-e0.offsetHeight/2,bw:e0.offsetWidth,bh:e0.offsetHeight,W:e0.offsetWidth,H:e0.offsetHeight,ox:e0.offsetWidth/2,oy:e0.offsetHeight/2}:box(l,sw0); s.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform-origin:${b.ox}px ${b.oy}px;transform:rotate(${l.rot||0}deg)`;
+    const sw0=stage.clientWidth, e0=l.type==='sound'&&stage._els&&stage._els[l.id], b=e0?{left:l.x*sw0-e0.offsetWidth/2,top:l.y*sw0-e0.offsetHeight/2,bw:e0.offsetWidth,bh:e0.offsetHeight,W:e0.offsetWidth,H:e0.offsetHeight,ox:e0.offsetWidth/2,oy:e0.offsetHeight/2}:box(l,sw0); s.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform-origin:${b.ox}px ${b.oy}px;transform:rotate(${l.rot||0}deg)`; s.toggleAttribute('data-snd',l.type==='sound');
     const hh=`<i data-h="rs" style="left:-7px;top:-7px;cursor:nwse-resize" title="Resize"></i><i data-h="rs" style="right:-7px;top:-7px;cursor:nesw-resize" title="Resize"></i><i data-h="rs" style="left:-7px;bottom:-7px;cursor:nesw-resize" title="Resize"></i><i data-h="rs" style="right:-7px;bottom:-7px;cursor:nwse-resize" title="Resize"></i><i data-h="rot" style="left:calc(50% - 10px);top:-34px;border-radius:50%" title="Rotate (hold Shift to snap)">${IC.rot}</i>`+(S.crop?`<i class="c" data-h="cl" style="left:-5px;top:calc(50% - 5px)"></i><i class="c" data-h="cr" style="right:-5px;top:calc(50% - 5px)"></i><i class="c" data-h="ct" style="top:-5px;left:calc(50% - 5px)"></i><i class="c" data-h="cb" style="bottom:-5px;left:calc(50% - 5px)"></i>`:''); const hh2=l.type==='sound'?'':hh; if(s._h!==hh2){ s.innerHTML=hh2; s._h=hh2; }
     fixRot(s,l,b); }
   // keep the rotate handle on screen: try above, then below, then inside the top edge
@@ -18158,12 +18176,14 @@ window.mvRenderBoard=async function(app){ css();
     if(out&&pl)commit(id,{pb:{p:false,pos:pos(l),ts:Date.now()},ap:1}); else if(!out&&!pl&&l.ap)commit(id,{pb:{p:true,pos:pos(l),ts:Date.now()},ap:0}); inspect(); }
   function applyAct(){ if(S.interact&&!S.layers[S.interact])S.interact=null; Object.values(stage._els||{}).forEach(e=>e.classList.toggle('act',e.dataset.id===S.interact)); }
   function select(id){ S.sel=id; if(S.interact&&S.interact!==id)S.interact=null; inspect(); drawSel(); applyAct(); push(); }
-  stage.onclick=e=>{ const t=e.target; if(!t.dataset||!(t.dataset.s||t.dataset.p))return; const w=t.closest('.mvl'), l=w&&S.layers[w.dataset.id]; if(!l||l.type!=='sound')return;
-    if(t.dataset.s){ if(t.dataset.stop){ if(sndOn(l)){ setPb(l,false,0); announce('stopped '+l.name); } } else { setPb(l,true,0); announce('played '+l.name+' on stream'); } inspect(); }
+  stage.onclick=e=>{ if(stage._nc){ stage._nc=0; return; } const t=e.target; if(!t.dataset||!(t.dataset.s||t.dataset.p))return; const w=t.closest('.mvl'), l=w&&S.layers[w.dataset.id]; if(!l||l.type!=='sound')return;
+    if(t.dataset.s){ if(t.dataset.stop){ if(sndOn(l)){ setPb(l,false,pos(l)); announce('paused '+l.name); } } else if(!sndOn(l)){ const en=l.dur&&pos(l)>=l.dur-.1; setPb(l,true,en?0:((l.pb&&l.pb.pos)||0)); announce('played '+l.name+' on stream'); } inspect(); }
     else audition({id:l.id,name:l.name,url:l.url},l.vol==null?1:l.vol); };
   stage.oninput=e=>{ if(!e.target.dataset||!e.target.dataset.v)return; const w=e.target.closest('.mvl'); if(w&&S.layers[w.dataset.id])commit(w.dataset.id,{vol:e.target.value/100}); };
   stage.ondblclick=e=>{ const el=e.target.closest('.mvl'), l=el&&S.layers[el.dataset.id]; if(l&&l.type==='text'){ select(l.id); const a=$('#mvInsp textarea'); if(a){a.focus();a.select();} } };
-  stage.onpointerdown=e=>{ if(e.target.dataset&&(e.target.dataset.s||e.target.dataset.p||e.target.dataset.v)){ const e0=e.target.closest('.mvl'); if(e0&&e0.dataset.id!==S.sel)select(e0.dataset.id); return; } const hd=e.target.closest('[data-h]'), h=hd&&hd.dataset.h, el=e.target.closest('.mvl'), l=L(); const r=stage.getBoundingClientRect(), sw=r.width;
+  stage.onpointerdown=e=>{ stage._nc=0; if(e.target.dataset&&(e.target.dataset.s||e.target.dataset.p||e.target.dataset.v)){ const e0=e.target.closest('.mvl'); if(e0&&e0.dataset.id!==S.sel)select(e0.dataset.id);
+      const tg=e.target, snd=tg.closest('.mvsnd')||e0, f={target:snd,clientX:e.clientX,clientY:e.clientY,button:0,buttons:1,pointerId:e.pointerId,pointerType:e.pointerType,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,altKey:e.altKey,metaKey:e.metaKey,detail:1,preventDefault(){},stopPropagation(){}};
+      armHold(e,!!tg.dataset.v,()=>{ stage._nc=1; stage.onpointerdown(f); }); return; } const hd=e.target.closest('[data-h]'), h=hd&&hd.dataset.h, el=e.target.closest('.mvl'), l=L(); const r=stage.getBoundingClientRect(), sw=r.width;
     if(h&&l){ const c0=l.crop.slice(),b=box(l,sw),cx=r.left+l.x*sw,cy=r.top+l.y*sw,a=-(l.rot||0)*Math.PI/180,w0=l.w,d0=Math.max(8,Math.hypot(e.clientX-cx,e.clientY-cy)); S.drag=true;
       const mv=ev=>{ if(h==='rs') commit(l.id,{w:(l.type==='emote'||l.type==='gif')?clamp(w0*Math.hypot(ev.clientX-cx,ev.clientY-cy)/d0,dw(l)*.1,dw(l)*5):clamp(w0*Math.hypot(ev.clientX-cx,ev.clientY-cy)/d0,.02,2)});
         else if(h==='rot'){ let d=Math.atan2(ev.clientY-cy,ev.clientX-cx)*180/Math.PI+90; if(ev.shiftKey)d=Math.round(d/15)*15; commit(l.id,{rot:Math.round(d)}); }
@@ -18171,7 +18191,7 @@ window.mvRenderBoard=async function(app){ css();
           if(h==='cl')c[0]=clamp(c0[0]+lx/b.W,0,.9-c0[2]); if(h==='cr')c[2]=clamp(c0[2]-lx/b.W,0,.9-c0[0]); if(h==='ct')c[1]=clamp(c0[1]+ly/b.H,0,.9-c0[3]); if(h==='cb')c[3]=clamp(c0[3]-ly/b.H,0,.9-c0[1]); commit(l.id,{crop:c}); } };
       track(mv,()=>{S.drag=false;flush();inspect();}); return; }
     if(!el){select(null);return;} const id=el.dataset.id; select(id); const l2=S.layers[id],x0=l2.x,y0=l2.y; S.drag=true;
-    track(ev=>{ const ht=overTrash(ev); trashUi(true,ht); side.classList.toggle('mvdel',!ht&&overSide(ev)); commit(id,{x:x0+(ev.clientX-e.clientX)/sw,y:y0+(ev.clientY-e.clientY)/sw}); },
+    track(ev=>{ const ht=overTrash(ev); trashUi(true,ht); side.classList.toggle('mvdel',!ht&&overSide(ev)); const dr=desk.getBoundingClientRect(), px=Math.min(ev.clientX,dr.right-2); commit(id,{x:x0+(px-e.clientX)/sw,y:y0+(ev.clientY-e.clientY)/sw}); },
       ev=>{ const ot=overTrash(ev)||overSide(ev); trashUi(false,false); side.classList.remove('mvdel'); S.drag=false; if(ot){ delete pend[id]; delLayer(id); return; } edgePlay(id); flush(); },
       ()=>{ trashUi(false,false); side.classList.remove('mvdel'); S.drag=false; flush(); }); };
   // one drag at a time. A drag that lost its mouse-up (released over an iframe / outside the window) used to stay alive
@@ -18218,6 +18238,12 @@ window.mvRenderBoard=async function(app){ css();
   const clean=o=>JSON.parse(JSON.stringify(o));   // Firestore rejects undefined
   const stageXY=(cx,cy)=>{ const r=stage.getBoundingClientRect(); return {x:(cx-r.left)/r.width,y:(cy-r.top)/r.width}; };
   let dragK=null;
+  // hold the mouse down on a sound's button / slider for a moment (or pull from a button) = drag the whole sound instead of pressing it
+  function armHold(e0,slider,launch){ if(e0.button||e0.pointerType==='touch')return; let done=false, tm=0;
+    const off=()=>{ clearTimeout(tm); removeEventListener('pointermove',mv,true); removeEventListener('pointerup',off,true); removeEventListener('pointercancel',off,true); };
+    const go=()=>{ if(done)return; done=true; off(); launch(); };
+    const mv=ev=>{ const d=Math.hypot(ev.clientX-e0.clientX,ev.clientY-e0.clientY); if(slider){ if(d>4){ done=true; off(); } } else if(d>6)go(); };   // slider: moving = you are setting the volume, only a still hold drags
+    tm=setTimeout(go,280); addEventListener('pointermove',mv,true); addEventListener('pointerup',off,true); addEventListener('pointercancel',off,true); }
   function startDrag(e,it,tile){ if(e.button||!it)return; e.preventDefault(); const sx=e.clientX,sy=e.clientY; let g=null,last=0,moved=false,raf=0,lastEv=null,gw=56,gh=56;
     const te=tile?els[tile.k]:null; let offX=20,offY=20,L0=0,T0=0,cr0=null,sr0=null;
     if(te){ const r0=te.getBoundingClientRect(); offX=sx-r0.left; offY=sy-r0.top; dragK=tile.k; cr0=cv.getBoundingClientRect(); sr0=stage.getBoundingClientRect(); L0=r0.left-cr0.left; T0=r0.top-cr0.top; te.classList.add('drag'); try{te.setPointerCapture(e.pointerId);}catch(_){} }   // a desk tile follows the mouse itself from the first pixel, exactly like a layer on the stream
@@ -18226,14 +18252,15 @@ window.mvRenderBoard=async function(app){ css();
       const el=document.createElement('div'); el.className='mvghost';
       el.style.cssText=`width:${w}px;height:auto;padding:0;border:0;background:none;opacity:.93;filter:drop-shadow(0 6px 14px #000a);display:block;text-align:center`;
       el.innerHTML=snd?`<div class="mvsnd">${IC.sound}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left">${esc(it.name)}</span></div>`
-        :`<div class="mvtb" style="aspect-ratio:${it.ar||1};width:100%">${it.type==='video'&&it.url?`<video src="${esc(it.url)}#t=0.1" muted preload="metadata" playsinline></video>`:thumb(it)}</div>`;
+        :`<div class="mvtb lv" style="aspect-ratio:${it.ar||1};width:100%${liveOk(it)?'':';background:#0b0b10;border:1px solid #44444f;font-size:26px'}">${liveOk(it)?'':thumb(it)}</div>`;
+      if(!snd&&liveOk(it)){ el.querySelector('.mvtb').appendChild(tileMedia(it,true)); }
       document.body.appendChild(el); gw=w; gh=el.offsetHeight||Math.round(w/(it.ar||1)); return el; };
     const inR=(ev,r)=>ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom;
     const reset=()=>{ cancelAnimationFrame(raf); if(g){g.remove();g=null;} dragK=null; if(te){te.classList.remove('drag'); try{te.releasePointerCapture(e.pointerId);}catch(_){}} $('#mvFrame').classList.remove('drop'); side.classList.remove('mvdel'); trashUi(false,false); myDrag=null; cur=null; };
     const frame=()=>{ raf=0; const ev=lastEv; if(!ev)return; const ht=overTrash(ev); trashUi(true,ht); side.classList.toggle('mvdel',!!tile&&!ht&&overSide(ev));
       if(te){ te.style.left=clamp(L0+ev.clientX-sx,0,Math.max(0,cr0.width-te.offsetWidth))+'px'; te.style.top=clamp(T0+ev.clientY-sy,0,Math.max(0,cr0.height-60))+'px'; }
       else g.style.transform=`translate3d(${ev.clientX-gw/2}px,${ev.clientY-gh/2}px,0)`;
-      $('#mvFrame').classList.toggle('drop',inR(ev,sr0||stage.getBoundingClientRect())); };
+      const over=inR(ev,sr0||stage.getBoundingClientRect()); $('#mvFrame').classList.toggle('drop',over); const dg=te||g; if(dg)dg.style.opacity=(S.hidden&&over&&it.type!=='sound')?'.25':(te?'':'.93'); };   // with Drop in hidden on, the thing fades while it is over the stream window = it will land hidden
     track(ev=>{ if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>(te?2:5)){ moved=true; if(!te){ g=mkGhost(); offX=gw/2; offY=gh/2; } }
         if(!moved)return; lastEv=ev; if(!raf)raf=requestAnimationFrame(frame);
         if(peers().length&&Date.now()-last>300){ last=Date.now(); const q=stageXY(ev.clientX-offX,ev.clientY-offY); myDrag=tile?{n:it.name,k:tile.k,x:q.x,y:q.y}:{n:it.name}; cur=stageXY(ev.clientX,ev.clientY); push(); } },
@@ -18264,20 +18291,23 @@ window.mvRenderBoard=async function(app){ css();
   function tiles(){ const sr=stage.getBoundingClientRect(), cr=cv.getBoundingClientRect(), sw=sr.width; if(!sw)return; const seen={}, moving={}; peers().forEach(p=>{ if(p.drag&&p.drag.k)moving[p.drag.k]=p; });
     S.desk.forEach(t=>{ const it=t.it||byId(t.id); if(!it)return; seen[t.k]=1; if(dragK===t.k&&els[t.k])return; const snd=it.type==='sound'; let d=els[t.k];
       if(!d){ d=els[t.k]=document.createElement('div'); d.className='mvtile'; d.dataset.k=t.k; cv.appendChild(d); }
-      const on=aud&&aud._id===it.id&&!aud.paused, sp=spSrc(it.id), fontOk=it.type!=='text'||document.fonts.check(fontStr(it),txt(it)), sig=JSON.stringify([it.url,it.name,it.yt,it.ar,on,sp,fontOk,it.type==='text'&&tkey(it)]);
+      const on=aud&&aud._id===it.id&&!aud.paused, sp=spSrc(it.id), fontOk=it.type!=='text'||document.fonts.check(fontStr(it),txt(it)), sig=JSON.stringify([it.url,it.name,it.yt,on,sp,fontOk,it.type==='text'&&tkey(it)]);
       if(!fontOk&&!d._wait){ d._wait=1; loadFont(it).then(()=>tiles()); }
       if(d._sig!==sig){ d._sig=sig; const nm=`<span>${esc(it.name)}</span>`;
-        d.innerHTML=snd?`<div class="mvtw">${sndW(sp,on)}<i class="mvrz" data-rz="1" title="Drag to stretch"></i></div>${nm}`
-          :`<div class="mvtw"><div class="mvtb" style="aspect-ratio:${it.ar||1}">${it.type==='video'?`<video src="${esc(it.url)}#t=0.1" muted preload="metadata" playsinline></video>`:thumb(it)}</div><i class="mvrz" data-rz="1" title="Resize"></i></div>${nm}`; }
+        d.innerHTML=snd?`<div class="mvtw">${sndW(sp,on)}</div>${nm}`
+          :`<div class="mvtw"><div class="mvtb lv" style="aspect-ratio:${it.ar||1}">${it.type==='text'?thumb(it):''}</div><i class="mvrz" data-rz="1" title="Resize"></i></div>${nm}`;
+        if(!snd&&it.type!=='text'){ const tb=d.querySelector('.mvtb'), m=tileMedia(it); tb.appendChild(m);
+          if(m.tagName==='VIDEO'){ m.addEventListener('loadedmetadata',()=>{ if(m.videoWidth&&m.videoHeight){ const r=m.videoWidth/m.videoHeight; let ch=0; if(Math.abs(r/(it.ar||1)-1)>.02){ it.ar=r; ch=1; } if(!it.dur&&isFinite(m.duration)&&m.duration){ it.dur=m.duration; ch=1; } if(ch){ if(t.it)saveTile(t); tiles(); } } }); } } }
+      { const tb=!snd&&d.querySelector('.mvtb'); if(tb&&it.type!=='text')tb.style.aspectRatio=it.ar||1; }
       const vr=d.querySelector('[data-v]'); if(vr&&document.activeElement!==vr){ vr.value=Math.round((t.vol==null?vv(it.id):t.vol)*100); vpSet(vr); }
-      const p=moving[t.k], w=snd?clamp(Math.round((t.w||0)*sw)||215,170,1200):Math.round((t.w||(it.type==='text'?textW(it):dw(it)))*sw), x=p?p.drag.x:t.x, y=p?p.drag.y:t.y;
+      const p=moving[t.k], w=snd?215:Math.round((t.w||(it.type==='text'?textW(it):dw(it)))*sw), x=p?p.drag.x:t.x, y=p?p.drag.y:t.y;
       d.style.width=w+'px'; d.style.left=clamp(sr.left-cr.left+x*sw,0,Math.max(0,cr.width-w))+'px'; d.style.top=clamp(sr.top-cr.top+y*sw,0,Math.max(0,cr.height-60))+'px';
       d.classList.toggle('peer',!!p); if(p){d.dataset.peer=p.name; d.style.setProperty('--pc',p.color);}
       d.title=(t.by?'Placed by '+t.by+' · ':'')+(snd?'Test = only you hear it · Play = plays on stream · drag into the sidebar to remove':'drag onto the stream · double-click to add · drag into the sidebar to remove · corner handle resizes');
       d.onpointerdown=e=>{ const tg=e.target;
         if(tg.dataset.rz){ e.preventDefault(); e.stopPropagation(); const r0=d.getBoundingClientRect(); held=t.k; track(ev=>{ t.w=clamp((ev.clientX-r0.left)/sw,snd?170/sw:.03,1.5); d.style.width=Math.round(t.w*sw)+'px'; },()=>{held=null;saveTile(t);}); return; }
-        if(tg.dataset.p||tg.dataset.s||tg.dataset.v)return; if(e.detail>1&&tg.tagName==='SPAN'&&tg.parentNode===d)return; startDrag(e,it,t); };
-      d.onclick=e=>{ if(e.target.dataset.s)playOnStream(it,t.vol==null?vv(it.id):t.vol,e.target.dataset.stop?'stop':'play'); else if(e.target.dataset.p)audition(it,t.vol==null?vv(it.id):t.vol); };
+        d._nc=0; if(tg.dataset.p||tg.dataset.s||tg.dataset.v){ armHold(e,!!tg.dataset.v,()=>{ d._nc=1; startDrag(e,it,t); }); return; } if(e.detail>1&&tg.tagName==='SPAN'&&tg.parentNode===d)return; startDrag(e,it,t); };
+      d.onclick=e=>{ if(d._nc){ d._nc=0; return; } if(e.target.dataset.s)playOnStream(it,t.vol==null?vv(it.id):t.vol,e.target.dataset.stop?'stop':'play'); else if(e.target.dataset.p)audition(it,t.vol==null?vv(it.id):t.vol); };
       d.oninput=e=>{ if(!e.target.dataset.v)return; t.vol=e.target.value/100; if(aud&&aud._id===it.id)setVol(aud,t.vol); };
       d.onchange=e=>{ if(e.target.dataset.v)saveTile(t); };
       d.ondblclick=e=>{ if(e.target.tagName==='SPAN'&&e.target.parentNode===d){ selText(e.target); return; } if(it.type!=='sound'&&!e.target.dataset.v&&!e.target.dataset.p&&!e.target.dataset.s)addLayer(it,.5,H9/2,t); }; });
@@ -18318,11 +18348,14 @@ window.mvRenderBoard=async function(app){ css();
     el.textContent=!live?'○ OBS not connected':bad?'● OBS connected · ⚠ auto-safety offline':'● OBS connected'; el.style.color=!live?'#ffb020':bad?'#fc5c7d':'#4ade80';
     el.title='OBS connected = your OBS Browser Source page is open and talking to this board.'; };
   safeUi(); setInterval(safeUi,5000);
-  { const f=document.createElement('iframe'); f.id='mvLive'; const u=`https://player.twitch.tv/?channel=${CHANNEL}&parent=${location.hostname}&muted=true&autoplay=true&controls=false`; f.allow='autoplay; fullscreen'; stage.appendChild(f);
+  { const f=document.createElement('iframe'); f.id='mvLive'; const u=`https://player.twitch.tv/?channel=${CHANNEL}&parent=${location.hostname}&muted=true&autoplay=true&controls=false`; f.allow='autoplay; fullscreen; encrypted-media'; f.setAttribute('scrolling','no'); stage.appendChild(f);
     // the player always renders at a fixed 1280x720 and is only scaled with CSS, so zooming never resizes (and never makes Twitch re-layout / reload) the embed
     const fit=()=>{ const w=stage.clientWidth; if(w)f.style.transform='scale('+(w/1280)+')'; }; fit(); if(window.ResizeObserver)new ResizeObserver(fit).observe(stage); else addEventListener('resize',fit);
     let off=true, hideT=0, play=false;
-    const load=()=>{ off=document.hidden; f.src=off?'about:blank':play?u.replace('controls=false','controls=true'):u; }; requestAnimationFrame(()=>requestAnimationFrame(load)); $('#mvFeed').onclick=load;
+    const load=()=>{ off=document.hidden; f.src=off?'about:blank':play?u.replace('controls=false','controls=true'):u; }; requestAnimationFrame(()=>requestAnimationFrame(load)); { const fb=$('#mvFeed'); if(fb)fb.onclick=load; }
+    // Twitch drops the autoplay=true URL flag when its own checks fail (the "Autoplay disabled…" console line); an explicit play command from the page is not subject to that, so tell the player to play, muted
+    const kick=()=>{ if(play||off||document.hidden||!/twitch/.test(f.src))return; const send=(ev,pa)=>{ try{ f.contentWindow.postMessage({eventName:ev,params:pa,namespace:'twitch-embed-player-proxy'},'*'); }catch(_){} }; send('setMuted',[true]); send('play',[]); };
+    f.addEventListener('load',()=>{ [1200,3500,8000].forEach(t=>setTimeout(kick,t)); });
     $('#mvPlay').onclick=()=>{ play=!play; stage.classList.toggle('feed',play); $('#mvPlay').classList.toggle('on',play); $('#mvPlay').textContent=play?'Done':'Play feed'; if(play)load(); };
     // preview is always muted and only loads while this tab is visible (stops streaming video in the background)
     document.addEventListener('visibilitychange',()=>{ clearTimeout(hideT); if(document.hidden)hideT=setTimeout(()=>{off=true;f.src='about:blank';},60000); else if(off)load(); }); }
@@ -18337,7 +18370,7 @@ window.mvRenderBoard=async function(app){ css();
   function tvHtml(){ const t=S.tv, q=(S.q||'').trim(); if(!t||S.filter!=='emote'||q.length<2)return ''; const cur=t.q===q;
     let h='<div class="mvsec">7TV search · all emotes<small>'+(cur&&!t.busy?t.items.length:'')+'</small></div>';
     if(!cur||(t.busy&&!t.items.length))return h+'<div style="padding:10px;color:#d0d0dc">Searching 7TV…</div>';
-    const ex=S.emX||(S.emX={}), open=!!ex.tv; h+='<div class="mvgg em">'+(open?t.items:t.items.slice(0,4)).map(i=>`<div class="mvgi${S.lib.some(x=>x.emoteId===i.emoteId)?' saved':''}" data-tv="${esc(i.id)}" title="${esc(i.name)} — drag onto the stream, or click to save it to the library"><img src="${esc(i.th)}" loading="lazy" draggable="false" alt=""></div>`).join('')+'</div>';
+    const ex=S.emX||(S.emX={}), open=!!ex.tv; h+=(open?t.items:t.items.slice(0,4)).map(i=>`<div class="mvgi mvtvr${S.lib.some(x=>x.emoteId===i.emoteId)?' saved':''}" data-tv="${esc(i.id)}" title="${esc(i.name)} — drag onto the stream, or click to save it to the library"><div class="mvth"><img src="${esc(i.th)}" loading="lazy" draggable="false" alt="" referrerpolicy="no-referrer"></div><div class="nm">${esc(i.name)}</div></div>`).join('');   // one under the other, same look as the library emotes
     if(t.err)h+=`<div class="mvnote">${esc(t.err)}</div>`; else if(!t.items.length)h+='<div style="color:#666;padding:14px">No 7TV emotes found</div>';
     if(t.busy)h+='<div style="padding:10px;color:#d0d0dc">Loading…</div>';
     else if(!open&&t.items.length>4)h+=`<button class="mvb" data-emx="tv" style="width:100%;margin:6px 0 8px">Show ${t.items.length-4} more ▼</button>`;
@@ -18425,7 +18458,7 @@ window.mvRenderBoard=async function(app){ css();
     old.forEach(x=>{ delete S.layers[x.id]; rm(x.id); });
     if(wasOn){ msg('■ Stopped "'+it.name+'"'); announce('stopped '+it.name); redraw(); refreshYt(); audioUi(); return; }
     const id=uid(), z=Math.max(0,...layers().map(l=>l.z||0))+1;
-    const l={id,type:'video',name:it.name,url:it.url||('https://www.youtube.com/watch?v='+it.yt),yt:it.yt,ar:16/9,w:.2,x:.05,y:.06,rot:0,fx:0,fy:0,crop:[0,0,0,0],vol:vv(it.id),loop:false,autoRemove:true,tmp:1,ao:1,src:it.id,dur:it.dur||0,sf:'',blur:0,z,by:S.name,at:n,pb:{p:true,pos:0,ts:n}};
+    const l={id,type:'video',name:it.name,url:it.url||('https://www.youtube.com/watch?v='+it.yt),yt:it.yt,ar:16/9,w:.2,x:.05,y:.06,rot:0,fx:0,fy:0,crop:[0,0,0,0],vol:(S.vols[it.id]!=null?S.vols[it.id]:.5),loop:false,autoRemove:true,tmp:1,ao:1,src:it.id,dur:it.dur||0,sf:'',blur:0,z,by:S.name,at:n,pb:{p:true,pos:0,ts:n}};
     S.layers[id]=l; stageDoc().set({layers:{[id]:l}},{merge:true}).catch(e=>msg('Save failed: '+e.code));
     setTimeout(()=>ytHistPush(it),0);
     msg(S.panic?'Stream is paused (F9) — resume the overlay to hear "'+it.name+'"':'📡 Playing the audio of "'+it.name+'" on stream (video stays off screen)'); announce('played audio of '+it.name+' on stream');
@@ -18492,7 +18525,7 @@ window.mvRenderBoard=async function(app){ css();
     if(aud)rows.push({id:'me',name:aud._name,who:'preview · only you hear this',on:!aud.paused,muted:aud.muted,vol:aud.volume});
     if(ytA)rows.push({id:'ytme',name:ytA.name,who:'preview · only you hear this',on:true,muted:!!ytA.muted,vol:ytA.vol,yt:true,local:true});
     layers().forEach(l=>{ const page=l.type==='page'; if(!(page||l.type==='sound'||l.type==='video'||l.yt))return; const p=!!(l.pb&&l.pb.p);
-      if(!page&&(ended(l)||(!p&&!(l.pb&&l.pb.pos>0))))return;
+      if(!page&&(ended(l)||!p))return;   // only what is actually playing right now
       rows.push({id:l.id,page,tw:page&&twUrl(l.url),cur:l.tw?Math.max(0,l.tw.cur+((l.pb&&l.pb.p===false)||Date.now()-l.tw.at>8000?0:(Date.now()-l.tw.at)/1000)):0,dur:(l.tw&&l.tw.dur)||0,yt:!!l.yt,ao:!!l.ao,name:l.name,who:(page?'web page, may make sound':l.ao?'on stream · audio only':'on stream')+(l.by?' · added by '+l.by:''),on:page||p,muted:!!l.muted,vol:l.vol==null?1:l.vol}); });
     return rows; }
   function audioUi(){ const rows=audioRows(); if(!rows.length){au.style.display='none';auSig='';return;} au.style.display='block';
@@ -18524,7 +18557,8 @@ window.mvRenderBoard=async function(app){ css();
         task.on('state_changed',s=>msg(`Uploading ${f.name} ${Math.round(s.bytesTransferred/s.totalBytes*100)}%`));
         await task; const url=await task.snapshot.ref.getDownloadURL(); const id=uid();
         await libCol().doc(id).set({type,name:f.name.replace(/\.[^.]+$/,''),url,path,ar,dur,safe,by:S.name,at:Date.now()}); msg('Uploaded '+f.name+' → '+({image:'Images',gif:'Emotes',video:'Videos',sound:'Sounds'})[type]+' (also shown in All)'); if(S.filter!=='all'&&!mf({type}))setFilter('all'); announce('uploaded '+f.name);
-      }catch(e){ msg('Upload failed: '+(e.code||e.message)+' — is Firebase Storage enabled?'); console.error(e); } } }
+      }catch(e){ let sr=''; try{ const r=e.customData&&e.customData.serverResponse; if(r){ const j=JSON.parse(r); sr=((j.error&&(j.error.code+' '+(j.error.message||j.error.status)))||r); } }catch(_){ sr=String((e.customData&&e.customData.serverResponse)||'').slice(0,160); }
+        msg('Upload failed: '+(e.code||e.message)+(sr?' · server says: '+sr:'')+' · bucket: '+(firebase.app().options.storageBucket||'?')); console.error('Upload error', e.code, e.customData&&e.customData.serverResponse, e); } } }
   $('#mvUp').onclick=()=>$('#mvFile').click(); $('#mvFile').onchange=e=>{upload([...e.target.files]);e.target.value='';};
   addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>{ if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();upload([...e.dataTransfer.files]);} });
   async function saveItem(it){ if(!await authed())return; const id=uid(); await libCol().doc(id).set(Object.assign(it,{by:S.name,at:Date.now()})); msg('Added '+it.name); }
@@ -18590,18 +18624,28 @@ window.mvRenderBoard=async function(app){ css();
     const cands=[]; ['og:image:secure_url','og:image','og:image:url','twitter:image','twitter:image:src'].forEach(n=>{ const c=metaOf(h,n); if(c)cands.push(c); });
     for(const c of [...new Set(cands)]){ let abs; try{ abs=new URL(c,u).href; }catch(_){ continue; } const el=await loads('img',abs,9000); if(el)return {url:abs,el,name:(metaOf(h,'og:title')||'').slice(0,60)}; }
     return null; }
+  // imgur post links like imgur.com/gallery/some-title-U3huBQz  (the id is the last 5-8 letters after the last dash)
+  const imgurId=v=>{ try{ const u=new URL(v); if(!/(^|\.)imgur\.com$/i.test(u.hostname)||/^i\./i.test(u.hostname))return ''; const m=u.pathname.match(/^\/(?:gallery|a|t\/[^/]+)\/(?:[^/]*-)?([A-Za-z0-9]{5,8})\/?$/i)||u.pathname.match(/^\/([A-Za-z0-9]{5,8})\/?$/); return m?m[1]:''; }catch(_){ return ''; } };
+  async function imgurFile(v){ const id=imgurId(v); if(!id)return null;
+    const vid=await loads('video','https://i.imgur.com/'+id+'.mp4',6000); if(vid&&vid.videoWidth)return {type:'video',url:'https://i.imgur.com/'+id+'.mp4',ar:vid.videoWidth/vid.videoHeight,dur:isFinite(vid.duration)?vid.duration:0};
+    for(const ext of ['jpg','png']){ const el=await loads('img','https://i.imgur.com/'+id+'.'+ext,8000); if(el)return {type:'image',url:'https://i.imgur.com/'+id+'.'+ext,ar:el.naturalWidth/el.naturalHeight||1}; }
+    return null; }
   async function addLink(v,kind){ msg('Looking it up…');
+    { const f=await imgurFile(v); if(f)return saveItem(Object.assign({name:(()=>{ try{ return decodeURIComponent(new URL(v).pathname.split('/').pop()).replace(/-[A-Za-z0-9]{5,8}$/,'').replace(/-/g,' ')||'imgur'; }catch(_){ return 'imgur'; } })().slice(0,60),safe:true},f)); }
     if(/i\.imgur\.com\/\w+\.gifv(\?|#|$)/i.test(v)){ v=v.replace(/\.gifv/i,'.mp4'); kind=''; }   // imgur "gifv" is really an mp4
     if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)&&!/\s/.test(v)&&!/^[^/]+\.(png|jpe?g|gif|webp|avif|mp3|wav|ogg|mp4|webm|mov)$/i.test(v)&&/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(v))v='https://'+v;   // "kappa.soy/abc" without https://
     try{ let m;
       if(kind==='image'||kind==='sound'){ if(!/^https?:\/\//i.test(v))return msg('Paste a link that starts with http');
         if(kind==='sound'&&SND_HOSTS.test(hostOf(v))&&!AUD_FILE.test(v)){ const r=await soundFromPage(v); return r?saveItem(r):msg(SND_FAIL); }   // myinstants & co: find the mp3 behind the page
         let el, nmx='';
-        if(kind==='image'){ v=fixImg(v); el=await loads('img',v); if(!el){ msg('Not a direct image — looking on the page…'); const r=await imageFromPage(v); if(r){ v=r.url; el=r.el; nmx=r.name; } } }
+        if(kind==='image'){ v=fixImg(v); el=await loads('img',v);
+          if(!el){ const vd=await loads('video',v,8000); if(vd&&vd.videoWidth)return saveItem({type:'video',name:fileName(v),url:v,ar:vd.videoWidth/vd.videoHeight,dur:isFinite(vd.duration)?vd.duration:0,safe:true}); }   // short links that are really a video
+          if(!el){ msg('Not a direct image — looking on the page…'); { const h=await fetchPage(v); const mv=h&&(metaOf(h,'og:video:secure_url')||metaOf(h,'og:video:url')||metaOf(h,'og:video')||metaOf(h,'twitter:player:stream')); if(mv){ let ab; try{ ab=new URL(mv,v).href; }catch(_){} const vd=ab&&await loads('video',ab,8000); if(vd&&vd.videoWidth)return saveItem({type:'video',name:(metaOf(h,'og:title')||fileName(v)).slice(0,60),url:ab,ar:vd.videoWidth/vd.videoHeight,dur:isFinite(vd.duration)?vd.duration:0,safe:true}); } } const r=await imageFromPage(v); if(r){ v=r.url; el=r.el; nmx=r.name; } } }
         else el=await loads('audio',v);
         if(!el&&kind==='sound'){ const r=await soundFromPage(v); if(r)return saveItem(r); }   // any other page that has a sound on it
+        if(!el&&kind==='image'&&addLink._auto){ addLink._auto=0; return saveItem({type:'page',name:v.replace(/^https?:\/\/(www\.)?/,'').slice(0,40),url:v,ar:16/9,dur:0}); }   // image-host link that is really a web page: keep it as a page instead of failing
         if(!el)return msg(kind==='image'?'Could not find an image at that link. Try the direct image address (right-click the image → Copy image address).':SND_FAIL);
-        return saveItem(kind==='image'?{type:/\.gif(\?|#|$)/i.test(v)?'gif':'image',name:nmx||fileName(v),url:v,ar:el.naturalWidth/el.naturalHeight||1,safe:true}:{type:'sound',name:fileName(v).replace(/\.[^.]+$/,''),url:v,ar:1,dur:isFinite(el.duration)?el.duration:0,safe:true}); }
+        return saveItem(kind==='image'?{type:/\.gif(\?|#|$)/i.test(v)?'gif':'image',name:nmx||fileName(v),url:v,ar:(el.naturalWidth&&el.naturalHeight)?el.naturalWidth/el.naturalHeight:1,safe:true}:{type:'sound',name:fileName(v).replace(/\.[^.]+$/,''),url:v,ar:1,dur:isFinite(el.duration)?el.duration:0,safe:true}); }
       if(/^https?:\/\/[^?#]+\.(mp3|wav|ogg|m4a|aac|flac|opus)([?#]|$)/i.test(v))return addLink(v,'sound');
       if(/^https?:\/\//i.test(v)&&SND_HOSTS.test(hostOf(v))){ const r=await soundFromPage(v); if(r)return saveItem(r); }   // sound-site link pasted in All / Links
  const pg=(name,url)=>saveItem({type:'page',name,url,ar:16/9,dur:0});
@@ -18612,7 +18656,7 @@ window.mvRenderBoard=async function(app){ css();
       if((m=v.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))){ let name='YouTube '+m[1],dur=0; try{ const x=(await ytApi('videos',{part:'snippet,contentDetails',id:m[1]})).items[0]; name=x.snippet.title.slice(0,90); dur=isoSec(x.contentDetails.duration); }catch(_){} return saveItem({type:'link',name,yt:m[1],url:v,ar:/shorts/.test(v)?9/16:16/9,dur}); }
       if(/\.(mp4|webm|mov)(\?|$)/i.test(v)){ const el=await loads('video',v,8000); return saveItem({type:'video',name:v.split('/').pop().split('?')[0],url:v,ar:el&&el.videoWidth?el.videoWidth/el.videoHeight:16/9,dur:el&&isFinite(el.duration)?el.duration:0}); }
       if(/\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(v)&&!/7tv\.app/.test(v)) { return saveItem({type:/\.gif/i.test(v)?'gif':'image',name:v.split('/').pop().split('?')[0],url:v,ar:await imgAr(v),safe:true}); }
-      if(/^https?:\/\//i.test(v)&&IMG_HOSTS.test(hostOf(v))&&!/\.(mp4|webm|mov)(\?|#|$)/i.test(v))return addLink(v,'image');
+      if(/^https?:\/\//i.test(v)&&IMG_HOSTS.test(hostOf(v))&&!/\.(mp4|webm|mov)(\?|#|$)/i.test(v)){ addLink._auto=1; return addLink(v,'image'); }
       if(/^https?:\/\//i.test(v)&&!/7tv\.app/.test(v)){ const nm=v.replace(/^https?:\/\/(www\.)?/,'').slice(0,40), k=await sniff(v); if(k)return saveItem(Object.assign({name:nm,url:v,safe:true},k)); return pg(nm,v); }
       let e=null; const id7=(v.match(/[0-9A-Z]{26}/)||[])[0]; e=id7?await emoteById(id7):await emoteByName(v.replace(/^:|:$/g,''));
       if(!e) return msg('Could not find "'+v+'" on 7TV'); const url=cdn(e.id); await saveItem({type:'emote',name:e.name,url,th:'https://cdn.7tv.app/emote/'+e.id+'/2x.webp',ar:await imgAr('https://cdn.7tv.app/emote/'+e.id+'/2x.webp'),emoteId:e.id,safe:true});
@@ -18647,7 +18691,7 @@ window.mvRenderBoard=async function(app){ css();
       S.desk=out; deskCache(); tiles(); if(S.dk==='global'&&!moved&&!s.metadata.fromCache){moved=true;moveOldDesk();} },deskErr); };
     const dkUi=()=>{ const sel=$('#mvDkSel'); if(!sel)return; const ids=Object.keys(S.dks).sort((a,b)=>(S.dks[a].at||0)-(S.dks[b].at||0));
       sel.innerHTML='<option value="global">🌐 Global desk (everyone)</option>'+ids.map(id=>`<option value="${id}">👤 ${esc(S.dks[id].name||'Desk')}</option>`).join(''); sel.value=S.dk;
-      const priv=S.dk!=='global'; $('#mvDkRen').style.display=$('#mvDkDel').style.display=priv?'':'none'; $('#mvDesk').classList.toggle('mvpriv',priv); };
+      const priv=S.dk!=='global'; $('#mvDkRen').style.display=$('#mvDkDel').style.display=priv?'':'none'; $('#mvDesk').classList.toggle('mvpriv',priv); { const dn=$('#mvDeskName'); if(dn){ dn.textContent=priv?('Desk · '+((S.dks[S.dk]||{}).name||'Personal')):'Global Source'; dn.style.color=priv?'#4ade80':'#a78bfa'; } } };
     const gotoDesk=id=>{ if(id!=='global'&&!S.dks[id])id='global'; S.dk=id; try{localStorage.setItem('mv_desk_sel_'+safeN,id);}catch(_){}
       try{ S.desk=(JSON.parse(localStorage.getItem(dkKey())||'[]')||[]).filter(x=>x&&x.k&&x.x!=null); }catch(_){ S.desk=[]; }
       Object.keys(dtouch).forEach(k=>delete dtouch[k]); Object.keys(unsynced).forEach(k=>delete unsynced[k]); Object.keys(gone).forEach(k=>delete gone[k]); held=null;
