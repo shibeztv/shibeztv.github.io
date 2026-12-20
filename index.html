@@ -17799,7 +17799,7 @@ function css(){ if($('#mvCss'))return; const s=document.createElement('style'); 
 #mvFrame{display:contents}#mvFrame i{position:absolute;background:#ff2d2d;z-index:99999;pointer-events:none}
 #mvFrame i:nth-child(1){left:-4px;right:-4px;top:-4px;height:4px}#mvFrame i:nth-child(2){left:-4px;right:-4px;bottom:-4px;height:4px}#mvFrame i:nth-child(3){left:-4px;top:0;bottom:0;width:4px}#mvFrame i:nth-child(4){right:-4px;top:0;bottom:0;width:4px}
 #mvFrame.drop i{background:#fff}
-#mvStage.feed>:not(#mvLive):not(#mvFrame),#mvStage.boot>:not(#mvLive):not(#mvFrame){visibility:hidden}#mvStage.feed #mvLive{pointer-events:auto}
+#mvStage.feed>:not(#mvLive):not(#mvFrame),#mvStage.boot>:not(#mvLive):not(#mvFrame){visibility:hidden}#mvStage.feed #mvLive{pointer-events:auto}#mvCanvas.mvlift #mvCenter{z-index:40}#mvStage.boot #mvFrame i,#mvCanvas.boot .mvtile{visibility:hidden}
 #mvStage .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ff3b3b55;font-size:28px;font-weight:900;letter-spacing:6px;pointer-events:none}
 #mvLive{position:absolute;left:0;top:0;width:854px;height:480px;transform-origin:0 0;border:0;opacity:1!important;filter:none!important;backdrop-filter:none!important;mix-blend-mode:normal!important;pointer-events:none;z-index:0}
 #mvSel i *{pointer-events:none}
@@ -18094,8 +18094,8 @@ function box(l,sw){ const W=l.w*sw,Hh=W/(l.ar||1),c=l.crop||[0,0,0,0];
 // X / reddit posts are drawn on a fixed-width virtual screen and scaled to the layer, so making the layer bigger or smaller zooms the post instead of re-flowing it
 const pageVW=l=>{ if(!l||l.type!=='page')return 0; const u=embedUrl(l.url||''); return /^https:\/\/platform\.twitter\.com\/embed\//i.test(u)?550:/^https:\/\/embed\.reddit\.com\//i.test(u)?600:0; };
 function place(el,l,sw,z,audio){ if(l.ao){ el.style.cssText=audio?'position:absolute;left:-3000px;top:0;width:400px;height:225px;opacity:0;pointer-events:none;z-index:0':'display:none'; el.firstChild.style.cssText='position:absolute;left:0;top:0;width:400px;height:225px'; return; }   // audio-only: never on screen
-  if(!audio&&l.type==='sound'){ el.style.cssText=`left:${l.x*sw}px;top:${l.y*sw}px;width:215px;height:auto;overflow:visible;transform:translate(-50%,-50%);z-index:${z+1};display:${l.tmp?'none':'block'}`; el.firstChild.style.cssText='position:relative;left:0;top:0;width:100%;height:auto'; return; } const b=box(l,sw); const st=audio?stOf(el,l):'ok', pn=!!(el.parentNode&&el.parentNode._panic), bl=l.blur||0;
-  el.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform-origin:${b.ox}px ${b.oy}px;transform:rotate(${l.rot||0}deg);z-index:${z+1};${audio&&l.type==='sound'?'display:none;':''}opacity:${pn?(audio?0:.25):(audio?(l.op==null?1:l.op):Math.max(l.op==null?1:l.op,.45))};transition:${audio?'left .35s linear,top .35s linear,width .35s linear,height .35s linear,transform .35s linear,':''}opacity 1s ease`;
+  if(!audio&&l.type==='sound'){ el.style.cssText=`left:${l.x*sw}px;top:${l.y*sw}px;width:215px;height:auto;overflow:visible;transform:translate(-50%,-50%);z-index:${(!audio&&window._mvTop===l.id)?9000:z+1};display:${l.tmp?'none':'block'}`; el.firstChild.style.cssText='position:relative;left:0;top:0;width:100%;height:auto'; return; } const b=box(l,sw); const st=audio?stOf(el,l):'ok', pn=!!(el.parentNode&&el.parentNode._panic), bl=l.blur||0;
+  el.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform-origin:${b.ox}px ${b.oy}px;transform:rotate(${l.rot||0}deg);z-index:${(!audio&&window._mvTop===l.id)?9000:z+1};${audio&&l.type==='sound'?'display:none;':''}opacity:${pn?(audio?0:.25):(audio?(l.op==null?1:l.op):Math.max(l.op==null?1:l.op,.45))};transition:${audio?'left .35s linear,top .35s linear,width .35s linear,height .35s linear,transform .35s linear,':''}opacity 1s ease`;
   const vw=pageVW(l), tvw=(!vw&&twP(l))?1280:0;
   if(tvw){ const vh=tvw/(l.ar||1), k=b.W/tvw; el.firstChild.style.cssText=`left:${-b.c[0]*b.W+(b.W-tvw)/2}px;top:${-b.c[1]*b.H+(b.H-vh)/2}px;width:${tvw}px;height:${vh}px;transform:scale(${k*(l.fx?-1:1)},${k*(l.fy?-1:1)});filter:${bl?`blur(${bl*sw/1920}px)`:'none'}`; return; }
   if(vw&&!l.fy){ const vh=vw/(l.ar||1), k=b.W/vw, sy=Math.max(0,Math.min(vh*2,+l.sy||0));   // 3x taller virtual screen, panned up by the scroll offset (the page itself is a foreign iframe and cannot be scrolled from here)
@@ -18222,14 +18222,14 @@ window.mvRenderBoard=async function(app){ css();
   $('#mvFilt').innerHTML=FILTERS.map(f=>`<button class="mvb mvfb ${f[0]==='all'?'on':''}" data-f="${f[0]}" title="${f[3]||f[2]}"><span class="fi">${f[1]}</span><span>${f[2]}</span><small class="fc"></small></button>`).join('');
   function fcount(){ const all=items(); [...$('#mvFilt').children].forEach(b=>{ const c=b.querySelector('.fc'); if(c)c.textContent=all.filter(i=>mfx(b.dataset.f,i)).length; }); }
   // which bar(s) each view shows. All: library search + link box · Emotes/Videos: search · Image/Sound/Links: link box
-  const BARS={all:['Search Emotes, Sounds, Files...','Link (YouTube, Twitch, X…) or g: search'],emote:['Search 7TV emote',''],image:['','Image Link'],sound:['Search sounds / paste link',''],video:['Search YouTube Video',''],page:['','Website link']}, qs={};
+  const BARS={all:['Search items / paste link',''],emote:['Search 7TV emote',''],image:['','Image Link'],sound:['Search sounds / paste link',''],video:['Search YouTube Video',''],page:['','Website link']}, qs={};
   function barUi(){ const sb=$('#mvSearch'), ln=$('#mvLink'), n=S.pane, [sp,lp]=BARS[S.filter];
     const s=n==='gif'?'Search GIF':n==='yt'?'Search YouTube Video':n?'':sp, l=n?'':lp;
     sb.parentNode.style.display=s?'':'none'; sb.placeholder=s; sb.value=n==='gif'?S.gif.q:n==='yt'?S.yt.q:S.filter==='video'?S.yt.q:S.q;
     ln.parentNode.style.display=l?'':'none'; ln.placeholder=l; }
   function setFilter(f){ if(S.pane)setPane(null); qs[S.filter]=S.q; S.q=qs[f]||''; S.emX={}; S.filter=f; $('#mvLink').value=''; msg(''); [...$('#mvFilt').children].forEach(b=>b.classList.toggle('on',b.dataset.f===f)); barUi(); list(); tvTrigger(); }
   $('#mvFilt').onclick=e=>{ const bt=e.target.closest('[data-f]'); if(bt)setFilter(bt.dataset.f); };
-  let gt=0; $('#mvSearch').oninput=e=>{ if(S.pane==='yt'){ S.yt.q=e.target.value; } else if(S.pane==='gif'){ S.gif.q=e.target.value.trim(); clearTimeout(gt); gt=setTimeout(()=>gifLoad(true),400); } else if(S.filter==='video'){ S.yt.q=e.target.value; if(!e.target.value.trim()){ ytReset(); list(); } } else if(S.filter==='sound'&&/^https?:\/\/\S/i.test(e.target.value.trim())){ S.q=''; S.emX={}; list(); } else { S.q=e.target.value; S.emX={}; list(); tvTrigger(); } };
+  let gt=0; $('#mvSearch').oninput=e=>{ if(S.pane==='yt'){ S.yt.q=e.target.value; } else if(S.pane==='gif'){ S.gif.q=e.target.value.trim(); clearTimeout(gt); gt=setTimeout(()=>gifLoad(true),400); } else if(S.filter==='video'){ S.yt.q=e.target.value; if(!e.target.value.trim()){ ytReset(); list(); } } else if((S.filter==='sound'||S.filter==='all')&&/^https?:\/\/\S/i.test(e.target.value.trim())){ S.q=''; S.emX={}; list(); } else { S.q=e.target.value; S.emX={}; list(); tvTrigger(); } };
   const items=()=>S.defEm.concat(S.defSb,S.lib), byId=id=>items().find(i=>i.id===id);
   const txCache={}; const txThumb=it=>{ if(it.tm){ const c0=document.createElement('canvas'); paintText(c0,it); return c0.toDataURL(); } const k=tkey(it)+(document.fonts.check(fontStr(it),txt(it))?1:0); if(!txCache[k]){ const c=document.createElement('canvas'); paintText(c,it); txCache[k]=c.toDataURL(); } return txCache[k]; };
   const small=u=>String(u||'').replace(/\/4x\.(webp|avif|gif)(\?.*)?$/,'/2x.$1');
@@ -18424,10 +18424,10 @@ window.mvRenderBoard=async function(app){ css();
         else { const dx=ev.clientX-e.clientX,dy=ev.clientY-e.clientY,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a),c=c0.slice();
           if(h==='cl')c[0]=clamp(c0[0]+lx/b.W,0,.9-c0[2]); if(h==='cr')c[2]=clamp(c0[2]-lx/b.W,0,.9-c0[0]); if(h==='ct')c[1]=clamp(c0[1]+ly/b.H,0,.9-c0[3]); if(h==='cb')c[3]=clamp(c0[3]-ly/b.H,0,.9-c0[1]); commit(l.id,{crop:c}); } };
       track(mv,()=>{S.drag=false;flush();inspect();}); return; }
-    if(!el){select(null);return;} const id=el.dataset.id; select(id); const l2=S.layers[id],x0=l2.x,y0=l2.y; S.drag=true;
+    if(!el){select(null);return;} const id=el.dataset.id; select(id); const l2=S.layers[id],x0=l2.x,y0=l2.y; S.drag=true; window._mvTop=id; cv.classList.add('mvlift'); el.style.zIndex=9000;   // while you move it, it sits on top of everything (also above desk tiles); on release it drops back to its own layer
     track(ev=>{ const ht=overTrash(ev); trashUi(true,ht); side.classList.toggle('mvdel',!ht&&overSide(ev,el)); const dr=desk.getBoundingClientRect(), px=Math.min(ev.clientX,dr.right-2); commit(id,{x:x0+(px-e.clientX)/sw,y:y0+(ev.clientY-e.clientY)/sw}); },
-      ev=>{ const ot=overTrash(ev)||overSide(ev,el); trashUi(false,false); side.classList.remove('mvdel'); S.drag=false; if(ot){ delete pend[id]; delLayer(id); return; } edgePlay(id); flush(); },
-      ()=>{ trashUi(false,false); side.classList.remove('mvdel'); S.drag=false; flush(); }); };
+      ev=>{ window._mvTop=null; cv.classList.remove('mvlift'); const ot=overTrash(ev)||overSide(ev,el); trashUi(false,false); side.classList.remove('mvdel'); S.drag=false; redraw(); if(ot){ delete pend[id]; delLayer(id); return; } edgePlay(id); flush(); },
+      ()=>{ window._mvTop=null; cv.classList.remove('mvlift'); trashUi(false,false); side.classList.remove('mvdel'); S.drag=false; redraw(); flush(); }); };
   // one drag at a time. A drag that lost its mouse-up (released over an iframe / outside the window) used to stay alive
   // and fire a second drop on the next drag -> duplicate layer. Now: a new drag cancels the old one, and a mouse move
   // with no button held ends the drag where the mouse is.
@@ -18583,7 +18583,7 @@ window.mvRenderBoard=async function(app){ css();
   const deskDoc=()=>_wmDb.collection('modview').doc(S.dk==='global'?'desk':'dk_'+safeN+'__'+S.dk); let held=null;
   const deskErr=e=>{ msg('Shared desk not saving: '+(e.code||e.message)); console.warn('desk',e); };
   const dtouch={}, unsynced={}; try{ S.desk=(JSON.parse(localStorage.getItem(dkKey())||'[]')||[]).filter(x=>x&&x.k&&x.x!=null); }catch(_){}
-  const deskCache=()=>{ try{localStorage.setItem(dkKey(),JSON.stringify(S.desk));}catch(_){} }; shSync();
+  const deskCache=()=>{ try{ const k=dkKey(), old=localStorage.getItem(k)||'[]'; try{ const n0=(JSON.parse(old)||[]).length; if(n0>1&&S.desk.length<n0/2)localStorage.setItem(k+'_bak',old); }catch(_){} localStorage.setItem(k,JSON.stringify(S.desk)); }catch(_){} }; shSync();
   function saveTile(t){ { const isNew=S.desk.findIndex(x=>x.k===t.k)<0; if(isNew)unD(t.k,null); else if(_sh[t.k])unD(t.k,_sh[t.k]); _sh[t.k]=_uc(t); } dtouch[t.k]=Date.now(); unsynced[t.k]=1; const i=S.desk.findIndex(x=>x.k===t.k); if(i<0)S.desk.push(t); else S.desk[i]=t; deskCache(); deskDoc().set({tiles:{[t.k]:clean(t)}},{merge:true}).then(()=>{delete unsynced[t.k];}).catch(deskErr); }
   const gone={};   // tiles I just removed: a late server echo must not bring them back
   function delTile(k){ { const pv=_sh[k]||S.desk.find(x=>x.k===k); if(pv)unD(k,pv); delete _sh[k]; } if(S.selTile===k){ S.selTile=null; setTimeout(inspect,0); } dtouch[k]=Date.now(); gone[k]=Date.now(); delete unsynced[k]; S.desk=S.desk.filter(t=>t.k!==k); deskCache(); const send=n=>deskDoc().set({tiles:{[k]:FV().delete()}},{merge:true}).catch(e=>{ if(n<2)setTimeout(()=>send(n+1),1500); else deskErr(e); }); send(0); tiles(); }
@@ -18683,10 +18683,11 @@ window.mvRenderBoard=async function(app){ css();
   { const f=document.createElement('iframe'); f.id='mvLive'; const u=`https://player.twitch.tv/?channel=${CHANNEL}&parent=${location.hostname}&autoplay=true&muted=true`; f.allow='autoplay; fullscreen'; f.allowFullscreen=true;   // exactly the URL the main page uses (that one starts instantly); the old controls=false flag is gone
     f.setAttribute('scrolling','no'); stage.appendChild(f);
     // the player always renders at a fixed 854x480 (so Twitch only pulls a ~480p feed = light on resources) and is only scaled with CSS, so zooming never resizes (and never makes Twitch re-layout / reload) the embed
-    const fit=()=>{ const w=stage.clientWidth; if(w)f.style.transform='scale('+(w/854)+')'; }; fit(); if(window.ResizeObserver)new ResizeObserver(fit).observe(stage); else addEventListener('resize',fit);
+    const fit=()=>{ const w=stage.clientWidth, h=stage.clientHeight; if(!w)return; if(w>=400&&h>=300){ f.style.width='100%'; f.style.height='100%'; f.style.transform='none'; } else { f.style.width='854px'; f.style.height='480px'; f.style.transform='scale('+(w/854)+')'; } }; fit();   // big enough: the embed gets its real size (Twitch refuses to autoplay a scaled embed); tiny stage: old scaled 854x480 fallback
+     if(window.ResizeObserver)new ResizeObserver(fit).observe(stage); else addEventListener('resize',fit);
     let off=true, hideT=0, play=false, bootT=0;
     // Twitch silently drops autoplay while anything covers the embed (the SHLBEZ label, layers on the stage). Interact Player worked because it hides all of those. So hide them while the player starts, show them again as soon as it reports Playing (or after 7 s at most, e.g. when the stream is offline)
-    const boot=on=>{ clearTimeout(bootT); stage.classList.toggle('boot',!!on); if(on)bootT=setTimeout(()=>stage.classList.remove('boot'),7000); };
+    let bootUsed=false; const boot=on=>{ clearTimeout(bootT); if(on&&bootUsed)on=false; if(on)bootUsed=true; stage.classList.toggle('boot',!!on); cv.classList.toggle('boot',!!on); if(on)bootT=setTimeout(()=>boot(false),2500); };   // items are hidden only on the very first start, for 2.5 s at most (until Twitch says Playing); never again on restarts / tab returns
     const load=()=>{ off=document.hidden; f.src=off?'about:blank':play?u.replace('controls=false','controls=true'):u; boot(!off&&!play); }; requestAnimationFrame(()=>requestAnimationFrame(load)); { const fb=$('#mvFeed'); if(fb)fb.onclick=load; }
     // Twitch drops the autoplay=true URL flag when its own checks fail (the "Autoplay disabled…" console line); an explicit play command from the page is not subject to that, so tell the player to play, muted
     let playing=false, kicks=0, reloads=0, kickT=0;
@@ -18695,13 +18696,14 @@ window.mvRenderBoard=async function(app){ css();
     // the player tells us its state: keep telling it to play (muted) until it really reports Playing, and reload it once or twice if it never gets there
     addEventListener('message',e=>{ if(e.source!==f.contentWindow)return; let d=e.data; if(typeof d==='string'){ try{d=JSON.parse(d);}catch(_){return;} } if(!d||d.namespace!=='twitch-embed-player-proxy')return; const p=d.params||{};
       if(d.eventName==='UPDATE_STATE'&&p.playback!=null){ playing=/^playing$/i.test(String(p.playback)); if(playing)boot(false); else setTimeout(kick,400); } });
+    ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{ if(!playing)kick(); },{passive:true}));   // a click anywhere is a user gesture: ask the player to play again
     f.addEventListener('load',()=>{ playing=false; kicks=0; clearInterval(kickT); if(!/twitch/.test(f.src))return;
       kickT=setInterval(()=>{ if(playing||off||play||document.hidden){ if(playing)clearInterval(kickT); return; } kicks++; kick();
-        if(kicks===9&&reloads<2){ reloads++; clearInterval(kickT); boot(!play); f.src=play?u.replace('controls=false','controls=true'):u; }   // still not playing after ~13s: load it again
+        if(kicks===9&&reloads<1&&!document.hidden){ reloads++; clearInterval(kickT); boot(!play); f.src=play?u.replace('controls=false','controls=true'):u; }   // still not playing after ~13s: load it again
         else if(kicks>40)clearInterval(kickT); },1500); });
     $('#mvPlay').onclick=()=>{ play=!play; stage.classList.toggle('feed',play); $('#mvPlay').classList.toggle('on',play); $('#mvPlay').textContent=play?'Done':'Interact Player'; if(play)boot(false); if(play)load(); };
     // preview is always muted and only loads while this tab is visible (stops streaming video in the background)
-    document.addEventListener('visibilitychange',()=>{ clearTimeout(hideT); if(document.hidden)hideT=setTimeout(()=>{off=true;boot(false);f.src='about:blank';},60000); else if(off)load(); }); }
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden)return; if(off)load(); else if(!playing)kick(); }); }
   // ── 7TV search (any emote on 7tv.app) — shows under the library in the Emotes tab ──
   S.tv={q:'',items:[],page:1,more:false,busy:false,err:''}; let tvT=0,tseq=0;
   function tvItem(e){ const fl=((e.host||{}).files||[]).filter(x=>/webp$/.test(x.name)), f=fl[fl.length-1]||{};
@@ -18834,8 +18836,9 @@ window.mvRenderBoard=async function(app){ css();
     if((view==='yt'||view==='video')&&/^https?:\/\/|youtu\.be\/|youtube\.com\//i.test(v)){ e.target.value=S.yt.q=''; addLink(v,'video'); }
     else if(view==='yt'||view==='video'){ S.yt.q=v; ytSearch(false); }
     else if(view==='emote'&&/7tv\.app\/|^[0-9A-Z]{26}$/.test(v)){ e.target.value=S.q=''; list(); addLink(v,'emote'); }
-    else if(view==='sound'&&/^https?:\/\//i.test(v)){ e.target.value=S.q=''; list(); addLink(v,'sound'); } };
-  $('#mvSearch').addEventListener('paste',e=>{ if(S.pane||S.filter!=='sound')return; const v=((e.clipboardData||{getData(){return'';}}).getData('text')||'').trim(); if(/^https?:\/\/\S+$/i.test(v)){ e.preventDefault(); e.target.value=S.q=''; list(); addLink(v,'sound'); } });
+    else if(view==='sound'&&/^https?:\/\//i.test(v)){ e.target.value=S.q=''; list(); addLink(v,'sound'); }
+    else if(view==='all'&&/^(https?:\/\/|g:)/i.test(v)){ e.target.value=S.q=''; list(); addLink(v,''); } };   // All tab: one bar, a pasted link (or g: search) is added like the old link field did
+  $('#mvSearch').addEventListener('paste',e=>{ const k=S.filter; if(S.pane||(k!=='sound'&&k!=='all'))return; const v=((e.clipboardData||{getData(){return'';}}).getData('text')||'').trim(); if(/^https?:\/\/\S+$/i.test(v)){ e.preventDefault(); e.target.value=S.q=''; list(); addLink(v,k==='sound'?'sound':''); } });
   const ytDown=e=>{ if(e.target.dataset.ythx||e.target.closest('.mvytc'))return; const c=e.target.closest('.mvyt'); if(!c)return; const it=ytBy(c.dataset.yt); if(e.pointerType==='touch')return; startDrag(e,it); c._x=e.clientX; c._y=e.clientY; };
   const ytClick=async e=>{ if(e.target.closest('.mvytc')){ const b=e.target.closest('button'), it=b&&ytItemOf(b); if(it){ if(b.dataset.yp)ytAudition(it,vv(it.id)); else if(b.dataset.ys){ if(b.dataset.stop){ playYtOnStream(it,'stop'); } else playYtOnStream(it,'play'); } } return; } if(e.target.dataset.ythclr){ ytHistSave([]); return ytUi(); } if(e.target.dataset.ythx){ const v=e.target.closest('.mvyt').dataset.yt; ytHistSave(hist().filter(x=>x.yt!==v)); return ytUi(); } if(e.target.dataset.ytmore)return ytSearch(true); const c=e.target.closest('.mvyt'), it=c&&ytBy(c.dataset.yt); if(!it||(c._x!=null&&Math.hypot(e.clientX-c._x,e.clientY-c._y)>5))return;
     if(c.dataset.hist){ addLayer(it,.5,H9/2); return; } if(S.lib.some(x=>x.yt===it.yt))return msg('Already in Videos'); const {id,ch,...rest}=it; await saveItem(rest); c.classList.add('saved'); msg('Saved → Videos'); announce('added YouTube '+it.name.slice(0,40)); };
@@ -19100,7 +19103,7 @@ window.mvRenderBoard=async function(app){ css();
     let snap=null,again=0;
     const apply=()=>{ clearTimeout(again); const m={}; toList(snap).forEach(l=>m[l.id]=l); for(const id in _stopped){ if(Date.now()-_stopped[id]<10000)delete m[id]; else delete _stopped[id]; } let kept=false; for(const id in m)if(S.layers[id]&&(pend[id]||(S.drag&&id===S.sel)||Date.now()-(touch[id]||0)<1200)){m[id]=S.layers[id];kept=true;}
       S.layers=m; S.panic=!!snap.panic; stage._panic=S.panic; panicUi(); if(S.sel&&!m[S.sel])S.sel=null; redraw(); inspect(); audioUi(); if(kept)again=setTimeout(apply,1300); };
-    stageDoc().onSnapshot(s=>{ snap=s.data()||{}; apply(); },e=>msg('Stage sync error: '+e.code));
+    stageDoc().onSnapshot(s=>{ if(s.metadata.fromCache&&!Object.keys((s.data()||{}).layers||{}).length&&Object.keys(S.layers).length)return; snap=s.data()||{}; apply(); },e=>msg('Stage sync error: '+e.code));
     let moved=false;
     let unsubDesk=null;
     const subDesk=()=>{ if(unsubDesk){try{unsubDesk();}catch(_){}} unsubDesk=deskDoc().onSnapshot(s=>{ const t=(s.data()||{}).tiles||{}; if(s.metadata.fromCache&&!Object.keys(t).length&&S.desk.length)return;
