@@ -18222,7 +18222,7 @@ window.mvRenderBoard=async function(app){ css();
   $('#mvFilt').innerHTML=FILTERS.map(f=>`<button class="mvb mvfb ${f[0]==='all'?'on':''}" data-f="${f[0]}" title="${f[3]||f[2]}"><span class="fi">${f[1]}</span><span>${f[2]}</span><small class="fc"></small></button>`).join('');
   function fcount(){ const all=items(); [...$('#mvFilt').children].forEach(b=>{ const c=b.querySelector('.fc'); if(c)c.textContent=all.filter(i=>mfx(b.dataset.f,i)).length; }); }
   // which bar(s) each view shows. All: library search + link box · Emotes/Videos: search · Image/Sound/Links: link box
-  const BARS={all:['Search Emotes, Sounds, Files...','Link (YouTube, Twitch, X…) or g: search'],emote:['Search 7TV emote',''],image:['','Image Link'],sound:['Search sounds by name, or paste a sound page / .mp3 link…',''],video:['Search YouTube Video',''],page:['','Link (YouTube, Twitch, X…) or g: search']}, qs={};
+  const BARS={all:['Search Emotes, Sounds, Files...','Link (YouTube, Twitch, X…) or g: search'],emote:['Search 7TV emote',''],image:['','Image Link'],sound:['Search sounds / paste link',''],video:['Search YouTube Video',''],page:['','Website link']}, qs={};
   function barUi(){ const sb=$('#mvSearch'), ln=$('#mvLink'), n=S.pane, [sp,lp]=BARS[S.filter];
     const s=n==='gif'?'Search GIF':n==='yt'?'Search YouTube Video':n?'':sp, l=n?'':lp;
     sb.parentNode.style.display=s?'':'none'; sb.placeholder=s; sb.value=n==='gif'?S.gif.q:n==='yt'?S.yt.q:S.filter==='video'?S.yt.q:S.q;
@@ -18870,7 +18870,7 @@ window.mvRenderBoard=async function(app){ css();
   function tmCards(src,isTile){ const t=src.tm, st=tmSt(src), A=isTile?'data-ta':'data-a', d=Math.round(+t.dur||0), lb={idle:'Start',run:'Pause',pause:'Resume',done:'Restart'}[st], tx={idle:'ready',run:'running',pause:'paused',done:'finished'}[st];
     return `<div class="mvcard"><div class="mvct">${t.mode==='down'?'Countdown':'Stopwatch'} · ${tx}</div><div class="mvrw"><button class="mvb ${st==='run'?'on':''}" ${A}="tmgo" data-st="${st}">${st==='run'?IC.pause:IC.play} ${lb}</button><button class="mvb" ${A}="tmreset">${IC.restart} Reset</button></div></div>`
       +(t.mode==='down'?`<div class="mvcard"><div class="mvct">Time</div><div class="mvrw"><input class="mvtmn" type="number" min="0" max="99" data-tm="m" value="${Math.floor(d/60)}"> m <input class="mvtmn" type="number" min="0" max="59" data-tm="s" value="${d%60}"> s</div></div>`:'')
-      +`<div class="mvcard"><div class="mvct">Label</div><div class="mvrw"><input class="mvtml" type="text" maxlength="30" data-tm="label" placeholder="optional" value="${esc(t.label||'')}"></div></div>`; }
+      +`<div class="mvcard"><div class="mvct">Title</div><div class="mvrw"><input class="mvtml" type="text" maxlength="30" data-tm="label" placeholder="Title" value="${esc(t.label||'')}"></div></div>`; }
   function tmSet(g,nt){ if(g.tile){ const t=g.tile; t.it.tm=nt; saveTile(t); tiles(); tmFitTile(t); } else editText(g.l.id,{tm:nt}); }
   function tmAct(g,a){ const src=g.tile?g.tile.it:g.l, t=src.tm, now=Date.now(), el=tmEl(src), st=tmSt(src), nt=a==='tmreset'?Object.assign({},t,{base:0,run:false,ts:now}):st==='run'?Object.assign({},t,{base:el,run:false,ts:now}):Object.assign({},t,{run:true,ts:now,base:st==='done'?0:(+t.base||0)});
     tmSet(g,nt); inspect(); }
@@ -18886,11 +18886,10 @@ window.mvRenderBoard=async function(app){ css();
   async function aoPrev(){ const my=++aoSeq; await loadFont(Object.assign({},S.tx,{text:'00:0123456789'})); if(my!==aoSeq)return;
     ['up','down'].forEach(k=>{ const it=aoItem(k), c=document.createElement('canvas'), m=paintText(c,it); it.ar=m.ar; it.cw=m.cw; aoIt[k]=it; const im=$('#mvText [data-aok="'+k+'"] img'); if(im)im.src=c.toDataURL(); }); }
   const aoHtml=()=>`<div class="mvao"><div class="mvaoh">Add-ons</div>
-    <div class="mvfld"><input class="mvaot" type="text" data-aof="label" maxlength="30" placeholder="Label (optional), e.g. Giveaway ends in" value="${esc(S.ao.label||'')}"></div>
+    <div class="mvfld"><input class="mvaot" type="text" data-aof="label" maxlength="30" placeholder="Title" value="${esc(S.ao.label||'')}"></div>
     <div class="mvaog"><div class="mvaoc" data-aok="up" title="Drag onto the stream or the desk"><img alt="" draggable="false"><b>Stopwatch</b><small>counts up</small></div><div class="mvaoc" data-aok="down" title="Drag onto the stream or the desk"><img alt="" draggable="false"><b>Countdown</b><small>counts down</small></div></div>
     <div class="mvfld"><span>Countdown</span><input class="mvaon" type="number" min="0" max="99" data-aof="m" value="${+S.ao.m||0}"> min <input class="mvaon" type="number" min="0" max="59" data-aof="s" value="${+S.ao.s||0}"> sec</div>
-    <div class="mvfld">${[1,5,10,30].map(m=>`<button class="mvb" data-aop="${m}">${m} min</button>`).join('')}</div>
-    <div class="mvaoi">Uses the font, colors and size set above. Dropping one never starts or stops it: click it, then press Start in the bar below. It keeps counting wherever you put it (stream, desk, outside the red square).</div></div>`;
+    <div class="mvfld">${[1,5,10,30].map(m=>`<button class="mvb" data-aop="${m}">${m} min</button>`).join('')}</div></div>`;
   function textPane(){ $('#mvText').innerHTML=textFields(S.tx)+`<div class="mvfld"><label>Size <input type="range" data-t="size" min="24" max="300" value="${S.tx.size}"></label></div><div id="mvTxPrev" title="Drag onto the stream or desk"></div>`+aoHtml(); txPreview(); aoPrev(); }
   $('#mvText').oninput=e=>{ const f=e.target.dataset.aof; if(f){ S.ao[f]=f==='label'?e.target.value:Math.min(f==='m'?99:59,Math.max(0,Math.floor(+e.target.value||0))); saveAo(); aoPrev(); return; } const k=e.target.dataset.t; if(!k)return; S.tx[k]=fieldVal(e.target); txPreview(); aoPrev(); };
   $('#mvText').onclick=e=>{ const pb=e.target.closest('[data-aop]'); if(pb){ S.ao.m=+pb.dataset.aop; S.ao.s=0; saveAo(); textPane(); return; } if(e.target.closest('[data-tb]')){ const [k,v]=tbVal(e.target,S.tx); S.tx[k]=v; textPane(); return; } };
