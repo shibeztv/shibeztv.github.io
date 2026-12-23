@@ -3079,8 +3079,11 @@ body.is-admin .grid-card-parts{left:40px}
     measurementId: "G-0GBW3XJC77"
   };
   firebase.initializeApp(_fbConfig);
-  const _wmDb   = firebase.firestore();
-  const _wmAuth = firebase.auth();
+  // The OBS page (?obs) keeps its own login. Otherwise opening the OBS link in a
+  // normal browser would replace the mod login there.
+  const _fbApp  = new URLSearchParams(location.search).has('obs') ? firebase.initializeApp(_fbConfig, 'obs') : firebase.app();
+  const _wmDb   = _fbApp.firestore();
+  const _wmAuth = _fbApp.auth();
 
   // Shared, memoized anonymous sign-in. Every caller that needs an
   // authenticated Firestore write should await this instead of calling
@@ -5326,7 +5329,11 @@ const LB_FLAPPY_KEY = 'shibez_lb_flappy';
 const LB_SPACE_KEY  = 'shibez_lb_space';
 const LB_AION_KEY   = 'shibez_lb_aion';
 const LB_EG_KEY      = 'shibez_lb_eg';
-function lbLoad(key){ try{ return JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){ return []; } }
+// Fresh starts: scores from before this moment stay in the database but aren't shown.
+// Flappy was rebuilt on 23 Dec 2026, so older scores came from a different game.
+const LB_FRESH_SINCE = { [LB_FLAPPY_KEY]: 1797993282000 };
+function _lbFresh(key,arr){ const t=LB_FRESH_SINCE[key]; return t ? (arr||[]).filter(e=>e&&(Number(e.date)||0)>=t) : (arr||[]); }
+function lbLoad(key){ try{ return _lbFresh(key,JSON.parse(localStorage.getItem(key)||'[]')); }catch(e){ return []; } }
 function lbSave(key,arr){ localStorage.setItem(key,JSON.stringify(arr)); }
 
 // ── Name filter for leaderboard entries ─────────────────────────────────────
@@ -5385,7 +5392,7 @@ async function lbCloudPull(key){
   try {
     const snap = await _wmDb.collection('leaderboards').doc(key).get();
     const cloud = snap.exists ? (snap.data().entries||[]) : [];
-    const merged = _lbMerge(cloud, lbLoad(key));
+    const merged = _lbMerge(_lbFresh(key, cloud), lbLoad(key));
     lbSave(key, merged);
     return merged;
   } catch(e) {
@@ -5436,7 +5443,7 @@ async function lbCloudAdd(key, entry){
       tx.set(ref, { entries: next, last: entry });
       return next;
     });
-    lbSave(key, _lbMerge(board, lbLoad(key)));
+    lbSave(key, _lbMerge(_lbFresh(key, board), lbLoad(key)));
     return true;
   } catch(e) {
     console.error('[leaderboard] could not save score to the shared board "' + key + '":', e.code || e.message || e);
@@ -5481,7 +5488,13 @@ async function lbDeleteEntry(key, idx){
   if (!confirm(`Delete "${victim.name || 'Anonymous'}" — ${victim.score} pts — from this leaderboard? This can't be undone.`)) return;
   entries.splice(idx, 1);
   lbSave(key, entries);
-  lbCloudPush(key, entries).catch(()=>{});
+  // Take just this score out of the newest shared board, so scores that came in meanwhile stay.
+  const same = e => e && e.name === victim.name && e.score === victim.score && e.date === victim.date;
+  const ref = _wmDb.collection('leaderboards').doc(key);
+  _wmDb.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (snap.exists) tx.set(ref, { entries: (snap.data().entries || []).filter(e => !same(e)) });
+  }).catch(e => { console.error('[leaderboard] delete failed:', e.code || e.message); alert('Could not delete that score. Log out, log in again as shlbez, and retry.'); });
   _lbRerenderAll(key);
 }
 // Re-renders every on-screen leaderboard surface for a given key (a couple of
@@ -5938,7 +5951,7 @@ function shibezProfileOpen() {
     { id:'aion_100',      icon:'🏆', name:'Turing Test',        desc:'Get a score of 100 in AI or Not',          check: p => (p.scores?.aion?.best||0)>=100 },
     { id:'aion_forsen',   icon:'🐴', name:'bajs',               desc:'Correctly identify a Forsen image',        check: p => !!(p.aionForsenFound) },
     // All games
-    { id:'all_games',     icon:'🎮', name:'Gamer',              desc:'Play all 4 games at least once',               check: p => !!(p.scores?.space && p.scores?.flappy && p.scores?.hol && p.scores?.eg && p.scores?.aion) },
+    { id:'all_games',     icon:'🎮', name:'Gamer',              desc:'Play all 5 games at least once',               check: p => !!(p.scores?.space && p.scores?.flappy && p.scores?.hol && p.scores?.eg && p.scores?.aion) },
     // Site interactions
     { id:'random_roller', icon:'🎲', name:'Random Roller',      desc:'Use the Random Clip button',                   check: p => !!(p.usedRandomClip) },
     { id:'night_shift',   icon:'🌃', name:'Night Shift',        desc:'Visit the site between 2am and 5am',           check: p => !!(p.nightShift) },
@@ -11679,224 +11692,145 @@ function _flappySizeBox() {
 
 function startFlappy() {
   const canvas = document.getElementById('flappyCanvas');
+  if (canvas._flappyCleanup) { canvas._flappyCleanup(); canvas._flappyCleanup = null; }
+  if (_flappyRAF) { cancelAnimationFrame(_flappyRAF); _flappyRAF = null; }
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
 
-  // Preload bird image
   const birdImg = new Image();
   birdImg.crossOrigin = 'anonymous';
   birdImg.src = FLAPPY_BIRD_URL;
 
-  // Build a fresh randomised set of emote imgs each game start for variety
-  // Re-shuffle the pool so player sees different emotes each run
-  let emoteImgs;
-  if (_flappyImgEls.length > 0) {
-    // Re-shuffle existing loaded images for variety each game
-    emoteImgs = [..._flappyImgEls].sort(() => Math.random() - 0.5);
-  } else if (_flappyEmotes.length > 0) {
-    // Preload still running — create fresh imgs from emote data (avif to avoid QUIC)
-    const picks = [..._flappyEmotes].sort(() => Math.random() - 0.5).slice(0, 20);
-    emoteImgs = picks.map(e => {
-      const img = new Image(52,52); img.crossOrigin='anonymous';
-      img.src = e.url;
-      if (_flappyImgPool) _flappyImgPool.appendChild(img);
-      return img;
-    });
-  } else {
-    // Last resort fallback
-    const img = new Image(52,52); img.crossOrigin='anonymous';
-    img.src='https://cdn.7tv.app/emote/01GB9W8JN80004CKF2H1TWA99H/2x.avif';
-    emoteImgs = [img];
+  // ── Sizes ────────────────────────────────────────────────────────────────
+  // Same proportions as the original Flappy Bird, which has a 400 unit high sky.
+  // U is how many canvas pixels one of those units is, so it plays the same on
+  // every screen.
+  const SKY_U = 400, GROUND_U = 60;
+  const U = H / (SKY_U + GROUND_U);
+  const SKY = SKY_U * U;               // the ground starts here
+  const PIPE_W = 52 * U;
+  const PIPE_GAP = 100 * U;
+  const PIPE_EVERY = 144 * U;          // distance from one pipe to the next
+  const GAP_MIN = 80 * U, GAP_MAX = 220 * U; // where the top of the gap can be
+  const BIRD_X = Math.min(W * 0.3, 100 * U);
+  const BIRD_DRAW = 44 * U;
+  const BIRD_R = 11.5 * U;             // hitbox, a bit smaller than the face
+  // Speeds are per second.
+  const GRAVITY = 900 * U, FLAP = -270 * U, MAX_FALL = 300 * U, SPEED = 120 * U;
+  const STEP = 1 / 120;                // physics always runs at 120 steps a second
+
+  // ── Emotes ───────────────────────────────────────────────────────────────
+  const _loaded = i => i && i.complete && i.naturalWidth > 0;
+  let _bag = [];
+  function nextEmote() {
+    _bag = _bag.filter(_loaded);
+    if (!_bag.length) _bag = _flappyImgEls.filter(_loaded).sort(() => Math.random() - 0.5);
+    return _bag.pop() || null;
   }
-  // Static-only pool for pipe pillars (animated emotes flicker on canvas drawImage)
-  // Build pipe pool once — only loaded images, shuffled for variety
-  let _pipePool = emoteImgs.filter(i => i && i.complete && i.naturalWidth > 0);
-  let _pipePoolIdx = 0;
-  const _getPipeEmote = () => {
-    // Refresh pool if more images have loaded since last check
-    if (_pipePool.length === 0) {
-      _pipePool = emoteImgs.filter(i => i && i.complete && i.naturalWidth > 0);
-      _pipePool.sort(() => Math.random() - 0.5);
-      _pipePoolIdx = 0;
+  function drawEmote(c, img, x, y, size) { // keeps wide emotes from being squashed
+    const k = size / Math.max(img.naturalWidth, img.naturalHeight);
+    const w = img.naturalWidth * k, h = img.naturalHeight * k;
+    try { c.drawImage(img, x + (size - w) / 2, y + (size - h) / 2, w, h); } catch(e) {}
+  }
+
+  // ── Game state ───────────────────────────────────────────────────────────
+  let state = 'waiting';   // waiting → playing → dying → dead
+  let bird, prevY, pipes, walkers, scroll, prevScroll, nextPipeX, nextWalkerX, score, lastGap, time, diedAt, isNewBest;
+  let best = parseInt(localStorage.getItem('flappyBest2') || '0') || 0;
+
+  function resetGame() {
+    // Death sound keeps playing on restart — only stops on game close
+    bird = { y: SKY / 2, vy: 0, rot: 0 };
+    prevY = bird.y;
+    pipes = []; walkers = [];
+    scroll = prevScroll = 0;
+    nextPipeX = W + 60 * U; nextWalkerX = W * 0.4;
+    score = 0; lastGap = null; time = 0; diedAt = 0; isNewBest = false;
+    state = 'waiting';
+    document.getElementById('flappyScore').textContent = '0';
+    document.getElementById('flappyLbOverlay')?.remove();
+  }
+
+  function flap() {
+    if (state === 'waiting') {
+      state = 'playing';
+      nextPipeX = scroll + W + 60 * U;
     }
-    if (_pipePool.length === 0) return emoteImgs[0] || null;
-    // Cycle through pool sequentially so each pipe gets a different emote
-    const img = _pipePool[_pipePoolIdx % _pipePool.length];
-    _pipePoolIdx++;
-    return img;
-  };
+    if (state === 'playing') {
+      bird.vy = FLAP;
+      try { if(!_flappyMuted){_flapSfx.volume = _flappySfxVol * 0.7; _flapSfx.currentTime = 0; _flapSfx.play().catch(()=>{});} } catch(e) {}
+    } else if (state === 'dead' && time - diedAt > 0.8) {
+      resetGame(); // the short wait stops panic taps from skipping the score screen
+    }
+  }
 
+  function die() {
+    state = 'dying'; diedAt = time;
+    bird.vy = Math.max(0, bird.vy);
+    beep(160, 0.16, 'sawtooth', 0.5, 60);
+    playFlappyDeathSfx();
+    try { profTrackScore('flappy', score); } catch(e) {}
+  }
 
-  // Game state
-  const _fMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)||window.matchMedia('(pointer:coarse)').matches;
-  // Scale factors vs. the original 680x880 design so the enlarged canvas keeps the same feel
-  const _SCALE = H/880;
-  const _SCALE_W = W/680;
-  const OBJ_SCALE = (_SCALE + _SCALE_W)/2;
-  const GRAVITY = (_fMobile ? 0.17 : 0.145) * _SCALE;
-  const FLAP    = (_fMobile ? -4.8 : -4.4) * _SCALE;
-  const PIPE_SPEED_BASE = (_fMobile ? 3.4 : 2.7) * _SCALE_W; // faster start
-  const PIPE_W = 52 * OBJ_SCALE;
-  const PIPE_GAP = 190 * 1.346925 * (H / 1180); // ~1 emote smaller; scales with canvas height so taller phone canvases play the same
-  const EMOTE_SIZE = 52 * OBJ_SCALE;
-  const BIRD_SIZE = 48 * OBJ_SCALE;
-  const GROUND_H = 60 * OBJ_SCALE;
-  // Speed ramps after score 10, caps at 2.4× base
-  function getPipeSpeed(){ return Math.min(PIPE_SPEED_BASE*3.5, PIPE_SPEED_BASE + Math.max(0,score-8)*0.07); }
-
-  let bird = { x: 80 * _SCALE_W, y: H/2, vy: 0, rot: 0 };
-  let pipes = [];
-  let score = 0;
-  let best = parseInt(localStorage.getItem('flappyBest') || '0');
-  let state = 'waiting'; // waiting | playing | dead
-  let frameCount = 0;
-  let pipeEmoteIdx = 0;
-  let _pipeSpawnTimer = 0; // counts up; spawns pipe when it hits the interval
-  let groundX = 0;
-
-  // Ground tiles (simple gradient rect)
-  // Ground emotes: spawn randomly, scroll left and despawn
-  let _gEmotes = []; // {x, size, img} — scroll left as background characters
-  let _gEmoteSpawnX = W + 40; // next spawn position (tracks when to add next emote)
-
-  function _gEmoteInPipe(x, size) {
-    // Check if this x position overlaps any pipe
+  function hitsPipe() {
     for (const p of pipes) {
-      if (x + size > p.x - 8 && x < p.x + PIPE_W + 8) return true;
+      const x = p.x - scroll;
+      const dx = BIRD_X - Math.max(x, Math.min(BIRD_X, x + PIPE_W));
+      if (Math.abs(dx) >= BIRD_R) continue;
+      // Distance to the nearest point of the top pipe and of the bottom pipe
+      const up = Math.max(0, bird.y - p.gap), down = Math.max(0, p.gap + PIPE_GAP - bird.y);
+      if (dx*dx + up*up < BIRD_R*BIRD_R || dx*dx + down*down < BIRD_R*BIRD_R) return true;
     }
     return false;
   }
 
-  function drawGround() {
-    ctx.fillStyle = '#4caf50';
-    ctx.fillRect(0, H - GROUND_H, W, GROUND_H);
-    ctx.fillStyle = '#2e7d32';
-    ctx.fillRect(0, H - GROUND_H, W, 5);
+  function step() {
+    time += STEP;
+    prevY = bird.y; prevScroll = scroll;
+    if (state === 'waiting' || state === 'playing') {
+      scroll += SPEED * STEP;
+      if (scroll + W + 80 * U > nextWalkerX) {
+        const img = nextEmote();
+        if (img) walkers.push({ x: nextWalkerX, img });
+        nextWalkerX += (110 + Math.random() * 160) * U;
+      }
+      walkers = walkers.filter(g => g.x - scroll > -60 * U);
+    }
+    if (state === 'waiting') { bird.y = SKY / 2 + Math.sin(time * 7) * 5 * U; return; }
+    if (state === 'dead') return;
+
+    bird.vy = Math.min(state === 'dying' ? MAX_FALL * 1.6 : MAX_FALL, bird.vy + GRAVITY * STEP);
+    bird.y += bird.vy * STEP;
+    // Nose up after a flap, then tips over into a dive
+    if (bird.vy < 130 * U && state === 'playing') bird.rot = Math.max(-0.38, bird.rot - 10 * STEP);
+    else bird.rot = Math.min(Math.PI / 2, bird.rot + 5.5 * STEP);
 
     if (state === 'playing') {
-      // Scroll all ground emotes left
-      _gEmotes.forEach(g => { g.x -= getPipeSpeed() * _flappyDt; });
-      // Remove ones that scrolled off screen
-      _gEmotes = _gEmotes.filter(g => g.x > -g.size - 10);
-
-      // Spawn a new emote when the last one is far enough from the right edge
-      // and we have fewer than 4 visible
-      const visible = _gEmotes.filter(g => g.x < W + g.size);
-      const rightmost = visible.length > 0 ? Math.max(...visible.map(g => g.x + g.size)) : 0;
-      // Only spawn ground emotes once images are confirmed loaded
-      if (window._flappyEmotesReady && visible.length < 2 && rightmost < W - 150 && Math.random() < 0.25) {
-        const size = Math.round((52 + Math.floor(Math.random() * 20)) * OBJ_SCALE);
-        // Always spawn off the right edge — emotes scroll in from the right
-        const spawnX = W + size + Math.random() * 40;
-        if (!_gEmoteInPipe(spawnX, size)) {
-          const tooClose = _gEmotes.some(g => Math.abs(g.x - spawnX) < g.size * 0.6 + size * 0.6);
-          if (!tooClose) {
-            const idx = Math.floor(Math.random() * emoteImgs.length);
-            _gEmotes.push({ x: spawnX, size, img: emoteImgs[idx] });
-          }
+      if (bird.y < BIRD_R) { bird.y = BIRD_R; bird.vy = Math.max(0, bird.vy); } // the top only stops you
+      while (nextPipeX - scroll < W + 10 * U) {
+        const gap = GAP_MIN + Math.random() * (GAP_MAX - GAP_MIN);
+        pipes.push({ x: nextPipeX, gap, img: nextEmote(), tex: null, scored: false });
+        nextPipeX += PIPE_EVERY;
+      }
+      pipes = pipes.filter(p => p.x - scroll > -PIPE_W - 10 * U);
+      for (const p of pipes) {
+        if (!p.scored && p.x + PIPE_W / 2 - scroll < BIRD_X) { // middle of the pipe, like the original
+          p.scored = true; score++;
+          if (score > best) { best = score; isNewBest = true; try { localStorage.setItem('flappyBest2', best); } catch(e) {} }
+          document.getElementById('flappyScore').textContent = score;
+          beep(988, 0.07, 'square', 0.18); beep(1319, 0.16, 'square', 0.18, 0, 0.07);
         }
       }
+      if (hitsPipe()) die();
     }
-
-    _gEmotes.forEach(g => {
-      if (!g.img) return;
-      const gy = H - GROUND_H - g.size + 4;
-      try { ctx.drawImage(g.img, g.x, gy, g.size, g.size); } catch(e) {}
-    });
-  }
-
-  let _lastGapY = -1;
-  function spawnPipe() {
-    const ES = EMOTE_SIZE;
-    const minTop = ES * 2;           // at least 2 emotes on top
-    const minBot = ES * 2;           // at least 2 emotes on bottom
-    const maxGapY = H - GROUND_H - PIPE_GAP - minBot;
-    let gapY;
-    if (_lastGapY < 0) {
-      gapY = minTop + Math.random() * (maxGapY - minTop);
-    } else {
-      const maxDelta = ES * 7 + PIPE_GAP * 3.5; // bigger vertical swings between pipes
-      const lo = Math.max(minTop, _lastGapY - maxDelta);
-      const hi = Math.min(maxGapY, _lastGapY + maxDelta);
-      gapY = lo + Math.random() * (hi - lo);
+    if (bird.y >= SKY - BIRD_R) {
+      bird.y = SKY - BIRD_R;
+      if (state === 'playing') die();
+      if (time - diedAt > 0.55) { state = 'dead'; diedAt = time; _showFlappyLb(score); }
     }
-    _lastGapY = gapY;
-    const eImg = _getPipeEmote();
-    pipeEmoteIdx++;
-    pipes.push({ x: W + 10, gapY, eImg, scored: false });
   }
 
-  // Pre-cached fallback image (stable, never flickers)
-  let _pipeFallbackImg = null;
-  function _getPipeFallback() {
-    if (_pipeFallbackImg && _pipeFallbackImg.complete && _pipeFallbackImg.naturalWidth > 0) return _pipeFallbackImg;
-    const loaded = emoteImgs.filter(i => i && i.complete && i.naturalWidth > 0);
-    _pipeFallbackImg = loaded.length > 0 ? loaded[0] : null;
-    return _pipeFallbackImg;
-  }
-  function drawPipeSection(img, px, py, pw, ph) {
-    if (ph <= 0) return;
-    // Use assigned image or stable fallback (never random per-frame)
-    let drawImg = (img && img.complete && img.naturalWidth > 0) ? img : _getPipeFallback();
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(px, py, pw, ph);
-    ctx.clip();
-    const rows = Math.ceil(ph / EMOTE_SIZE);
-    const cols = Math.ceil(pw / EMOTE_SIZE);
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        if (drawImg && drawImg.complete && drawImg.naturalWidth > 0) {
-          try { ctx.drawImage(drawImg, px + col * EMOTE_SIZE, py + row * EMOTE_SIZE, EMOTE_SIZE, EMOTE_SIZE); } catch(e){}
-        } else {
-          // Use a solid colour fallback while loading
-          ctx.fillStyle = '#3a2a5a';
-          ctx.fillRect(px + col * EMOTE_SIZE, py + row * EMOTE_SIZE, EMOTE_SIZE, EMOTE_SIZE);
-        }
-      }
-    }
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.fillRect(px, py, pw, ph);
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
-  }
-
-  function drawPipe(p) {
-    const topH = p.gapY;
-    const botY = p.gapY + PIPE_GAP;
-    const botH = H - GROUND_H - botY;
-    drawPipeSection(p.eImg, p.x, 0, PIPE_W, topH);
-    drawPipeSection(p.eImg, p.x, botY, PIPE_W, botH);
-  }
-
-  function drawBird() {
-    ctx.save();
-    ctx.translate(bird.x, bird.y);
-    ctx.rotate(Math.min(Math.PI/4, Math.max(-Math.PI/6, bird.rot)));
-    try {
-      ctx.drawImage(birdImg, -BIRD_SIZE/2, -BIRD_SIZE/2, BIRD_SIZE, BIRD_SIZE);
-    } catch(e) {
-      ctx.fillStyle = '#fc5c7d';
-      ctx.beginPath();
-      ctx.arc(0, 0, BIRD_SIZE/2, 0, Math.PI*2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function checkCollision() {
-    const bx1 = bird.x - BIRD_SIZE/2 + 6, bx2 = bird.x + BIRD_SIZE/2 - 6;
-    const by1 = bird.y - BIRD_SIZE/2 + 6, by2 = bird.y + BIRD_SIZE/2 - 6;
-    if (by2 >= H - GROUND_H || by1 <= 0) return true;
-    for (const p of pipes) {
-      if (bx2 < p.x || bx1 > p.x + PIPE_W) continue;
-      if (by1 < p.gapY || by2 > p.gapY + PIPE_GAP) return true;
-    }
-    return false;
-  }
-
+  // ── Sound ────────────────────────────────────────────────────────────────
   window.toggleFlappyMute = function() {
     _flappyMuted = !_flappyMuted;
     const btn = document.getElementById('flappyMuteBtn');
@@ -11906,6 +11840,20 @@ function startFlappy() {
       else { _flappyMusicPlayer?.unMute(); _flappyMusicPlayer?.setVolume(_flappyVolLevel); }
     } catch(e) {}
   };
+
+  function beep(freq, len, type, vol, toFreq, delay) {
+    if (_flappyMuted || !_flappySfxVol) return;
+    try {
+      const ac = startFlappy._ac = startFlappy._ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + len);
+      g.gain.setValueAtTime(vol * _flappySfxVol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + len);
+    } catch(e) {}
+  }
 
   // Jump SFX
   const _flapSfx = new Audio('https://badoge.github.io/soundboard/forsen/peppah/bark4.mp3');
@@ -11939,35 +11887,6 @@ function startFlappy() {
     _currentDeathSfxGlobal.play().catch(()=>{});
   }
 
-  function flap() {
-    if (state === 'waiting') { state = 'playing'; }
-    if (state === 'playing') {
-      bird.vy = FLAP;
-      try { if(!_flappyMuted){_flapSfx.volume = _flappySfxVol * 0.7; _flapSfx.currentTime = 0; _flapSfx.play().catch(()=>{});} } catch(e) {}
-    }
-    if (state === 'dead') {
-      // Only restart on click if leaderboard overlay is not visible
-      if (!document.getElementById('flappyLbOverlay')) { resetGame(); }
-    }
-  }
-
-  function resetGame() {
-    // Death sound keeps playing on restart — only stops on game close
-    bird = { x: 80, y: H/2, vy: 0, rot: 0 };
-    pipes = [];
-    score = 0;
-    frameCount = 0;
-    _pipeSpawnTimer = 0;
-    pipeEmoteIdx = Math.floor(Math.random() * emoteImgs.length);
-    _lastGapY = -1;
-    _gEmotes = []; _gEmoteSpawnX = W + 40;
-    if (document.getElementById('flappyGroundEmotes')) document.getElementById('flappyGroundEmotes').remove();
-    state = 'waiting';
-    document.getElementById('flappyScore').textContent = '0';
-    canvas._lbShown = false;
-    document.getElementById('flappyLbOverlay')?.remove();
-  }
-
   function _showFlappyLb(finalScore) {
     const modal = document.getElementById('flappyModal');
     if(!modal) return;
@@ -11975,11 +11894,11 @@ function startFlappy() {
     const div = document.createElement('div');
     div.id = 'flappyLbOverlay';
     div.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;pointer-events:auto;z-index:20;cursor:pointer';
-    div.onclick = function(e){ if(e.target===div){ div.remove(); resetGame(); } };
+    div.onclick = function(e){ if(e.target===div) resetGame(); };
     div.innerHTML = `
       <div onclick="event.stopPropagation()" style="background:rgba(8,8,20,0.97);border:1px solid #2a2a4a;border-radius:10px;padding:22px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;cursor:default">
         <div style="font-family:var(--mono,monospace);font-size:19px;font-weight:900;color:#ffd700;text-align:center;letter-spacing:1px">🏆 LEADERBOARD 🏆</div>
-        <div style="font-family:var(--mono,monospace);font-size:13px;color:#eee;font-weight:700;text-align:center">Score: <span style="color:#ffd700;font-weight:900">${finalScore}</span> · Click outside to play again without submitting</div>
+        <div style="font-family:var(--mono,monospace);font-size:13px;color:#eee;font-weight:700;text-align:center">Score: <span style="color:#ffd700;font-weight:900">${finalScore}</span> ${isNewBest?'· 🎉 New best!':'· Best: '+best}</div>
         <div style="display:flex;gap:6px">
           <input id="flappyLbName" placeholder="Enter your name" maxlength="20" required
             style="flex:1;background:#0a0a18;border:1px solid #333;color:#eee;font-family:var(--mono,monospace);font-size:14px;padding:8px 12px;border-radius:4px;outline:none;min-width:0"
@@ -12002,7 +11921,7 @@ function startFlappy() {
             localStorage.setItem('shibez_lb_name',n);
             const btnPre=document.getElementById('flappyLbSubmitBtn');
             if(btnPre){btnPre.textContent='Saving…';btnPre.disabled=true;}
-            const synced = await lbSubmit(LB_FLAPPY_KEY,n,${finalScore},''); try{profTrackScore('flappy',);}catch(e){}
+            const synced = await lbSubmit(LB_FLAPPY_KEY,n,${finalScore},''); 
             document.getElementById('flappyLbRows').innerHTML=lbRenderRows(LB_FLAPPY_KEY,${finalScore});
             lbCloudRefresh(LB_FLAPPY_KEY,'flappyLbRows',${finalScore},15);
             const btn=document.getElementById('flappyLbSubmitBtn');
@@ -12015,7 +11934,7 @@ function startFlappy() {
         <div id="flappyLbRows" style="display:flex;flex-direction:column;gap:3px;max-height:400px;overflow-y:auto">
           ${lbRenderRows(LB_FLAPPY_KEY, finalScore, 15)}
         </div>
-        <button onclick="document.getElementById('flappyLbOverlay')?.remove(); resetGame();"
+        <button id="flappyAgainBtn"
           style="background:rgba(255,255,255,0.06);border:1px solid #333;color:#eee;font-weight:700;font-family:var(--mono,monospace);font-size:13px;padding:8px;border-radius:4px;cursor:pointer">
           ▶ Play Again
         </button>
@@ -12023,156 +11942,149 @@ function startFlappy() {
     const canvasParent = canvas.parentElement;
     canvasParent.style.position = 'relative';
     canvasParent.appendChild(div);
+    div.querySelector('#flappyAgainBtn').onclick = () => resetGame();
     lbCloudRefresh(LB_FLAPPY_KEY,'flappyLbRows',finalScore,15);
   }
 
-  function drawOverlay() {
-    if (state === 'waiting') {
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fillRect(0, 0, W, H);
-      ctx.font = 'bold 30px monospace';
-      ctx.fillStyle = '#fff';
-      ctx.textAlign = 'center';
-      ctx.fillText('TAP / CLICK TO START', W/2, H/2 - 14);
-      ctx.font = 'bold 18px monospace';
-      ctx.fillStyle = '#fff';
-      ctx.fillText('Space or tap to flap!', W/2, H/2 + 24);
-      if (best > 0) {
-        ctx.font = 'bold 15px monospace';
-        ctx.fillStyle = '#fc5c7d';
-        ctx.fillText('Best: ' + best, W/2, H/2 + 52);
+  // ── Drawing ──────────────────────────────────────────────────────────────
+  const sky = ctx.createLinearGradient(0, 0, 0, SKY);
+  sky.addColorStop(0, '#4ec0ca'); sky.addColorStop(1, '#c9eef2');
+  const clouds = Array.from({ length: 6 }, (_, i) => ({
+    x: i * W / 5 + Math.random() * W / 8, y: (30 + Math.random() * 130) * U,
+    w: (40 + Math.random() * 40) * U, k: 0.08 + Math.random() * 0.08,
+  }));
+
+  function drawBackground(s) {
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, SKY);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    const span = W * 1.3;
+    for (const c of clouds) {
+      const x = ((c.x - s * c.k) % span + span) % span - W * 0.15;
+      for (const [dx, dy, rx, ry] of [[0,0,.5,.2],[-.2,-.1,.33,.17],[.2,-.08,.25,.14]]) {
+        ctx.beginPath(); ctx.ellipse(x + c.w*dx, c.y + c.w*dy, c.w*rx, c.w*ry, 0, 0, Math.PI*2); ctx.fill();
       }
     }
-    if (state === 'dead') {
-      ctx.fillStyle = 'rgba(0,0,0,0.65)';
-      ctx.fillRect(0, 0, W, H);
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 24px monospace'; ctx.fillStyle = '#fc5c7d';
-      ctx.fillText('GAME OVER', W/2, 52);
-      ctx.font = 'bold 18px monospace'; ctx.fillStyle = '#fff';
-      ctx.fillText('Score: ' + score + (score>=best?' 🏆':''), W/2, 80);
-      ctx.textAlign = 'left';
-      if(!canvas._lbShown){ canvas._lbShown=true; _showFlappyLb(score); }
+    // Hills, slower than the ground so it looks deep. The wave repeats, so no seams.
+    ctx.fillStyle = '#8fd86a';
+    ctx.beginPath(); ctx.moveTo(0, SKY);
+    for (let x = 0; x <= W + 12; x += 12) {
+      const a = (x + s * 0.25) / U;
+      ctx.lineTo(x, SKY - (30 + 14 * Math.sin(a / 38) + 8 * Math.sin(a / 17)) * U);
     }
-    // Song title — same size and color as the Score display
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillStyle = '#eee';
-    ctx.fillText(FLAPPY_MUSIC_TITLE, W/2, H - 18);
-    ctx.restore();
-    ctx.textAlign = 'left';
+    ctx.lineTo(W, SKY); ctx.closePath(); ctx.fill();
   }
 
-  let _flappyLastTime = 0;
-  let _flappyDt = 1;
+  // Each pipe is painted once (green pipe with emotes on it) and then reused.
+  const LIP = 3 * U, LIP_H = 22 * U, TW = Math.ceil(PIPE_W + LIP * 2);
+  function pipeTexture(p) {
+    if (p.tex) return p.tex;
+    const top = Math.round(p.gap), botY = Math.round(p.gap + PIPE_GAP);
+    const cv = document.createElement('canvas'); cv.width = TW; cv.height = Math.ceil(SKY);
+    const c = cv.getContext('2d');
+    const green = c.createLinearGradient(0, 0, TW, 0);
+    green.addColorStop(0, '#5a9c23'); green.addColorStop(0.25, '#b5ea6b'); green.addColorStop(1, '#4b8a1e');
+    c.lineWidth = Math.max(2, 1.6 * U); c.strokeStyle = '#2f4a16';
+    const box = (x, y, w, h) => { c.fillStyle = green; c.fillRect(x, y, w, h); c.strokeRect(x + c.lineWidth/2, y + c.lineWidth/2, w - c.lineWidth, h - c.lineWidth); };
+    const tile = PIPE_W * 0.8, tx = LIP + PIPE_W * 0.1;
+    box(LIP, -5 * U, PIPE_W, top + 5 * U);
+    if (p.img) for (let y = top - LIP_H - tile - 2 * U; y > -tile; y -= tile) drawEmote(c, p.img, tx, y, tile);
+    box(0, top - LIP_H, TW, LIP_H);
+    box(LIP, botY, PIPE_W, SKY - botY + 5 * U);
+    if (p.img) for (let y = botY + LIP_H + 2 * U; y < SKY; y += tile) drawEmote(c, p.img, tx, y, tile);
+    box(0, botY, TW, LIP_H);
+    return (p.tex = cv);
+  }
 
-  function loop(timestamp) {
+  function drawGround(s) {
+    ctx.fillStyle = '#ded895'; ctx.fillRect(0, SKY, W, H - SKY);
+    // moving stripes show the speed
+    const strip = 11 * U, w = 14 * U;
+    ctx.fillStyle = '#9ce659'; ctx.fillRect(0, SKY, W, strip);
+    ctx.fillStyle = '#73bf2e';
+    for (let x = -(s % (w * 2)) - w; x < W + w; x += w * 2) {
+      ctx.beginPath(); ctx.moveTo(x + w*0.5, SKY); ctx.lineTo(x + w*1.5, SKY); ctx.lineTo(x + w, SKY + strip); ctx.lineTo(x, SKY + strip); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#543847'; ctx.fillRect(0, SKY - U, W, 2 * U);
+    ctx.fillStyle = '#d2a84c'; ctx.fillRect(0, SKY + strip, W, 2 * U);
+    // emotes in the ground, well away from where you fly
+    for (const g of walkers) drawEmote(ctx, g.img, g.x - s, SKY + 15 * U, 27 * U);
+  }
+
+  function drawBird(y) {
+    ctx.save();
+    ctx.translate(BIRD_X, y);
+    ctx.rotate(bird.rot);
+    if (_loaded(birdImg)) drawEmote(ctx, birdImg, -BIRD_DRAW/2, -BIRD_DRAW/2, BIRD_DRAW);
+    else { ctx.fillStyle = '#f7d51d'; ctx.beginPath(); ctx.arc(0, 0, BIRD_R, 0, Math.PI*2); ctx.fill(); }
+    ctx.restore();
+  }
+
+  function text(str, y, size, color) {
+    ctx.font = `900 ${Math.round(size * U)}px monospace`;
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, size * U * 0.2); ctx.strokeStyle = '#2b2230';
+    ctx.strokeText(str, W/2, y); ctx.fillStyle = color || '#fff'; ctx.fillText(str, W/2, y);
+  }
+
+  function draw(a) { // a: how far we are between two physics steps, keeps it smooth on every screen
+    const s = prevScroll + (scroll - prevScroll) * a, y = prevY + (bird.y - prevY) * a;
+    drawBackground(s);
+    for (const p of pipes) ctx.drawImage(pipeTexture(p), Math.round(p.x - s - LIP), 0);
+    drawGround(s);
+    drawBird(y);
+    if (state === 'waiting') {
+      text('GET READY!', SKY * 0.27, 30, '#ffd84a');
+      text('Tap, click or Space to flap', SKY * 0.66, 13);
+      if (best > 0) text('Best: ' + best, SKY * 0.73, 13, '#ffd84a');
+    } else if (state !== 'dead') {
+      text(score, 58 * U, 36);
+    } else {
+      text('GAME OVER', 48 * U, 28, '#ff8a5c');
+    }
+    if (state === 'dying' && time - diedAt < 0.15) {
+      ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - (time - diedAt) / 0.15)})`; ctx.fillRect(0, 0, W, H);
+    }
+    ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(7 * U)}px monospace`;
+    ctx.fillStyle = '#6b5a2a'; ctx.fillText(FLAPPY_MUSIC_TITLE, W/2, H - 5 * U);
+  }
+
+  // ── Main loop ────────────────────────────────────────────────────────────
+  let last = 0, acc = 0;
+  function loop(now) {
     if (!_flappyRunning) return;
-    const _elapsed = _flappyLastTime ? Math.min(33, timestamp - _flappyLastTime) : 16.667;
-    _flappyDt = _elapsed / 16.667;
-    _flappyLastTime = timestamp;
-
-    // Background — sunny green field
-    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.65);
-    sky.addColorStop(0, '#5bb8f5');
-    sky.addColorStop(1, '#b8e0f7');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
-
-    // Clouds (parallax, slow scroll)
-    if (!startFlappy._clouds) {
-      startFlappy._clouds = Array.from({length: 6}, (_, i) => ({
-        x: Math.random() * W * 2, y: 20 + Math.random() * (H * 0.38),
-        w: 60 + Math.random() * 80, speed: 0.2 + Math.random() * 0.25
-      }));
-    }
-    startFlappy._clouds.forEach(cl => {
-      if (state === 'playing') cl.x -= cl.speed * _flappyDt;
-      if (cl.x + cl.w < 0) cl.x = W + cl.w;
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
-      ctx.beginPath();
-      ctx.ellipse(cl.x, cl.y, cl.w/2, cl.w/5, 0, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cl.x - cl.w*0.2, cl.y - cl.w*0.1, cl.w/3, cl.w/6, 0, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cl.x + cl.w*0.2, cl.y - cl.w*0.08, cl.w/4, cl.w/7, 0, 0, Math.PI*2); ctx.fill();
-    });
-
-    // Distant hills
-    ctx.fillStyle = '#7ecb52';
-    ctx.beginPath();
-    ctx.moveTo(0, H - GROUND_H);
-    ctx.bezierCurveTo(W*0.1, H-GROUND_H-70*OBJ_SCALE, W*0.3, H-GROUND_H-100*OBJ_SCALE, W*0.5, H-GROUND_H-50*OBJ_SCALE);
-    ctx.bezierCurveTo(W*0.7, H-GROUND_H, W*0.85, H-GROUND_H-90*OBJ_SCALE, W, H-GROUND_H-30*OBJ_SCALE);
-    ctx.lineTo(W, H-GROUND_H); ctx.closePath(); ctx.fill();
-
-    if (state === 'playing') {
-      frameCount++;
-      groundX = (groundX + getPipeSpeed() * _flappyDt) % W;
-
-      _pipeSpawnTimer += _flappyDt;
-      const _pipeInterval = Math.round(185 * (PIPE_SPEED_BASE / getPipeSpeed()));
-      if (_pipeSpawnTimer >= _pipeInterval || frameCount === 1) {
-        spawnPipe();
-        _pipeSpawnTimer = 0;
-      }
-
-      bird.vy += GRAVITY * _flappyDt;
-      bird.y  += bird.vy * _flappyDt;
-      bird.rot = bird.vy * 0.06;
-
-      for (const p of pipes) {
-        p.x -= getPipeSpeed() * _flappyDt;
-        if (!p.scored && p.x + PIPE_W < bird.x) {
-          p.scored = true; score++;
-          if (score > best) { best = score; localStorage.setItem('flappyBest', best); }
-          document.getElementById('flappyScore').textContent = score;
-        }
-      }
-      pipes = pipes.filter(p => p.x > -PIPE_W - 10);
-      if (checkCollision()) { state = 'dead'; playFlappyDeathSfx(); }
-    }
-
-    // Draw
-    pipes.forEach(drawPipe);
-    drawGround();
-    drawBird();
-
-    // Live score
-    if (state === 'playing') {
-      ctx.font = 'bold 28px monospace';
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      ctx.fillText(score, W/2 - 13, 52);
-      ctx.fillStyle = '#fff';
-      ctx.fillText(score, W/2 - 14, 50);
-    }
-
-    drawOverlay();
+    acc += last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    while (acc >= STEP) { step(); acc -= STEP; }
+    draw(acc / STEP);
     _flappyRAF = requestAnimationFrame(loop);
   }
 
-  // Input handlers
-  const onFlap = e => {
+  // ── Input: flaps the moment you press, not when you let go ───────────────
+  const onDown = e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     flap();
   };
-  canvas.addEventListener('click', onFlap);
-  canvas.addEventListener('touchstart', onFlap, { passive: false });
-
-  const onKey = e => { if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); flap(); } };
+  const onKey = e => {
+    if (e.code !== 'Space' && e.code !== 'ArrowUp') return;
+    const t = e.target;
+    if (t && t.closest && (t.closest('#flappyLbOverlay') || t.matches('input:not([type=range]),textarea'))) return; // typing a name
+    e.preventDefault();
+    if (e.repeat) return; // holding the key is one flap
+    if (t && t.blur && t !== document.body) t.blur();
+    flap();
+  };
+  canvas.addEventListener('pointerdown', onDown);
   document.addEventListener('keydown', onKey);
-
-  // Cleanup on close
   canvas._flappyCleanup = () => {
-    canvas.removeEventListener('click', onFlap);
-    canvas.removeEventListener('touchstart', onFlap);
+    canvas.removeEventListener('pointerdown', onDown);
     document.removeEventListener('keydown', onKey);
   };
 
   _flappyRunning = true;
   resetGame();
-  loop();
+  _flappyRAF = requestAnimationFrame(loop);
 }
 
 function closeFlappy() {
@@ -12189,12 +12101,6 @@ function closeFlappy() {
   try { _flappyMusicPlayer?.pauseVideo(); } catch(e) {}
   _clearHash();
 }
-
-document.addEventListener('click', e => {
-  const modal = document.getElementById('flappyModal');
-  if (modal && e.target === modal) closeFlappy();
-});
-
 
 document.addEventListener('click', e => {
   const modal = document.getElementById('flappyModal');
@@ -13461,7 +13367,7 @@ function _showSpaceLbDeath(finalScore, finalFrames, canvas) {
         localStorage.setItem('shibez_lb_name',n);
         const btnPre=document.getElementById('spaceLbSubmitBtn');
         if(btnPre){btnPre.textContent='Saving…';btnPre.disabled=true;}
-        const synced = await lbSubmit(LB_SPACE_KEY,n,${finalScore},'⏱${timeStr}'); try{profTrackScore('space',);}catch(e){}
+        const synced = await lbSubmit(LB_SPACE_KEY,n,${finalScore},'⏱${timeStr}'); try{profTrackScore('space',${finalScore});}catch(e){}
         document.getElementById('spaceLbDeathRows').innerHTML=lbRenderRows(LB_SPACE_KEY,${finalScore});
         lbCloudRefresh(LB_SPACE_KEY,'spaceLbDeathRows',${finalScore},20);
         const btn=document.getElementById('spaceLbSubmitBtn');
@@ -14166,6 +14072,7 @@ function startSpace() {
   // ── Input
   const keys={};
   const onKey=e=>{
+    if(e.target&&e.target.matches&&e.target.matches('input:not([type=range]),textarea'))return; // typing a name
     const nav=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','w','a','s','d','W','A','S','D',' ','e','E','Tab'];
     if(nav.includes(e.key))e.preventDefault();
     if(e.type==='keydown'){
@@ -18120,7 +18027,8 @@ function sync(m,l,audio){ m._l=l; let t=pos(l), p=l.pb&&l.pb.p;
   if(m instanceof HTMLMediaElement){ if(l.type==='sound')m.muted=false; setVol(m,m._mute?0:clamp(l.vol==null?1:l.vol,0,VMAX/100)); m.loop=!!l.loop;
     if(l.type==='sound'&&l.dur&&!l.loop&&t>=l.dur){ if(audio&&l.autoRemove!==false)rm(l.id); return; }
     if(m.readyState>0&&Math.abs(m.currentTime-t)>0.7) m.currentTime=t;
-    if(p&&m.paused) m.play().catch(()=>{}); else if(!p&&!m.paused) m.pause();
+    const _end=l.type==='video'&&!l.loop&&m.duration>0&&t>=m.duration-.15;   // finished: stay on the last picture, play() would start it again
+    if(_end){ if(!m.paused)m.pause(); } else if(p&&m.paused) m.play().catch(()=>{}); else if(!p&&!m.paused) m.pause();
   } else if(m.tagName==='IFRAME'&&l.yt){ const k=JSON.stringify([l.pb,l.vol,l.loop,m._mute]); if(m._k===k)return; const first=!m._k, pk=JSON.stringify([l.pb,l.loop]), seek=m._pk!==pk; m._k=k; m._pk=pk;
     const send=(f,a)=>{try{m.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),'*');}catch(e){}};
     setTimeout(()=>{ if(audio)send('setVolume',[m._mute?0:Math.min(100,Math.round((l.vol==null?1:l.vol)*100))]); if(seek||first){ send('seekTo',[(audio&&l.ao&&l.tmp)?t:pos(l),true]); send(p?'playVideo':'pauseVideo'); } },first?1800:0); }
@@ -18171,7 +18079,9 @@ window.mvObsInit=async function(){ if(window._mvObs)return; window._mvObs=1; css
   setInterval(()=>{ if(L.some(l=>l.tm&&l.tm.run))go(); },250);   // running stopwatch / countdown layers
   addEventListener('message',e=>{ let d=e.data; if(typeof d==='string'){ try{d=JSON.parse(d);}catch(_){return;} } if(!d||d.namespace!=='twitch-embed-player-proxy'||d.eventName!=='UPDATE_STATE')return; const p=d.params||{};
     for(const id in (st._els||{})){ const f=st._els[id]._m; if(!f||f.contentWindow!==e.source)continue; const cur=+p.currentTime||0, dur=+p.duration||0, hasPb=p.playback!=null, pl=hasPb?(/^(playing|buffering)$/i.test(String(p.playback))&&!p.ended):undefined, plCh=hasPb&&pl!==f._twP; if(hasPb){ f._twNow=pl; f._twE=!!p.ended; }
-      if((Date.now()-(f._twW||0)>3000&&(Math.abs((f._twC==null?-99:f._twC)-cur)>=1||dur!==f._twD))||plCh){ f._twW=Date.now(); f._twC=cur; f._twD=dur; f._twP=pl; stageDoc().update({['layers.'+id+'.tw']:Object.assign({cur,dur,at:Date.now()},hasPb?{pl}:{})}).catch(()=>{}); } } });   // tell the board how far in we are, so it can draw a skip slider new ResizeObserver(go).observe(st); setInterval(go,1000);
+      if((Date.now()-(f._twW||0)>3000&&(Math.abs((f._twC==null?-99:f._twC)-cur)>=1||dur!==f._twD))||plCh){ f._twW=Date.now(); f._twC=cur; f._twD=dur; f._twP=pl; stageDoc().update({['layers.'+id+'.tw']:Object.assign({cur,dur,at:Date.now()},hasPb?{pl}:{})}).catch(()=>{}); } } });   // tell the board how far in we are, so it can draw a skip slider
+  new ResizeObserver(go).observe(st);
+  setInterval(()=>L.forEach(l=>{ const el=l.type==='page'&&st._els&&st._els[l.id]; if(el)sync(el._m,l,true); }),1000);   // keeps Twitch players in step; videos are left alone so they never stutter
   { const key=new URLSearchParams(location.search).get('key'); try{ if(key)await _siteSignIn('/obs',{key}); }catch(e){ console.warn('OBS key refused:',e.message); } }
   await authed(); stageDoc().onSnapshot(s=>{ const d=s.data()||{}; st._panic=!!d.panic; L=toList(d); go(); },e=>console.warn(e));
   const beat=()=>_wmDb.collection('modview').doc('safety').set({online:true,at:Date.now()},{merge:true}).catch(()=>{});
@@ -19010,7 +18920,7 @@ window.mvRenderBoard=async function(app){ css();
         await task; const url=await task.snapshot.ref.getDownloadURL(); const id=uid();
         await libCol().doc(id).set({type,name:f.name.replace(/\.[^.]+$/,''),url,path,ar,dur,safe,by:S.name,at:Date.now()}); msg('Uploaded '+f.name+' → '+({image:'Images',gif:'Emotes',video:'Videos',sound:'Sounds'})[type]+' (also shown in All)'); if(S.filter!=='all'&&!mf({type}))setFilter('all'); announce('uploaded '+f.name);
       }catch(e){ let sr=''; try{ const r=e.customData&&e.customData.serverResponse; if(r){ const j=JSON.parse(r); sr=((j.error&&(j.error.code+' '+(j.error.message||j.error.status)))||r); } }catch(_){ sr=String((e.customData&&e.customData.serverResponse)||'').slice(0,160); }
-        msg('Upload failed: '+(e.code||e.message)+(sr?' · server says: '+sr:'')+' · bucket: '+(firebase.app().options.storageBucket||'?')+(e.code==='storage/unknown'?' · Usually: Storage not set up, wrong bucket name in the config, or the Firebase plan. F12 > Network tab shows the real HTTP status (404 = bucket, 403 = rules / plan)':'')); console.error('Upload error', e.code, e.customData&&e.customData.serverResponse, e); } } }
+        msg(e.code==='storage/unknown'||e.code==='storage/retry-limit-exceeded'?'Upload is off: file storage isn\'t turned on for this site. Put the file on imgur or catbox.moe and paste its link here instead.':'Upload failed: '+(e.code||e.message)+(sr?' · server says: '+sr:'')); console.error('Upload error', e.code, e.customData&&e.customData.serverResponse, e); } } }
   $('#mvUp').onclick=()=>$('#mvFile').click(); $('#mvFile').onchange=e=>{upload([...e.target.files]);e.target.value='';};
   addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>{ const dt=e.dataTransfer; if(dt&&dt.files.length){e.preventDefault();upload([...dt.files]);return;}
     if(!dt||(e.target&&e.target.closest&&e.target.closest('input,textarea,[contenteditable]')))return;   // text boxes take dropped text themselves
