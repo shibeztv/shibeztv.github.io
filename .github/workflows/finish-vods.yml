@@ -1,0 +1,37 @@
+name: Finish YouTube VODs
+
+on:
+  schedule:
+    # twice an hour
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'Test only: show what would happen, change nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finish-vods
+  cancel-in-progress: false
+
+jobs:
+  finish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Finish VODs
+        env:
+          DRY: ${{ inputs.dry || 'false' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          DISCORD_WEBHOOK: ${{ secrets.VOD_DISCORD_WEBHOOK }}
+        run: node automation/finish-vods.mjs
