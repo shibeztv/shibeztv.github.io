@@ -8,6 +8,7 @@ const CHANNEL_ID = 'UCsJoyr8GhW77MFEtMSPwFQg';                 // Shibez Vods
 const PLAYLIST_ID = 'PLnAUaB-CLS0kD1t2Rd0M_ZfqJqo-M6omS';      // Unedited Twitch VODs
 const OK_BLOCKED = ['RU', 'BY'];                               // blocks in these countries are ignored
 const WAIT_HOURS = 2;                                          // time for YouTube's music check before going public
+const STUCK_HOURS = 24;                                        // still not processed after this long = tell me
 const WATCH_DAYS = 14;                                         // how long a video is looked after
 const GQL_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';        // Twitch's public web id, no secret
 const CHAPTERS_HASH = '71835d5ef425e154bf282453a926d99b328cdc5e32f36d3a209d0f4778b41203';
@@ -20,7 +21,7 @@ Reels: https://www.instagram.com/shibez.twitch
 
 #gaming #game #twitch #twitchstreamer #streamer #drama #epic #shorts #shortreels #viral #funny #memes #forsen #xqc #shibez #nymn #mizkif #shroud #pokelawls #moonmoon at https://www.twitch.tv/shlbez`;
 // Small notes to itself, kept in the video's tags
-const T = { check: 'vod-check', live: 'vod-live', blocked: 'vod-blocked' };
+const T = { check: 'vod-check', live: 'vod-live', blocked: 'vod-blocked', double: 'vod-double', stuck: 'vod-stuck' };
 
 const DAY = 864e5;
 const HAS_DATE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.]+\d{1,2}[\s,.]+\d{4}\s*$/i;
@@ -132,14 +133,37 @@ export async function run(env = process.env, now = Date.now()) {
   const videos = (await latestVideos()).filter(v => v.snippet.channelId === CHANNEL_ID && now - Date.parse(v.snippet.publishedAt) < WATCH_DAYS * DAY);
   const vods = await twitchVods();
   let failed = 0;
+  // Which stream is already on YouTube? Every other video of the same stream is an accidental double.
+  const taken = new Map(), sameLength = (v, vod) => Math.abs(vod.lengthSeconds - seconds(v.contentDetails?.duration)) <= 3 && Date.parse(vod.recordedAt) < Date.parse(v.snippet.publishedAt);
+  const broken = v => ['rejected', 'failed', 'deleted'].includes(v.status.uploadStatus);
+  for (const v of videos) {
+    const tags = v.snippet.tags || [];
+    if (broken(v) || !([T.check, T.live, T.blocked].some(t => tags.includes(t)) || HAS_DATE.test(v.snippet.title))) continue;
+    for (const vod of vods) if (sameLength(v, vod)) taken.set(vod.id, v.id);
+  }
   for (const v of videos) try {
     const tags = v.snippet.tags || [], name = `"${v.snippet.title}" (${v.id})`, link = `https://studio.youtube.com/video/${v.id}/copyright`;
     const mine = Object.values(T).find(t => tags.includes(t));
-    if (!mine) {
+    if (!mine || mine === T.double || mine === T.stuck) {
       if (HAS_DATE.test(v.snippet.title)) { say(`- ${name}: you finished this one yourself, left alone`); continue; }
-      if (v.status.uploadStatus === 'uploaded') { say(`- ${name}: YouTube is still processing it`); continue; }
+      if (v.status.uploadStatus === 'uploaded' || broken(v)) {
+        const old = now - Date.parse(v.snippet.publishedAt) > STUCK_HOURS * 36e5;
+        if (!broken(v) && !old) { say(`- ${name}: YouTube is still processing it`); continue; }
+        if (mine === T.stuck) { say(`- ${name}: failed or stuck, you were told already`); continue; }
+        if (!dry) await save(v, { tags: swapTag(v, T.stuck) }); // first the note, so you get only one mail
+        alerts.push(`${name} ${broken(v) ? 'failed on YouTube' : `is still not processed after ${STUCK_HOURS} hours`}. Delete it in YouTube Studio and export the VOD again: https://studio.youtube.com/video/${v.id}/edit`);
+        continue;
+      }
       const vod = findVod(v, vods);
       if (!vod) { say(`- ${name}: no Twitch VOD with the same length, left alone`); continue; }
+      const first = taken.get(vod.id);
+      if (first && first !== v.id) {
+        if (mine === T.double) { say(`- ${name}: double of ${first}, left alone`); continue; }
+        if (!dry) await save(v, { tags: swapTag(v, T.double) });
+        alerts.push(`${name} is the same stream as https://youtu.be/${first} , so it was left as it is (${v.status.privacyStatus}). If you do not need it, delete it in YouTube Studio: https://studio.youtube.com/video/${v.id}/edit`);
+        continue;
+      }
+      taken.set(vod.id, v.id);
       const games = await twitchGames(vod), title = makeTitle(v.snippet.title, vod.recordedAt);
       say(`- ${name}\n  new title: ${title}\n  games: ${games.map(g => g.label).join(', ') || 'none'}\n  playlist: Unedited Twitch VODs`);
       if (!dry) {
