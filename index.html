@@ -1278,6 +1278,7 @@
     margin-top: 14px;
     margin-bottom: 20px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
   }
@@ -3091,15 +3092,53 @@ body.is-admin .grid-card-parts{left:40px}
   // (auth/too-many-requests). Caching the in-flight promise here means every
   // concurrent caller awaits the SAME sign-in instead of starting a new one.
   let _wmAuthPromise = null;
+  // Firebase restores a saved login a moment after the page loads. Wait for that
+  // first, or the anonymous sign-in below would replace a mod's real login.
+  const _wmAuthReady = new Promise(res => { let off = null; off = _wmAuth.onAuthStateChanged(u => { res(u); if (off) off(); }, () => res(null)); });
   async function _ensureWmAuth() {
+    await _wmAuthReady;
     if (_wmAuth.currentUser) return _wmAuth.currentUser;
     if (!_wmAuthPromise) {
-      _wmAuthPromise = _wmAuth.signInAnonymously().catch(e => {
-        _wmAuthPromise = null; // allow a retry on the next call instead of caching a rejection forever
-        throw e;
-      });
+      _wmAuthPromise = _wmAuth.signInAnonymously().then(r => r.user).finally(() => { _wmAuthPromise = null; });
     }
     return _wmAuthPromise;
+  }
+
+  // ── Real logins ──────────────────────────────────────────────────────────
+  // The Worker checks the Twitch login and gives back a Firebase login that says
+  // who this is. What each person may do is decided by the Firestore rules and
+  // the Worker; the checks in this page only decide which buttons to show.
+  const _SITE_API = 'https://muddy-river-0109.shibezvods.workers.dev';
+  const _OWNER_TWITCH_ID = '241530558';
+  async function _siteSignIn(path, payload) {
+    const r = await fetch(_SITE_API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.token) throw new Error(d.error || 'Login failed');
+    await _wmAuthReady;
+    if (_wmAuthPromise) { try { await _wmAuthPromise; } catch (e) {} }
+    await _wmAuth.signInWithCustomToken(d.token);
+  }
+  const _siteLogin = twitchToken => _siteSignIn('/auth', { token: twitchToken }).then(_siteIdentity);
+  async function _siteClaims() {
+    await _wmAuthReady;
+    const u = _wmAuth.currentUser;
+    if (!u || u.isAnonymous) return {};
+    try { return (await u.getIdTokenResult()).claims || {}; } catch (e) { return {}; }
+  }
+  async function _siteIdentity() {
+    const c = await _siteClaims();
+    return c.tw ? { id: c.tw, login: c.login || '' } : null;
+  }
+  // true / false, or null when it could not be checked (offline).
+  let _siteModCache = { uid: '', ok: false, at: 0 };
+  async function _siteIsMod() {
+    const me = await _siteIdentity();
+    if (!me) return false;
+    if (me.id === _OWNER_TWITCH_ID) return true;
+    if (_siteModCache.uid === me.id && Date.now() - _siteModCache.at < 60000) return _siteModCache.ok;
+    try { await _wmDb.collection('config').doc('modviewAccess').get({ source: 'server' }); _siteModCache = { uid: me.id, ok: true, at: Date.now() }; }
+    catch (e) { if (e.code !== 'permission-denied') return null; _siteModCache = { uid: me.id, ok: false, at: Date.now() }; }
+    return _siteModCache.ok;
   }
 
   // Small standalone hasher — kept for anything that still wants a password hash
@@ -5377,14 +5416,40 @@ function lbCloudRefresh(key, elId, highlightScore, limit){
     if (el) el.innerHTML = lbRenderRows(key, highlightScore, limit);
   });
 }
+// Adds ONE score to the shared board. Reads the newest board first, so two
+// people submitting together can't wipe each other's score.
+async function lbCloudAdd(key, entry){
+  if (typeof _wmDb === 'undefined') return false;
+  try {
+    await _ensureWmAuth();
+    const ref = _wmDb.collection('leaderboards').doc(key);
+    const board = await _wmDb.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      const old = snap.exists ? (snap.data().entries || []) : [];
+      let next = old.slice();
+      if (next.length >= 100) {
+        if (entry.score <= next[next.length - 1].score) return old; // didn't make the board
+        next.pop();
+      }
+      next.push(entry);
+      next.sort((a,b)=>b.score-a.score);
+      tx.set(ref, { entries: next, last: entry });
+      return next;
+    });
+    lbSave(key, _lbMerge(board, lbLoad(key)));
+    return true;
+  } catch(e) {
+    console.error('[leaderboard] could not save score to the shared board "' + key + '":', e.code || e.message || e);
+    return false;
+  }
+}
 async function lbSubmit(key,name,score,extra){
+  const entry={name:(name||'Anonymous').slice(0,20).trim()||'Anonymous',score:Number(score)||0,extra:String(extra||'').slice(0,60),date:Date.now()};
   const entries=lbLoad(key);
-  entries.push({name:(name||'Anonymous').slice(0,20).trim()||'Anonymous',score,extra:extra||'',date:Date.now()});
+  entries.push(entry);
   entries.sort((a,b)=>b.score-a.score);
-  const capped = entries.slice(0,100);
-  lbSave(key,capped);
-  const synced = await lbCloudPush(key, capped); // waits so callers can show real online/offline status
-  return synced;
+  lbSave(key,entries.slice(0,100));
+  return lbCloudAdd(key, entry); // waits so callers can show real online/offline status
 }
 function lbRenderRows(key,highlightScore,limit){
   const entries=lbLoad(key);
@@ -5466,12 +5531,23 @@ function _profSet(field, val) {
 // video, scores, etc.) is mirrored to Firestore so it follows them across
 // devices/browsers instead of being stuck in one browser's localStorage. ──
 let _profSyncTimer = null;
+// Cloud profiles can only be opened by their owner. People who logged in before
+// this existed are upgraded with the Twitch login they already have.
+let _profUpgrade = null;
+async function _profCloudReady(p) {
+  let me = await _siteIdentity();
+  if (!me && p.token) {
+    _profUpgrade = _profUpgrade || _siteLogin(p.token).catch(e => { console.warn('[profile] log in again to sync:', e.message); return null; });
+    me = await _profUpgrade;
+  }
+  return !!me && me.id === String(p.id);
+}
 function _profQueueCloudSync() {
   if (!_profUser?.id || typeof _wmDb === 'undefined') return;
   clearTimeout(_profSyncTimer);
-  _profSyncTimer = setTimeout(() => {
+  _profSyncTimer = setTimeout(async () => {
     const p = _profLoad();
-    if (!p || !p.id) return;
+    if (!p || !p.id || !(await _profCloudReady(p))) return;
     const { token, ...safe } = p; // never store the OAuth token in the shared doc
     _wmDb.collection('users').doc(p.id).set(safe, { merge: true })
       .catch(e => console.warn('[profile] cloud sync failed:', e));
@@ -5519,6 +5595,7 @@ function _profMergeProfiles(local, cloud) {
 async function _profSyncFromCloud(id) {
   if (!id || typeof _wmDb === 'undefined') return;
   try {
+    if (!(await _profCloudReady(_profLoad() || {}))) return;
     const snap = await _wmDb.collection('users').doc(id).get();
     if (!snap.exists) { _profQueueCloudSync(); return; } // nothing in the cloud yet — push what we have
     const cloud = snap.data();
@@ -5570,6 +5647,8 @@ function profTwitchLogin() {
 }
 function profLogout() {
   localStorage.removeItem(_PROF_KEY);
+  localStorage.removeItem('mv_user');
+  _wmAuth.signOut().catch(()=>{});
   _profUser = null;
   const img = document.getElementById('profileAvatarImg');
   if(img) img.src = 'https://static-cdn.jtvnw.net/jtv_user_pictures/629b51ce-483d-4cf8-a1c4-c9a56074e6a7-profile_image-70x70.png';
@@ -5620,6 +5699,7 @@ async function _profHandleOAuthCallback(token) {
       token,
       joinedSite: existing.joinedSite || Date.now(),
     };
+    try { await _siteLogin(token); } catch(e) { console.warn('[profile] site login failed:', e.message); }
     _profSave(updated);
     _profUser = updated;
 
@@ -5781,8 +5861,8 @@ function shibezProfileOpen() {
     return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1a1a1a">
       <span style="font-size:16px;width:20px">${icon}</span>
       <span style="font-family:var(--mono,monospace);font-size:11px;color:#aaa;flex:1">${name}</span>
-      <span style="font-family:var(--mono,monospace);font-size:11px;color:#ffd700">🏆 ${s.best}</span>
-      <span style="font-family:var(--mono,monospace);font-size:10px;color:#bbb">${s.plays} plays</span>
+      <span style="font-family:var(--mono,monospace);font-size:11px;color:#ffd700">🏆 ${escHtml(s.best)}</span>
+      <span style="font-family:var(--mono,monospace);font-size:10px;color:#bbb">${escHtml(s.plays)} plays</span>
     </div>`;
   };
 
@@ -5880,10 +5960,10 @@ function shibezProfileOpen() {
   content.innerHTML = `
     <!-- Header -->
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid #1a1a2a">
-      <img src="${p.avatar}" style="width:56px;height:56px;border-radius:50%;border:2px solid #9146ff">
+      <img src="${escHtml(p.avatar)}" style="width:56px;height:56px;border-radius:50%;border:2px solid #9146ff">
       <div>
-        <div style="font-family:var(--mono,monospace);font-size:16px;font-weight:900;color:#fff">${p.displayName}</div>
-        <div style="font-family:var(--mono,monospace);font-size:10px;color:#9146ff;margin-top:2px">@${p.login}</div>
+        <div style="font-family:var(--mono,monospace);font-size:16px;font-weight:900;color:#fff">${escHtml(p.displayName)}</div>
+        <div style="font-family:var(--mono,monospace);font-size:10px;color:#9146ff;margin-top:2px">@${escHtml(p.login)}</div>
         <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
           ${p.followedAt ? `<span style="font-family:var(--mono,monospace);font-size:9px;background:rgba(145,70,255,0.15);border:1px solid rgba(145,70,255,0.3);color:#a78bfa;padding:2px 8px;border-radius:10px">💜 Following${followMonths!==null?' · '+followMonths+'mo':''}</span>` : '<span style="font-family:var(--mono,monospace);font-size:9px;color:#bbb">Not following</span>'}
           ${subLabel ? `<span style="font-family:var(--mono,monospace);font-size:9px;background:rgba(145,70,255,0.25);border:1px solid #9146ff;color:#e9d5ff;padding:2px 8px;border-radius:10px">⭐ Sub ${subLabel}</span>` : ''}
@@ -5894,7 +5974,7 @@ function shibezProfileOpen() {
     <!-- Stats grid -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px">
       ${_statBox('⏱','Time on site', _fmtTime(p.timeMs))}
-      ${_statBox('👋','Visits', (p.visitCount||1).toString())}
+      ${_statBox('👋','Visits', String(Number(p.visitCount)||1))}
       ${_statBox('📅','Member since', _fmtDate(p.joinedSite ? new Date(p.joinedSite).toISOString() : null))}
       ${p.followedAt ? _statBox('📺','Following since', _fmtDate(p.followedAt)) : ''}
     </div>
@@ -5927,8 +6007,8 @@ function shibezProfileOpen() {
         <div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #1a1a1a;align-items:center">
           <span style="font-size:14px">📺</span>
           <div style="flex:1;min-width:0">
-            <div style="font-family:var(--mono,monospace);font-size:11px;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.title||'Stream'}</div>
-            <div style="font-family:var(--mono,monospace);font-size:9px;color:#bbb">${s.date||''}</div>
+            <div style="font-family:var(--mono,monospace);font-size:11px;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(s.title||'Stream')}</div>
+            <div style="font-family:var(--mono,monospace);font-size:9px;color:#bbb">${escHtml(s.date||'')}</div>
           </div>
         </div>`).join('')}
     </div>` : ''}
@@ -7168,7 +7248,7 @@ function renderPage() {
       : (dominantGame ? `https://static-cdn.jtvnw.net/ttv-boxart/${encodeURIComponent(boxArtQueryName(dominantGame))}-144x192.jpg` : '');
     const gameIcon = dominantGame
       ? (boxArtSrc
-          ? `<button type="button" class="grid-card-game-icon" title="${escHtml(dominantGame)}" onclick="event.preventDefault();event.stopPropagation();selectGridChapter(${globalIdx},${dominantGameT})"><img src="${boxArtSrc}" alt="${escHtml(dominantGame)}" loading="lazy" onerror="handleBoxArtError(this,'${escHtml(dominantGame).replace(/'/g,"\\'")}')"></button>`
+          ? `<button type="button" class="grid-card-game-icon" title="${escHtml(dominantGame)}" onclick="event.preventDefault();event.stopPropagation();selectGridChapter(${globalIdx},${dominantGameT})"><img src="${boxArtSrc}" alt="${escHtml(dominantGame)}" loading="lazy" onerror="handleBoxArtError(this,'${jsAttr(dominantGame)}')"></button>`
           : '') // cached as null (confirmed no box art) — don't even render a broken <img>
       : '';
     const chapChip = chapCount ? `<div class="grid-card-chapters-wrap">
@@ -7394,7 +7474,7 @@ function _populateGameFilterOptions() {
   // small images is cheap enough that it isn't worth that risk.
   const itemHtml = (name, label, hours) => {
     const boxArtSrc = name ? chapterBoxArtSrc(name) : '';
-    const thumb = boxArtSrc ? `<img src="${boxArtSrc}" onerror="handleBoxArtError(this,'${escHtml(name).replace(/'/g,"\\'")}')" alt="">` : (name ? _gamePlaceholderHtml(name) : '');
+    const thumb = boxArtSrc ? `<img src="${boxArtSrc}" onerror="handleBoxArtError(this,'${jsAttr(name)}')" alt="">` : (name ? _gamePlaceholderHtml(name) : '');
     const activeCls = _selectedGameFilter === name ? ' active' : '';
     return `<button type="button" class="game-filter-item${activeCls}" data-game="${escHtml(name)}" onclick="handleGameFilterItemClick(this)">
       <span class="gf-thumb">${thumb}</span>
@@ -7608,7 +7688,7 @@ function toggleGridChapDropdown(evt, globalIdx) {
     uniqueGames.forEach((g) => {
       const label = translateGameLabel(g.label);
       const boxArtSrc = chapterBoxArtSrc(label);
-      const thumb = boxArtSrc ? `<img src="${boxArtSrc}" alt="" loading="lazy" onerror="handleBoxArtError(this,'${escHtml(label).replace(/'/g,"\\'")}')">` : '';
+      const thumb = boxArtSrc ? `<img src="${boxArtSrc}" alt="" loading="lazy" onerror="handleBoxArtError(this,'${jsAttr(label)}')">` : '';
       html += `<button class="chapter-item" onclick="event.stopPropagation();selectGridChapter(${globalIdx},${g.t})">
         <span class="chap-thumb">${thumb}</span>
         <span class="chap-info"><span class="chap-label">${escHtml(label)}</span></span>
@@ -7626,7 +7706,7 @@ function toggleGridChapDropdown(evt, globalIdx) {
       const end = chapters[i + 1]?.t ?? (s.totalDuration || g.t);
       const dur = Math.max(0, end - g.t);
       const boxArtSrc = chapterBoxArtSrc(label);
-      const thumb = boxArtSrc ? `<img src="${boxArtSrc}" alt="" loading="lazy" onerror="handleBoxArtError(this,'${escHtml(label).replace(/'/g,"\\'")}')">` : '';
+      const thumb = boxArtSrc ? `<img src="${boxArtSrc}" alt="" loading="lazy" onerror="handleBoxArtError(this,'${jsAttr(label)}')">` : '';
       html += `<button class="chapter-item" onclick="event.stopPropagation();selectGridChapter(${globalIdx},${g.t})">
         <span class="chap-thumb">${thumb}</span>
         <span class="chap-info">
@@ -7791,13 +7871,24 @@ function onYouTubeIframeAPIReady() {
 //      real source of truth.
 const CHAPTER_CACHE_KEY = 'shibez_chapter_cache_v1';
 const CHAPTER_CLOUD_COLLECTION = 'chapterCache';
+// Chapter entries are shared through the cloud: force every start time to be a
+// number and every label to be text before anything on the page uses them.
+function _cleanChapterEntry(e) {
+  if (!e || typeof e !== 'object' || !Array.isArray(e.games)) return null;
+  return { ...e, games: e.games.filter(g => g && typeof g === 'object').map(g => {
+    const c = { ...g, label: String(g.label == null ? '' : g.label).slice(0, 200), t: Math.max(0, Number(g.t) || 0) };
+    if (g.partIdx != null) c.partIdx = Math.max(0, parseInt(g.partIdx, 10) || 0);
+    return c;
+  }) };
+}
 let _chapterCache = {};
 // VODs already given one recency-recheck attempt this page load — prevents
 // enrichVisiblePageChapters from re-triggering itself forever via its own
 // renderPage() call after a successful fetch (a recent VOD would otherwise
 // keep re-qualifying for "recheck" every single time the grid re-renders).
 const _recheckedThisSession = new Set();
-try { _chapterCache = JSON.parse(localStorage.getItem(CHAPTER_CACHE_KEY) || '{}'); } catch(e) { _chapterCache = {}; }
+try { _chapterCache = JSON.parse(localStorage.getItem(CHAPTER_CACHE_KEY) || '{}') || {}; } catch(e) { _chapterCache = {}; }
+for (const k in _chapterCache) { const c = _cleanChapterEntry(_chapterCache[k]); if (c) _chapterCache[k] = c; else delete _chapterCache[k]; }
 
 function _saveChapterCache() {
   try { localStorage.setItem(CHAPTER_CACHE_KEY, JSON.stringify(_chapterCache)); } catch(e) {
@@ -7810,7 +7901,7 @@ function _saveChapterCache() {
 async function _chapterCloudPush(vodId, entry) {
   if (typeof _wmDb === 'undefined') return false;
   try {
-    if (typeof _ensureWmAuth !== 'undefined') await _ensureWmAuth();
+    if (!(await _siteIsMod())) return false; // visitors keep it in their own browser; the bot and mods save it for everyone
     await _wmDb.collection(CHAPTER_CLOUD_COLLECTION).doc(vodId).set(entry);
     return true;
   } catch(e) {
@@ -7852,7 +7943,8 @@ async function _chapterCloudPull() {
     const snap = await _wmDb.collection(CHAPTER_CLOUD_COLLECTION).get();
     let added = 0;
     snap.forEach(doc => {
-      const cloud = doc.data();
+      const cloud = _cleanChapterEntry(doc.data());
+      if (!cloud) return;
       const local = _chapterCache[doc.id];
       if (!local || _chapterEntryIsBetter(cloud, local)) { _chapterCache[doc.id] = cloud; added++; }
     });
@@ -9118,7 +9210,7 @@ function renderSegments(stream) {
       const origIdx = raw.indexOf(g);
       const label   = translateGameLabel(g.label);
       const boxArtSrc = chapterBoxArtSrc(label);
-      const thumb = boxArtSrc ? `<img src="${boxArtSrc}" alt="" loading="lazy" onerror="handleBoxArtError(this,'${escHtml(label).replace(/'/g,"\\'")}')">` : '';
+      const thumb = boxArtSrc ? `<img src="${boxArtSrc}" alt="" loading="lazy" onerror="handleBoxArtError(this,'${jsAttr(label)}')">` : '';
       chapHtml += `<button class="chapter-item" data-orig-idx="${origIdx}" onclick="jumpToSegment(${origIdx});closeChaptersDropdown()">
         <span class="chap-thumb">${thumb}</span>
         <span class="chap-info"><span class="chap-label">${escHtml(label)}</span></span>
@@ -9140,7 +9232,7 @@ function renderSegments(stream) {
       }
 
       const boxArtSrc = chapterBoxArtSrc(label);
-      const thumb = boxArtSrc ? `<img src="${boxArtSrc}" alt="" loading="lazy" onerror="handleBoxArtError(this,'${escHtml(label).replace(/'/g,"\\'")}')">` : '';
+      const thumb = boxArtSrc ? `<img src="${boxArtSrc}" alt="" loading="lazy" onerror="handleBoxArtError(this,'${jsAttr(label)}')">` : '';
       chapHtml += `<button class="chapter-item" data-orig-idx="${origIdx}" onclick="jumpToSegment(${origIdx});closeChaptersDropdown()">
         <span class="chap-thumb">${thumb}</span>
         <span class="chap-info">
@@ -9484,7 +9576,7 @@ function _updateGameBar() {
   const st = _gameBarStats(game);
   if (!st.items.length) { bar.classList.remove('show'); bar.innerHTML = ''; return; }
   const art = chapterBoxArtSrc(game);
-  const thumb = art ? `<img src="${art}" alt="" onerror="handleBoxArtError(this,'${escHtml(game).replace(/'/g, "\\'")}')">` : _gamePlaceholderHtml(game);
+  const thumb = art ? `<img src="${art}" alt="" onerror="handleBoxArtError(this,'${jsAttr(game)}')">` : _gamePlaceholderHtml(game);
   const orderLabel = _gameQueueOrder === 'asc' ? 'Oldest first' : 'Newest first';
   bar.innerHTML = `
     <div class="gwb-thumb">${thumb}</div>
@@ -9857,9 +9949,9 @@ function rerenderVisibleChat() {
     if (!msg || msg.isSystem) return;
     const timeStr = formatChatTime(msg.offset);
     const badgeHtml = (msg.badges||[]).slice(0,2).map(b => resolveBadgeUrl(b)).filter(Boolean)
-      .map(url_b => `<img src="${url_b[0]}" class="chat-badge" alt="${url_b[1]}" title="${url_b[1]}">`).join('');
+      .map(url_b => `<img src="${escHtml(url_b[0])}" class="chat-badge" alt="${escHtml(url_b[1])}" title="${escHtml(url_b[1])}">`).join('');
     const timeHtml = showTimestamps ? `<span class="chat-msg-time" title="Jump to ${timeStr}">${timeStr}</span>` : '';
-    div.innerHTML = `${timeHtml}${badgeHtml}<span class="chat-msg-user" style="color:${msg.color||'#9146ff'}">${escHtml(msg.user)}</span><span class="chat-msg-text">: ${parseMessageText(msg.text)}</span>`;
+    div.innerHTML = `${timeHtml}${badgeHtml}<span class="chat-msg-user" style="color:${escHtml(msg.color||'#9146ff')}">${escHtml(msg.user)}</span><span class="chat-msg-text">: ${parseMessageText(msg.text)}</span>`;
   });
 }
 
@@ -9870,7 +9962,7 @@ function appendChatMsg(msg) {
     const div = document.createElement('div');
     div.style.cssText = 'padding:6px 10px;margin:4px 0;background:rgba(255,68,68,0.12);border-left:2px solid #ff4444;font-family:var(--mono);font-size:10px;color:#ff8888;letter-spacing:0.3px';
     const emoteImg = '<img src="https://cdn.7tv.app/emote/01JR5BY0FD27R60QR1ZR39Z5M5/1x.webp" style="height:18px;width:auto;vertical-align:middle;margin-right:5px">';
-    div.innerHTML = emoteImg + msg.text;
+    div.innerHTML = emoteImg + escHtml(msg.text);
     box.appendChild(div);
     if (autoScroll) scrollChatToBottom();
     return;
@@ -9887,9 +9979,9 @@ function appendChatMsg(msg) {
   const displayOffset = Math.max(0, msg.offset);
   const timeStr = formatChatTime(msg.offset);
   const badgeHtml = (msg.badges||[]).slice(0,2).map(b => resolveBadgeUrl(b)).filter(Boolean)
-    .map(url_b => `<img src="${url_b[0]}" class="chat-badge" alt="${url_b[1]}" title="${url_b[1]}">`).join('');
+    .map(url_b => `<img src="${escHtml(url_b[0])}" class="chat-badge" alt="${escHtml(url_b[1])}" title="${escHtml(url_b[1])}">`).join('');
   const timeHtml = showTimestamps ? `<span class="chat-msg-time" title="Jump to ${timeStr}">${timeStr}</span>` : '';
-  div.innerHTML = `${timeHtml}${badgeHtml}<span class="chat-msg-user" style="color:${msg.color||'#9146ff'}">${escHtml(msg.user)}</span><span class="chat-msg-text">: ${parseMessageText(msg.text)}</span>`;
+  div.innerHTML = `${timeHtml}${badgeHtml}<span class="chat-msg-user" style="color:${escHtml(msg.color||'#9146ff')}">${escHtml(msg.user)}</span><span class="chat-msg-text">: ${parseMessageText(msg.text)}</span>`;
   // Click TIMESTAMP to seek
   const timeEl = div.querySelector('.chat-msg-time');
   if (timeEl) timeEl.addEventListener('click', () => {
@@ -10419,6 +10511,12 @@ function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
+// For text placed inside a quoted JS string inside an HTML attribute,
+// e.g. onclick="fn('${jsAttr(name)}')" — escapes for JS first, then for HTML.
+function jsAttr(s) {
+  return escHtml(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n\u2028\u2029]+/g, ' '));
+}
+
 function generateColor(name) {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
@@ -10631,18 +10729,8 @@ function _trackLiveCategory(stream) {
 // to be perfect, only cheap.
 let _rcLastViewerBucket = null;
 let _rcIsLiveNow = false; // lets the chat-counter's reconnect timer know whether to bother
-async function _rcLogViewerSample(viewerCount) {
-  try {
-    const now = new Date();
-    const day = now.toISOString().slice(0,10);
-    const bucket = day + '_' + String(now.getUTCHours()).padStart(2,'0') + '-' + String(now.getUTCMinutes()).padStart(2,'0');
-    if (bucket === _rcLastViewerBucket) return;
-    _rcLastViewerBucket = bucket;
-    await _ensureWmAuth();
-    await _wmDb.collection('viewerSnapshots').doc(bucket).set({
-      date: day, viewer_count: viewerCount, ts: Date.now()
-    });
-  } catch(e) { /* non-critical — recap just stays n/a for this stretch */ }
+async function _rcLogViewerSample() {
+  // The bot records viewer counts now; visitors can no longer write stats.
 }
 
 // ─── LIVE STAGE: player + in-site live chat ───────────────────────────────────
@@ -10816,7 +10904,7 @@ function _lsRenderText(text, emotesTag) {
   for (const r of ranges) {
     if (r.s > i) out += parseMessageText(chars.slice(i, r.s).join(''));
     const name = chars.slice(r.s, r.e + 1).join('');
-    out += `<img class="chat-emote" src="https://static-cdn.jtvnw.net/emoticons/v2/${r.id}/default/dark/2.0" alt="${escHtml(name)}" title="${escHtml(name)}" loading="lazy">`;
+    out += `<img class="chat-emote" src="https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(r.id)}/default/dark/2.0" alt="${escHtml(name)}" title="${escHtml(name)}" loading="lazy">`;
     i = r.e + 1;
   }
   if (i < chars.length) out += parseMessageText(chars.slice(i).join(''));
@@ -10972,7 +11060,7 @@ async function openRandomClip() {
     const clip = _cachedClips[Math.floor(Math.random() * _cachedClips.length)];
     const parent = location.hostname || 'localhost';
     const clipUrl = `https://www.twitch.tv/shlbez/clip/${clip.id}`;
-    titleEl.innerHTML = `<a href="${clipUrl}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${clip.title || 'Untitled clip'} ↗</a>`;
+    titleEl.innerHTML = `<a href="${clipUrl}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${escHtml(clip.title || 'Untitled clip')} ↗</a>`;
     const mutedParam = _clipMuted ? '&muted=true' : '';
     embedEl.innerHTML = `<iframe id="clipIframe" src="https://clips.twitch.tv/embed?clip=${clip.id}&parent=${parent}&autoplay=true${mutedParam}" allowfullscreen style="display:block;border:none;width:100%;height:100%;position:absolute;inset:0"></iframe>`;
     // Listen for user unmuting via postMessage (Twitch player fires this)
@@ -11137,7 +11225,7 @@ function _shortsRenderAt(idx) {
   const date  = item.snippet.publishedAt ? new Date(item.snippet.publishedAt).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : '';
   const ytUrl = 'https://www.youtube.com/shorts/' + vid;
 
-  document.getElementById('shortTitle').innerHTML = '<a href="' + ytUrl + '" target="_blank" rel="noopener" style="color:#fff;text-decoration:none" onmouseover="this.style.textDecoration=\'underline\'" onmouseout="this.style.textDecoration=\'none\'">' + title + ' ↗</a>';
+  document.getElementById('shortTitle').innerHTML = '<a href="' + ytUrl + '" target="_blank" rel="noopener" style="color:#fff;text-decoration:none" onmouseover="this.style.textDecoration=\'underline\'" onmouseout="this.style.textDecoration=\'none\'">' + escHtml(title) + ' ↗</a>';
   document.getElementById('shortMeta').textContent = date;
   document.getElementById('shortsCounter').textContent = (idx + 1) + ' / ' + _cachedShorts.length + ' short';
 
@@ -11587,16 +11675,6 @@ function _flappySizeBox() {
   canvas.style.width = canvasW + 'px';
   canvas.style.height = canvasH + 'px';
   box.style.width = canvasW + 'px';
-}
-
-function closeFlappy() {
-  _flappyRunning = false;
-  if (_flappyRAF) cancelAnimationFrame(_flappyRAF);
-  // Stop death sound if still playing
-  if (_currentDeathSfxGlobal) { try { _currentDeathSfxGlobal.pause(); _currentDeathSfxGlobal.currentTime=0; } catch(e){} _currentDeathSfxGlobal=null; }
-  document.getElementById('flappyModal').style.display = 'none';
-  if (window._flappyResizeHandler) { window.removeEventListener('resize', window._flappyResizeHandler); window._flappyResizeHandler = null; }
-  _clearHash();
 }
 
 function startFlappy() {
@@ -12097,7 +12175,6 @@ function startFlappy() {
   loop();
 }
 
-const _origCloseFlappy = closeFlappy;
 function closeFlappy() {
   _flappyRunning = false;
   if (_flappyRAF) { cancelAnimationFrame(_flappyRAF); _flappyRAF = null; }
@@ -12365,11 +12442,11 @@ function egOnInput() {
   const matches = [...startsWith, ...contains];
   if (!matches.length) { suggestEl.style.display = 'none'; return; }
   suggestEl.innerHTML = matches.map((e) =>
-    `<div onclick="egSelectSuggest('${e.name.replace(/'/g,"\\'")}')"`+
+    `<div onclick="egSelectSuggest('${jsAttr(e.name)}')"`+
     ` data-name="${e.name.replace(/"/g,'&quot;')}"`+
     ` style="height:41px;padding:0 12px;cursor:pointer;font-family:var(--mono);font-size:12px;color:#ddd;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;align-items:center;gap:8px;box-sizing:border-box;flex-shrink:0"`+
     ` onmouseover="this.style.background='rgba(232,121,249,0.12)'" onmouseout="this.style.background=''">`+
-    `<img src="https://cdn.7tv.app/emote/${e.id}/1x.webp" style="width:24px;height:24px;object-fit:contain;flex-shrink:0"> <span>${e.name}</span></div>`
+    `<img src="https://cdn.7tv.app/emote/${e.id}/1x.webp" style="width:24px;height:24px;object-fit:contain;flex-shrink:0"> <span>${escHtml(e.name)}</span></div>`
   ).join('');
   suggestEl.style.display = 'block';
 }
@@ -12408,7 +12485,7 @@ function egSubmitGuess() {
   row.className = 'egHistRow';
   const _rowLabel = raw.length === 0 ? 'skipped' : raw;
   row.style.cssText = `display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:4px;background:${isCorrect?'rgba(74,222,128,0.08)':raw.length===0?'rgba(167,139,250,0.06)':'rgba(252,92,125,0.06)'};border:1px solid ${isCorrect?'rgba(74,222,128,0.5)':raw.length===0?'rgba(167,139,250,0.4)':'#333'}`;
-  row.innerHTML = `<span style="font-family:var(--mono);font-size:11px;color:${isCorrect?'#4ade80':raw.length===0?'#a78bfa':'#fc5c7d'}">${isCorrect?'✅':raw.length===0?'⏭':'❌'}</span><span style="font-family:var(--mono);font-size:12px;color:${raw.length===0?'#a78bfa':'#ddd'}">${_rowLabel}</span>`;
+  row.innerHTML = `<span style="font-family:var(--mono);font-size:11px;color:${isCorrect?'#4ade80':raw.length===0?'#a78bfa':'#fc5c7d'}">${isCorrect?'✅':raw.length===0?'⏭':'❌'}</span><span style="font-family:var(--mono);font-size:12px;color:${raw.length===0?'#a78bfa':'#ddd'}">${escHtml(_rowLabel)}</span>`;
   hist.appendChild(row);
 
   _egAttempts++;
@@ -12453,7 +12530,7 @@ function _egShowResult(won) {
   resultEl.style.animation = 'none';
   void resultEl.offsetWidth;
   resultEl.style.animation = 'egFadeIn .35s ease';
-  const _link = `<a href="https://7tv.app/emotes/${_egCurrentEmote.id}" target="_blank" style="color:inherit;text-decoration:underline;cursor:pointer">${_egCurrentEmote.name}</a>`;
+  const _link = `<a href="https://7tv.app/emotes/${_egCurrentEmote.id}" target="_blank" style="color:inherit;text-decoration:underline;cursor:pointer">${escHtml(_egCurrentEmote.name)}</a>`;
   if (won) {
     resultEl.innerHTML = `✅ Correct! It was ${_link} (${_egAttempts} ${_egAttempts===1?'try':'tries'} · +${_egLastPoints} pts)`;
     resultEl.style.color = '#7fd99a';
@@ -12906,8 +12983,8 @@ function _holRenderLbRows(currentScore) {
     const isNew = e.score === currentScore && e.name === (document.getElementById('holLbName')?.value?.trim() || '');
     return `<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:${i===0?'rgba(245,158,11,0.12)':'rgba(255,255,255,0.04)'};border-radius:4px;font-family:var(--mono);font-size:11px">
       <span style="color:${i===0?'#f59e0b':i===1?'#aaa':i===2?'#cd7f32':'#555'};font-weight:900;width:18px">${i+1}</span>
-      <span style="flex:1;color:#ddd;font-weight:700">${e.name}</span>
-      <span style="color:#f59e0b;font-weight:900">${e.score}</span>
+      <span style="flex:1;color:#ddd;font-weight:700">${escHtml(e.name)}</span>
+      <span style="color:#f59e0b;font-weight:900">${escHtml(e.score)}</span>
       ${canDelete?`<button onclick="lbDeleteEntry('${LB_HOL_KEY}',${i})" title="Delete this entry (mod only)" style="background:none;border:none;color:#fc5c7d;cursor:pointer;font-size:13px;line-height:1;padding:2px 4px;flex-shrink:0;opacity:0.75" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.75'">🗑</button>`:''}
     </div>`;
   }).join('');
@@ -14201,7 +14278,10 @@ function startSpace() {
     }
     if(state==='waiting'){state='playing';document.getElementById('spaceLbPanel')?.remove();return;}
     if(state==='dead'){
-      const rr=canvas._retryRect;
+      const rr=canvas._retryRect, tp=e.changedTouches&&e.changedTouches[0];
+      if(!tp||e.type!=='touchstart') return;
+      const cr=canvas.getBoundingClientRect();
+      const mx=(tp.clientX-cr.left)*(W/cr.width), my=(tp.clientY-cr.top)*(H/cr.height);
       if(rr&&mx>=rr.x&&mx<=rr.x+rr.w&&my>=rr.y&&my<=rr.y+rr.h) resetSpace();
       return;
     }
@@ -17248,36 +17328,59 @@ const VQ_HISTORY_KEY = 'shibez_video_history';
 const VQ_CURRENT_KEY = 'shibez_video_current';
 
 // ── Cloud storage via Cloudflare Worker — token kept secret server-side ──
-const _VQ_WORKER = 'https://muddy-river-0109.shibezvods.workers.dev';
+const _VQ_WORKER = _SITE_API;
 
 async function vqSync() {
   try {
     const r = await fetch(_VQ_WORKER);
     if (!r.ok) return;
     const data = await r.json();
+    if (_vqDirty) return; // our own change is still being saved — don't overwrite it
     if (data.queue !== undefined) localStorage.setItem(VQ_KEY, JSON.stringify(data.queue));
     if (data.current !== undefined) localStorage.setItem(VQ_CURRENT_KEY, JSON.stringify(data.current));
     if (data.history !== undefined) localStorage.setItem(VQ_HISTORY_KEY, JSON.stringify(data.history));
   } catch(e) {}
 }
 
-async function _vqCloudSaveAll() {
-  try {
-    await fetch(_VQ_WORKER, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ queue: vqLoad(), current: vqLoadCurrent(), history: vqLoadHistory() })
-    });
-  } catch(e) {}
+// Saves run one after another so an older one can never land last. Mods only.
+let _vqSaving = Promise.resolve(), _vqDirty = 0;
+function _vqCloudSaveAll() {
+  _vqDirty++;
+  _vqSaving = _vqSaving.then(async () => {
+    try {
+      const u = await _ensureWmAuth();
+      const r = await fetch(_VQ_WORKER + '/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await u.getIdToken() },
+        body: JSON.stringify({ queue: vqLoad(), current: vqLoadCurrent(), history: vqLoadHistory() })
+      });
+      if (!r.ok) console.warn('[queue] save refused:', r.status);
+    } catch(e) { console.warn('[queue] save failed:', e.message); }
+    _vqDirty--;
+  });
+  return _vqSaving;
 }
 
-function vqLoad() { try { return JSON.parse(localStorage.getItem(VQ_KEY)||'[]'); } catch(e){ return []; } }
+// Queue data comes from the public submit form / cloud, so never trust its shape:
+// keep only known platforms, well-formed video ids and http(s) links.
+function _vqClean(v) {
+  if (!v || typeof v !== 'object') return null;
+  const id = String(v.id || '');
+  const ok = v.platform === 'youtube' ? /^[A-Za-z0-9_-]{11}$/.test(id) : v.platform === 'tiktok' ? /^\d{1,25}$/.test(id) : false;
+  if (!ok) return null;
+  const url = /^https?:\/\//i.test(v.url || '') ? String(v.url)
+    : v.platform === 'youtube' ? 'https://www.youtube.com/watch?v=' + id : 'https://www.tiktok.com/embed/v2/' + id;
+  return { ...v, id, url, title: String(v.title || ''), submittedBy: String(v.submittedBy || 'anonymous'),
+           submittedAt: Number(v.submittedAt) || Date.now(), status: v.status === 'approved' ? 'approved' : 'pending' };
+}
+function _vqCleanList(a) { return Array.isArray(a) ? a.map(_vqClean).filter(Boolean) : []; }
+function vqLoad() { try { return _vqCleanList(JSON.parse(localStorage.getItem(VQ_KEY)||'[]')); } catch(e){ return []; } }
 function vqSave(q) {
   localStorage.setItem(VQ_KEY, JSON.stringify(q));
   window.dispatchEvent(new Event('storage'));
   _vqCloudSaveAll();
 }
-function vqLoadCurrent() { try { return JSON.parse(localStorage.getItem(VQ_CURRENT_KEY)||'null'); } catch(e){ return null; } }
+function vqLoadCurrent() { try { return _vqClean(JSON.parse(localStorage.getItem(VQ_CURRENT_KEY)||'null')); } catch(e){ return null; } }
 function vqSaveCurrent(v) {
   localStorage.setItem(VQ_CURRENT_KEY, JSON.stringify(v));
   window.dispatchEvent(new Event('storage'));
@@ -17294,6 +17397,9 @@ function vqIsSafe(title, url) {
 // Extract YouTube/TikTok video ID
 function vqParseUrl(url) {
   url = (url||'').trim();
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  // Only accept a real link on the real site, with no spaces, quotes or tags in it
+  if (/[\s"'<>`\\]/.test(url) || !/^https?:\/\/((www|m|music)\.)?(youtube\.com|youtu\.be|tiktok\.com)\//i.test(url)) return null;
   // YouTube Shorts
   let m = url.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/);
   if(m) return {platform:'youtube', id:m[1], url};
@@ -17405,16 +17511,13 @@ window.vqSubmit = async function() {
   if(!vqIsSafe('', url)){ msg.style.color='#fc5c7d'; msg.textContent='❌ This URL was blocked by content filters.'; return; }
 
   btn.disabled = true; btn.textContent = 'Checking…';
-  const title = await vqFetchTitle(parsed);
-
-  if(!vqIsSafe(title, url)){ msg.style.color='#fc5c7d'; msg.textContent='❌ Video blocked by content filters.'; btn.disabled=false; btn.textContent='SUBMIT FOR REVIEW'; return; }
-
-  // Check duplicate
-  const q = vqLoad();
-  if(q.some(v => v.id === parsed.id)){ msg.style.color='#ffd700'; msg.textContent='⚠ This video is already in the queue.'; btn.disabled=false; btn.textContent='SUBMIT FOR REVIEW'; return; }
-
-  q.push({ id:parsed.id, platform:parsed.platform, url:parsed.url, title, submittedBy:user, submittedAt:Date.now(), status:'pending' });
-  vqSave(q);
+  let problem = '';
+  try {
+    const r = await fetch(_VQ_WORKER + '/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: parsed.id, platform: parsed.platform, submittedBy: user }) });
+    if (!r.ok) problem = (await r.json().catch(() => ({}))).error || 'Could not submit, try again.';
+  } catch(e) { problem = 'Could not submit, try again.'; }
+  if (problem) { msg.style.color='#fc5c7d'; msg.textContent='❌ ' + problem; btn.disabled=false; btn.textContent='SUBMIT FOR REVIEW'; return; }
   msg.style.color='#4ade80'; msg.textContent='✓ Submitted! Mods will review it shortly.';
   document.getElementById('vqUrl').value='';
   document.getElementById('vqPreview').style.display='none';
@@ -17423,22 +17526,6 @@ window.vqSubmit = async function() {
 
 // ── MOD PANEL ───────────────────────────────────────────────────────────────
 function _vqRenderMod(app) {
-  const _MOD_HASH = '2dec7be85048c86f60acdf5281ca89abec6520bf1e0413290a619a3c20401034';
-  const _MOD_SESSION_KEY = 'shibez_mod_auth';
-  const _MOD_PERSIST_KEY = 'shibez_mod_auth_persist';
-  // Allowed Twitch usernames (lowercase)
-  const _MOD_TWITCH_USERS = ['shlbez'];
-
-  async function _sha256(str) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-  }
-
-  function _isAuthed() {
-    return sessionStorage.getItem(_MOD_SESSION_KEY) === _MOD_HASH
-        || localStorage.getItem(_MOD_PERSIST_KEY) === _MOD_HASH;
-  }
-
   function _renderModContent() {
   app.innerHTML = `
     <div style="max-width:900px;margin:0 auto;padding:20px">
@@ -17468,38 +17555,33 @@ function _vqRenderMod(app) {
   setInterval(async () => { await vqSync(); vqModRefresh(); }, 5000);
   } // end _renderModContent
 
-  // Check session/persist/twitch
-  // Handle Twitch OAuth callback
-  const _twitchFragment = new URLSearchParams(location.hash.replace('#',''));
-  const _twitchToken = _twitchFragment.get('access_token');
+  const _notice = html => { app.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0f;font-family:var(--mono,monospace);color:#fc5c7d;font-size:14px;text-align:center;padding:20px"><div>${html}</div></div>`; };
+
+  // Coming back from Twitch: the Worker checks the login, Firebase decides if it's a mod.
+  const _twitchToken = new URLSearchParams(location.hash.replace('#','')).get('access_token');
   if(_twitchToken) {
-    // Verify token with Twitch API
-    fetch('https://api.twitch.tv/helix/users', {
-      headers: { 'Authorization': `Bearer ${_twitchToken}`, 'Client-Id': 'w7fs2vuwtwg664uka8shdfo2h7kdl9' }
-    }).then(r=>r.json()).then(d=>{
-      const username = (d.data?.[0]?.login||'').toLowerCase();
-      if(_MOD_TWITCH_USERS.includes(username)) {
-        localStorage.setItem(_MOD_PERSIST_KEY, _MOD_HASH);
-        sessionStorage.setItem(_MOD_SESSION_KEY, _MOD_HASH);
-        localStorage.setItem('shibez_mod_name', username);
-        if(localStorage.getItem('mv_after')){ localStorage.removeItem('mv_after'); location.replace(location.pathname+'?modview'); return; }
-        history.replaceState(null,'',location.pathname+'?queue');
+    history.replaceState(null,'',location.pathname+'?queue');
+    const toBoard = !!localStorage.getItem('mv_after');
+    localStorage.removeItem('mv_after');
+    _notice('<span style="color:#bbb">Logging in…</span>');
+    (async () => {
+      try {
+        const me = await _siteLogin(_twitchToken);
+        const ok = await _siteIsMod();
+        if(ok === null) throw new Error('Could not reach the server');
+        if(!ok) { _notice(`❌ <b>${escHtml(me.login)}</b> isn't on the mod list.<br>Ask shlbez to add you.`); return; }
+        localStorage.setItem('mv_user', me.login);
+        localStorage.setItem('shibez_mod_name', me.login);
+        if(toBoard) { location.replace(location.pathname+'?modview'); return; }
         _renderModContent();
-      } else if(localStorage.getItem('mv_after') && typeof window.mvInviteLogin === 'function') {
-        window.mvInviteLogin(username).then(ok => {
-          localStorage.removeItem('mv_after');
-          if(ok){ location.replace(location.pathname+'?modview'); return; }
-          app.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0f;font-family:var(--mono,monospace);color:#fc5c7d;font-size:14px;text-align:center;padding:20px">❌ <b>${username}</b> isn't on the Mod Source invite list.<br>Ask shlbez to add you.</div>`;
-        });
-      } else {
-        app.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0f;font-family:var(--mono,monospace);color:#fc5c7d;font-size:14px">❌ Twitch account <b>${username}</b> is not authorised.</div>`;
-      }
-    }).catch(()=>{});
+      } catch(e) { _notice('❌ Login failed: ' + escHtml(e.message) + '<br><br><a href="?queue" style="color:#a78bfa">Try again</a>'); }
+    })();
     return;
   }
 
-  if(_isAuthed()) { _renderModContent(); return; }
+  _siteIsMod().then(ok => { if(ok === false) _renderLogin(); else _renderModContent(); });
 
+  function _renderLogin() {
   // Login screen
   // Redirect to the plain site URL (the one registered in the Twitch app); the early bounce script
   // forwards the token to ?queue afterwards, so no extra redirect URI has to be registered.
@@ -17519,39 +17601,9 @@ function _vqRenderMod(app) {
           LOGIN WITH TWITCH
         </a>
 
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-          <div style="flex:1;height:1px;background:#222"></div>
-          <div style="font-family:var(--mono,monospace);font-size:10px;color:#bbb">or password</div>
-          <div style="flex:1;height:1px;background:#222"></div>
-        </div>
-
-        <input id="modPwInput" type="password" placeholder="Password"
-          style="width:100%;box-sizing:border-box;background:#111;border:1px solid #333;color:#fff;font-family:var(--mono,monospace);font-size:14px;padding:12px 14px;border-radius:6px;outline:none;margin-bottom:10px"
-          onkeydown="if(event.key==='Enter') document.getElementById('modPwBtn').click()">
-
-        <label style="display:flex;align-items:center;gap:8px;font-family:var(--mono,monospace);font-size:11px;color:#bbb;margin-bottom:12px;cursor:pointer">
-          <input type="checkbox" id="modRemember" checked style="accent-color:#7c5cfc;width:14px;height:14px">
-          Remember this browser
-        </label>
-
-        <button id="modPwBtn"
-          style="width:100%;background:#7c5cfc;border:none;color:#fff;font-family:var(--mono,monospace);font-size:13px;font-weight:700;padding:12px;border-radius:6px;cursor:pointer;letter-spacing:1px"
-          onclick="(async()=>{
-            const val=document.getElementById('modPwInput').value;
-            const remember=document.getElementById('modRemember').checked;
-            const hash=await (${_sha256.toString()})(val);
-            if(hash==='${_MOD_HASH}'){
-              sessionStorage.setItem('${_MOD_SESSION_KEY}',hash);
-              if(remember) localStorage.setItem('${_MOD_PERSIST_KEY}',hash);
-              location.reload();
-            } else {
-              const i=document.getElementById('modPwInput');
-              i.style.borderColor='#fc5c7d';
-              setTimeout(()=>i.style.borderColor='#333',1200);
-            }
-          })()">ENTER</button>
       </div>
     </div>`;
+  }
 }
 
 let _vqCurrentTab = 'pending';
@@ -17578,7 +17630,7 @@ function vqRenderHistoryTab() {
       ${_thumb}
       <div style="flex:1;min-width:0">
         <div style="font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono,monospace)">${_esc(v.title||v.url)}</div>
-        <div style="font-size:11px;font-weight:600;color:#aaa;margin-top:2px;font-family:var(--mono,monospace)">${_esc(v.submitter||'')}</div>
+        <div style="font-size:11px;font-weight:600;color:#aaa;margin-top:2px;font-family:var(--mono,monospace)">${_esc(v.submittedBy||v.submitter||'')}</div>
       </div>
       <div style="font-size:11px;font-weight:600;color:#bbb;white-space:nowrap;font-family:var(--mono,monospace)">${_date}</div>
     </div>`;
@@ -17586,14 +17638,14 @@ function vqRenderHistoryTab() {
 }
 function vqRenderSetupTab() {
   const submitUrl = location.origin + location.pathname + '?submit';
-  const obsUrl    = location.origin + location.pathname + '?obs';
+  const obsUrl    = location.origin + location.pathname + '?obs&key=YOUR_OBS_KEY';
   const list = document.getElementById('vqList');
   if(!list) return;
   list.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:16px">
       <div style="background:#111;border:1px solid #7c5cfc55;border-radius:8px;padding:20px">
         <div style="font-size:13px;font-weight:900;color:#a78bfa;margin-bottom:12px">🎬 OBS Browser Source</div>
-        <div style="font-size:11px;color:#aaa;line-height:1.8;margin-bottom:10px">Add this as a <b style="color:#fff">Browser Source</b> in OBS at your stream canvas size (e.g. 1920×1080). Videos will auto-play here when approved.</div>
+        <div style="font-size:11px;color:#aaa;line-height:1.8;margin-bottom:10px">Add this as a <b style="color:#fff">Browser Source</b> in OBS at your stream canvas size (e.g. 1920×1080). Videos will auto-play here when approved. Replace <b style="color:#fff">YOUR_OBS_KEY</b> with your private OBS key, and never show or share that link.</div>
         <div style="background:#0a0a18;border:1px solid #333;border-radius:4px;padding:10px;font-size:11px;color:#60ddff;word-break:break-all;cursor:pointer" onclick="navigator.clipboard.writeText('${obsUrl}').then(()=>this.textContent='✓ Copied!').catch(()=>{})">${obsUrl} <span style="color:#bbb">— click to copy</span></div>
       </div>
       <div style="background:#111;border:1px solid #9146ff55;border-radius:8px;padding:20px">
@@ -17644,13 +17696,13 @@ function vqModRefresh() {
       ${thumb?`<img src="${thumb}" style="width:120px;height:68px;object-fit:cover;border-radius:4px;flex-shrink:0" onerror="this.style.display='none'">` : '<div style="width:120px;height:68px;background:#0a0a18;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🎵</div>'}
       <div style="flex:1;min-width:0">
         <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml?escHtml(v.title):v.title}</div>
-        <div style="font-size:10px;color:#bbb;margin-bottom:8px">by <span style="color:#9146ff">${v.submittedBy}</span> · ${ageStr} · <span style="color:${v.status==='approved'?'#4ade80':'#ffd700'}">${v.status}</span></div>
-        <div style="font-size:10px;color:#bbb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px">${v.url}</div>
+        <div style="font-size:10px;color:#bbb;margin-bottom:8px">by <span style="color:#9146ff">${escHtml(v.submittedBy)}</span> · ${ageStr} · <span style="color:${v.status==='approved'?'#4ade80':'#ffd700'}">${v.status}</span></div>
+        <div style="font-size:10px;color:#bbb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px">${escHtml(v.url)}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${v.status==='pending'?`<button onclick="vqApprove('${v.id}')" style="background:#1a3a1a;border:1px solid #3a5;color:#4ade80;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:3px;cursor:pointer">✓ Approve</button>`:''}
           <button onclick="vqPlayNow('${v.id}')" style="background:#1a1a3a;border:1px solid #7c5cfc;color:#a78bfa;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:3px;cursor:pointer">▶ Play Now</button>
           <button onclick="vqRemove('${v.id}')" style="background:#2a0a0a;border:1px solid #500;color:#fc5c7d;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:3px;cursor:pointer">✕ Remove</button>
-          <a href="${v.url}" target="_blank" style="background:#1a1a1a;border:1px solid #333;color:#aaa;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:3px;text-decoration:none">🔗 Open</a>
+          <a href="${escHtml(v.url)}" target="_blank" rel="noopener noreferrer" style="background:#1a1a1a;border:1px solid #333;color:#aaa;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:3px;text-decoration:none">🔗 Open</a>
         </div>
       </div>
     </div>`;
@@ -17674,17 +17726,10 @@ window.vqPlayNow = function(id) {
   const v = q.find(x=>x.id===id);
   if(v){ v.status='approved'; vqSave(q); vqSaveCurrent(v); vqModRefresh(); }
 };
-function vqLoadHistory() { try { return JSON.parse(localStorage.getItem(VQ_HISTORY_KEY)||'[]'); } catch(e){ return []; } }
+function vqLoadHistory() { try { return _vqCleanList(JSON.parse(localStorage.getItem(VQ_HISTORY_KEY)||'[]')); } catch(e){ return []; } }
 function vqSaveHistory(h) {
   localStorage.setItem(VQ_HISTORY_KEY, JSON.stringify(h));
-  // Save history in cloud alongside queue and current
-  try {
-    fetch(_VQ_WORKER, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ queue: vqLoad(), current: vqLoadCurrent(), history: h })
-    });
-  } catch(e) {}
+  _vqCloudSaveAll();
 }
 function vqAddToHistory(v) {
   if (!v) return;
@@ -17763,8 +17808,8 @@ function vqObsRefresh() {
 const SEVENTV_USER='01F6YHT8TG0003S6SNNTMYB87P', SB_URL='https://raw.githubusercontent.com/badoge/forsen.horse/main/soundboard/samples.json', SB_FILES='https://badoge.github.io/soundboard/forsen/'; // forsen.horse's own sound list + where its mp3s live
 const KLIPY_KEY='4zNFYOgENaEWAcUfqlrEJ755X10Mg4OUPdeXqAe6MQsk6tyBKOTtgeu4vKyGfJ2G'; // GIF search: free key from partner.klipy.com (Tenor's API was shut down 30 Jun 2026)
 const OWNER='shlbez';
-const DEFAULT_MODS=['lightbornpt'], MV_TTL=30*864e5; // always-allowed trusted mods · Twitch login stays valid 30 days                // always allowed; everyone else is invited with ?modview add <user> in chat
-const HASH='2dec7be85048c86f60acdf5281ca89abec6520bf1e0413290a619a3c20401034', SK='shibez_mod_auth', PK='shibez_mod_auth_persist', CHANNEL='shlbez';
+const DEFAULT_MODS=['lightbornpt']; // trusted mods (also listed in the Firestore rules): always allowed; everyone else is invited with ?modview add <user> in chat
+const CHANNEL='shlbez';
 const IC={"all": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.5\"/></svg>", "emote": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 14.2c1 1.6 2.4 2.3 4 2.3s3-.7 4-2.3\"/><circle cx=\"9\" cy=\"9.8\" r=\".6\" fill=\"currentColor\"/><circle cx=\"15\" cy=\"9.8\" r=\".6\" fill=\"currentColor\"/></svg>", "image": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2.5\"/><circle cx=\"9\" cy=\"10\" r=\"1.7\"/><path d=\"M21 16l-5-5-8.5 8.5\"/></svg>", "gif": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2.5\" y=\"5.5\" width=\"19\" height=\"13\" rx=\"2.5\"/><path d=\"M10 10.2a2 2 0 1 0 0 3.6V12.3H8.7M13.2 9.5v5M16 14.5v-5h2.8M16 12h2.2\"/></svg>", "video": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5.5\" width=\"13.5\" height=\"13\" rx=\"2.5\"/><path d=\"M16.5 10.5l4.5-2.6v8.2l-4.5-2.6z\"/></svg>", "sound": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z\"/><path d=\"M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11\"/></svg>", "page": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z\"/></svg>", "link": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1\"/><path d=\"M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1\"/></svg>", "text": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 6.5V5h14v1.5M12 5v14M9 19h6\"/></svg>", "upload": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15\"/></svg>", "search": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"M20 20l-4.2-4.2\"/></svg>", "play": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4.8v14.4L19 12z\" fill=\"currentColor\"/></svg>", "pause": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6\" y=\"5\" width=\"4\" height=\"14\" rx=\"1\" fill=\"currentColor\"/><rect x=\"14\" y=\"5\" width=\"4\" height=\"14\" rx=\"1\" fill=\"currentColor\"/></svg>", "trash": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5\"/></svg>", "rot": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 12a8 8 0 1 1-2.6-5.9\"/><path d=\"M20 4v4.5h-4.5\"/></svg>", "fh": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v18M8 7L3 12l5 5zM16 7l5 5-5 5z\"/></svg>", "fv": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12h18M7 8l5-5 5 5zM7 16l5 5 5-5z\"/></svg>", "crop": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 2v15a1 1 0 0 0 1 1h15M2 6h15a1 1 0 0 1 1 1v15\"/></svg>", "front": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 4H6a2 2 0 0 0-2 2v10\" /></svg>", "back": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"4\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M8 20h10a2 2 0 0 0 2-2V8\"/></svg>", "restart": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12a8 8 0 1 0 2.6-5.9\"/><path d=\"M4 4v4.5h4.5\"/></svg>", "loop": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 3l3 3-3 3M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4\"/></svg>", "back10": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 6L5 12l6 6zM19 6l-6 6 6 6z\"/></svg>", "fwd10": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 6l6 6-6 6zM5 6l6 6-6 6z\"/></svg>", "shield": "<svg class=\"mvi\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6z\"/></svg>"};
 IC.tri='<svg class="mvi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';IC.sq='<svg class="mvi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 const EM=id=>`<img class="mvem" src="https://cdn.7tv.app/emote/${id}/4x.avif" alt="" draggable="false">`;
@@ -18049,7 +18094,7 @@ function mkMedia(l,audio){ let m; const retry=function(){ if(this.crossOrigin){t
   else if(l.yt&&l.ao&&!audio){ m=document.createElement('div'); }   // audio-only YouTube: nothing to show in the mod preview
   else if(l.yt){ m=document.createElement('iframe'); m.allow='autoplay; encrypted-media'; m.src=`https://www.youtube.com/embed/${l.yt}?enablejsapi=1&autoplay=${l.pb&&l.pb.p?1:0}&controls=0&playsinline=1&rel=0&playlist=${l.yt}&loop=${l.loop?1:0}&mute=${audio?0:1}`; }
   else if(l.type==='text'){ m=document.createElement('canvas'); }
-  else if(l.type==='page'){ m=document.createElement('iframe'); m.allow=audio?'autoplay; encrypted-media; fullscreen':"autoplay 'none'; encrypted-media; fullscreen"; m.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-forms'); let pu=embedUrl(l.url||'').replace('{parent}',location.hostname); if(!audio&&/\.twitch\.tv\//.test(pu))pu+=(pu.includes('?')?'&':'?')+'muted=true'; if(!audio&&/\.twitch\.tv\//.test(pu))m.allow='autoplay; encrypted-media'; if(/\.twitch\.tv\//.test(pu)&&!/[?&]controls=/.test(pu))pu+=(pu.includes('?')?'&':'?')+'controls=false'; m.src=/^https?:\/\//i.test(pu)?pu:'about:blank'; }
+  else if(l.type==='page'){ m=document.createElement('iframe'); m.allow=audio?'autoplay; encrypted-media; fullscreen':"autoplay 'none'; encrypted-media; fullscreen"; m.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-forms'); let pu=embedUrl(l.url||'').replace('{parent}',location.hostname); if(!/^https?:\/\//i.test(pu))pu='about:blank'; if(!audio&&/\.twitch\.tv\//.test(pu))pu+=(pu.includes('?')?'&':'?')+'muted=true'; if(!audio&&/\.twitch\.tv\//.test(pu))m.allow='autoplay; encrypted-media'; if(/\.twitch\.tv\//.test(pu)&&!/[?&]controls=/.test(pu))pu+=(pu.includes('?')?'&':'?')+'controls=false'; m.src=/^https?:\/\//i.test(pu)?pu:'about:blank'; }
   else if(l.type==='video'){ m=document.createElement('video'); m.src=l.url; m.muted=!audio; m.playsInline=true; m.preload='auto'; }
   else { m=new Image(); m.decoding='async'; m.referrerPolicy='no-referrer'; m.src=l.url; m.draggable=false; }
   return m; }
@@ -18127,6 +18172,7 @@ window.mvObsInit=async function(){ if(window._mvObs)return; window._mvObs=1; css
   addEventListener('message',e=>{ let d=e.data; if(typeof d==='string'){ try{d=JSON.parse(d);}catch(_){return;} } if(!d||d.namespace!=='twitch-embed-player-proxy'||d.eventName!=='UPDATE_STATE')return; const p=d.params||{};
     for(const id in (st._els||{})){ const f=st._els[id]._m; if(!f||f.contentWindow!==e.source)continue; const cur=+p.currentTime||0, dur=+p.duration||0, hasPb=p.playback!=null, pl=hasPb?(/^(playing|buffering)$/i.test(String(p.playback))&&!p.ended):undefined, plCh=hasPb&&pl!==f._twP; if(hasPb){ f._twNow=pl; f._twE=!!p.ended; }
       if((Date.now()-(f._twW||0)>3000&&(Math.abs((f._twC==null?-99:f._twC)-cur)>=1||dur!==f._twD))||plCh){ f._twW=Date.now(); f._twC=cur; f._twD=dur; f._twP=pl; stageDoc().update({['layers.'+id+'.tw']:Object.assign({cur,dur,at:Date.now()},hasPb?{pl}:{})}).catch(()=>{}); } } });   // tell the board how far in we are, so it can draw a skip slider new ResizeObserver(go).observe(st); setInterval(go,1000);
+  { const key=new URLSearchParams(location.search).get('key'); try{ if(key)await _siteSignIn('/obs',{key}); }catch(e){ console.warn('OBS key refused:',e.message); } }
   await authed(); stageDoc().onSnapshot(s=>{ const d=s.data()||{}; st._panic=!!d.panic; L=toList(d); go(); },e=>console.warn(e));
   const beat=()=>_wmDb.collection('modview').doc('safety').set({online:true,at:Date.now()},{merge:true}).catch(()=>{});
   beat(); setInterval(beat,60000);
@@ -18141,25 +18187,17 @@ async function emoteById(id){ try{const d=await (await fetch('https://7tv.io/v3/
 const imgAr=url=>new Promise(r=>{const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>r(i.naturalWidth/i.naturalHeight||1);i.onerror=()=>r(1);i.src=url;});
 
 // ── invite list (Firestore config/modviewAccess, written by the bot) ──
-async function allowedX(u){ u=(u||'').toLowerCase(); if(u===OWNER||DEFAULT_MODS.includes(u))return true; try{ await authed(); const d=await _wmDb.collection('config').doc('modviewAccess').get(); return !!(d.exists&&(d.data().users||[]).includes(u)); }catch(e){return null;} }
-async function allowed(u){ return (await allowedX(u))===true; }
-window.mvAllowed=allowed;
-window.mvInviteLogin=async u=>{ u=(u||'').toLowerCase(); if(!await allowed(u))return false; localStorage.setItem('mv_user',u); localStorage.setItem('mv_until',Date.now()+MV_TTL); localStorage.setItem('shibez_mod_name',u); return true; };
+window.mvAllowed=async()=>(await _siteIsMod())===true;   // the rules decide; the name passed in is ignored
 
 // ── MOD BOARD ──
 const S={q:'',zoom:+(localStorage.getItem('mv_zoom3')||.5)||.5,defEm:DEFAULTS.slice(),defSb:[],vols:{},layers:{},lib:[],desk:[],sel:null,filter:'all',crop:false,live:false,drag:false,name:localStorage.getItem('shibez_mod_name')||'mod'};
-const isAuthed=()=>sessionStorage.getItem(SK)===HASH||localStorage.getItem(PK)===HASH;
+let _isOwner=false; const isAuthed=()=>_isOwner;
 window.mvRenderBoard=async function(app){ css();
-  let ok=isAuthed();
-  if(!ok&&localStorage.getItem('mv_user')){ const u=localStorage.getItem('mv_user'), drop=()=>{localStorage.removeItem('mv_user');localStorage.removeItem('mv_until');}; let until=+localStorage.getItem('mv_until')||0; if(!until){until=Date.now()+MV_TTL;localStorage.setItem('mv_until',until);}
-    if(Date.now()>until)drop(); else { const a=await allowedX(u); if(a!==false){ok=true;S.name=u;} else drop(); } }
+  const me=await _siteIdentity(), ok=!!me&&(await _siteIsMod())!==false;
+  if(ok){ _isOwner=me.id===_OWNER_TWITCH_ID; S.name=_isOwner?(localStorage.getItem('shibez_mod_name')||me.login):me.login; }
   if(!ok){ const url=`https://id.twitch.tv/oauth2/authorize?client_id=w7fs2vuwtwg664uka8shdfo2h7kdl9&redirect_uri=${encodeURIComponent(location.origin+location.pathname)}&response_type=token&scope=user%3Aread%3Aemail`;
     app.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center"><div style="width:320px;text-align:center;font-family:var(--mono,monospace)"><div style="color:#b794ff;display:flex;justify-content:center"><svg width="40" height="40" viewBox="0 0 24 24" fill="rgba(183,148,255,.3)" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;display:block"><path d="M12 2.6 4.4 5.6v6c0 4.7 3.1 8.2 7.6 10 4.5-1.8 7.6-5.3 7.6-10v-6L12 2.6z"/><path d="M8.4 12.2l2.6 2.6 4.7-5.2" fill="none"/></svg></div><div style="font-weight:900;letter-spacing:1px;margin:6px 0 4px">MOD SOURCE</div><div style="color:#d0d0dc;font-size:11px;margin-bottom:16px">Invite only</div>
-    <a href="${url}" onclick="localStorage.setItem('mv_after','1');try{sessionStorage.setItem('shibez_mod_login_pending','queue')}catch(_){}" style="display:block;background:#9146ff;color:#fff;padding:12px;border-radius:6px;font-weight:700;text-decoration:none;margin-bottom:14px">LOGIN WITH TWITCH</a>
-    <input id="mvPw" type="password" placeholder="or password" style="width:100%;box-sizing:border-box;background:#111;border:1px solid #333;color:#fff;padding:11px;border-radius:6px;margin-bottom:8px;font:inherit">
-    <button class="mvb" style="width:100%;padding:10px" id="mvPwBtn">ENTER</button></div></div>`;
-    $('#mvPwBtn').onclick=async()=>{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('#mvPw').value)); const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
-      if(h===HASH){sessionStorage.setItem(SK,h);localStorage.setItem(PK,h);location.reload();} else $('#mvPw').style.borderColor='#fc5c7d'; };
+    <a href="${url}" onclick="localStorage.setItem('mv_after','1');try{sessionStorage.setItem('shibez_mod_login_pending','queue')}catch(_){}" style="display:block;background:#9146ff;color:#fff;padding:12px;border-radius:6px;font-weight:700;text-decoration:none">LOGIN WITH TWITCH</a></div></div>`;
     return; }
   app.innerHTML=`<div id="mvRoot"><div id="mvTop"><div id="mvTitle" style="display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.2"><div style="display:flex;align-items:center;gap:10px"><b style="white-space:nowrap">Mod Source -</b><span id="mvPeers" style="display:flex;gap:8px;flex-wrap:wrap;font-weight:900">${esc(S.name)}</span></div><span id="mvDeskName" style="display:none">Global Source</span><span id="mvDk" title="Desks: Global is shared by every mod. Personal desks are only shown to you."><select id="mvDkSel" aria-label="Desk"></select><button class="mvb" id="mvDkNew" title="New personal desk">＋</button><button class="mvb" id="mvDkRen" title="Rename this personal desk">✎</button><button class="mvb" id="mvDkDel" title="Delete this personal desk">🗑</button></span></div><div id="mvRight"><div id="mvActs"><button class="mvb" id="mvToDesk" title="Clear Stream: moves everything inside the red square onto the desk beside it, same size. Things outside the red square stay put. Nothing is deleted.">${EM('01GVH62K980000ZSDYJNF6REJT')}Clear Stream</button><button class="mvb" id="mvPanic" title="Hide the overlay on stream and mute it (F9)">${EM('01EZY9J3F8000CYST6006V20TE')}Hide All</button><button class="mvb" id="mvPauseAll" title="Pause every sound that is playing (stream layers and your preview). Nothing is removed.">${EM('01FC4DKHJR0003CF3FMVPYZKKB')}Pause Sounds</button><button class="mvb" id="mvPlay" title="Hides your layers on this screen only, so you can click play in the preview">Interact Player</button><button class="mvb" id="mvHid" title="When on, things you put on the stream start invisible. Fade them in when ready."></button></div><i class="mvdiv"></i><span id="mvZ" title="Zoom the stream view (mouse wheel also works) · Reset Zoom = 60%"><button class="mvb" data-z="-">−</button><input type="range" id="mvZr" min="30" max="250" value="50"><button class="mvb" data-z="+">+</button><span id="mvZv" style="min-width:40px;text-align:center">60%</span><button class="mvb" data-z="fit">Reset Zoom</button></span><i class="mvdiv"></i><div class="mvgrp" id="mvUR"><button class="mvb" id="mvUndo" title="Undo your last change on the stream or desk (Ctrl+Z) · Redo = Ctrl+Y">↶ Undo</button><button class="mvb" id="mvRedo" title="Redo what you just undid (Ctrl+Y)">Redo ↷</button></div></div><div id="mvStatus"><span id="mvSafe" style="color:#d0d0dc"></span><span id="mvStat" style="color:#d0d0dc"></span></div></div>
     <div id="mvBody"><div id="mvMain"><div id="mvDeskWrap"><div id="mvDesk"><div id="mvLog"></div><div id="mvDeskTag">👤 PERSONAL DESK · only you see this</div><div id="mvCanvas"><div id="mvCenter"><div id="mvStage"><div id="mvFrame"><i></i><i></i><i></i><i></i></div></div></div></div></div><div id="mvAudio"></div><div id="mvTrash" title="Drag things here to delete them">${IC.trash}</div></div>
@@ -18205,8 +18243,8 @@ window.mvRenderBoard=async function(app){ css();
   function announce(t){ push({act:t,actAt:Date.now()}); }
   function toast(t){ let b=$('#mvToast'); if(!b){b=document.createElement('div');b.id='mvToast';document.body.appendChild(b);} const d=document.createElement('div');d.className='mvto';d.textContent=t;b.appendChild(d);setTimeout(()=>d.remove(),4500); }
   const peers=()=>Object.keys(P).filter(k=>k!==pid&&Date.now()-(P[k].seen||0)<150000).map(k=>P[k]);
-  function peerSel(){ stage.querySelectorAll('.mvps').forEach(e=>e.remove()); const sw=stage.clientWidth; return; peers().forEach(p=>{ const l=S.layers[p.sel]; if(!l)return; const b=box(l,sw),d=document.createElement('div'); d.className='mvps'; d.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform-origin:${b.ox}px ${b.oy}px;transform:rotate(${l.rot||0}deg);border-color:${p.color}`; d.innerHTML=`<em style="background:${p.color}">${esc(p.name)}</em>`; stage.appendChild(d); }); }
-  function peerUi(){ const _seen={}; const ps=peers().filter(p=>{ if(!p||p.name===S.name||_seen[p.name])return false; _seen[p.name]=1; return true; }); $('#mvPeers').innerHTML=[{name:S.name,color:colr(S.name),me:1}].concat(ps).map(p=>`<span style="color:${p.color}"${p.me?' data-me="1" title="That is you'+(isAuthed()?' — click to change your name':'')+'"':''}>${esc(p.name)}</span>`).join('<span style="color:#d0d0dc">,</span>');
+  function peerSel(){ stage.querySelectorAll('.mvps').forEach(e=>e.remove()); const sw=stage.clientWidth; return; peers().forEach(p=>{ const l=S.layers[p.sel]; if(!l)return; const b=box(l,sw),d=document.createElement('div'); d.className='mvps'; d.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.bw}px;height:${b.bh}px;transform-origin:${b.ox}px ${b.oy}px;transform:rotate(${l.rot||0}deg);border-color:${p.color}`; d.innerHTML=`<em style="background:${esc(p.color)}">${esc(p.name)}</em>`; stage.appendChild(d); }); }
+  function peerUi(){ const _seen={}; const ps=peers().filter(p=>{ if(!p||p.name===S.name||_seen[p.name])return false; _seen[p.name]=1; return true; }); $('#mvPeers').innerHTML=[{name:S.name,color:colr(S.name),me:1}].concat(ps).map(p=>`<span style="color:${esc(p.color)}"${p.me?' data-me="1" title="That is you'+(isAuthed()?' — click to change your name':'')+'"':''}>${esc(p.name)}</span>`).join('<span style="color:#d0d0dc">,</span>');
     tiles(); }
   $('#mvPeers').onclick=e=>{ if(!e.target.dataset.me||!isAuthed())return; const n=(prompt('Your name (other mods see this):',S.name)||'').trim().toLowerCase().replace(/[\/\s]+/g,'_').slice(0,25); if(n){localStorage.setItem('shibez_mod_name',n);location.reload();} };
   function startPresence(){ 
@@ -18943,7 +18981,7 @@ window.mvRenderBoard=async function(app){ css();
     return rows; }
   function audioUi(){ const rows=audioRows(); if(!rows.length){au.style.display='none';auSig='';return;} au.style.display='block';
     const sig=JSON.stringify([rows,auMin,!!S.panic]); if(sig===auSig||auDown)return; auSig=sig; const n=rows.filter(r=>r.on&&!r.muted).length;
-    au.innerHTML=`<div class="hd" data-au="min"><span>🔊 ${n} playing${S.panic?' · <em style="color:#ffb020">stream is paused</em>':''}</span>${auMin?'▲':'▼'}</div>`+(auMin?'':rows.map(r=>`<div class="r${r.on&&!r.muted?'':' off'}" data-id="${r.id}"><div class="nm" title="${esc(r.name)}">${esc(r.name)}</div><div class="who">${esc(r.who)}${!r.on?' · paused':r.muted?' · muted':''}</div><div class="c"><button class="mvb" data-au="pp" title="${r.page&&!r.tw?'Web pages cannot be paused here':r.on?'Pause':'Play'}"${r.page&&!r.tw?' disabled':''}>${r.on&&(!r.page||r.tw)?'⏸':'▶'}</button><button class="mvb${r.muted?' on':''}" data-au="mute" title="${r.page&&!r.tw?'This web page cannot be muted here':'Mute'}"${r.page&&!r.tw?' disabled':''}>🔇</button><button class="mvb" data-au="find" title="${r.id==='me'||r.local?'Preview only - nothing to select':r.ao?'Audio only - nothing on screen to select':'Select it so you can control it'}"${r.id==='me'||r.local||r.ao?' disabled':''}>🎯</button><input type="range" min="0" max="${r.yt||r.tw?100:200}" value="${Math.round(Math.min(r.vol,r.yt||r.tw?1:2)*100)}" data-au="vol" title="${r.page&&!r.tw?'Volume cannot be changed for this web page':'Volume'}"${r.page&&!r.tw?' disabled':''}><span class="vp${r.vol>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(r.vol*100)}%</span></div>${r.tw?(r.dur?`<div class="c sk" style="margin-top:4px"><input type="range" min="0" max="${Math.floor(r.dur)}" value="${Math.floor(Math.min(r.cur,r.dur))}" data-au="seek" title="Skip to a point in the video"><span class="vp">${fmt(r.cur)} / ${fmt(r.dur)}</span></div>`:''):''}</div>`).join('')); }
+    au.innerHTML=`<div class="hd" data-au="min"><span>🔊 ${n} playing${S.panic?' · <em style="color:#ffb020">stream is paused</em>':''}</span>${auMin?'▲':'▼'}</div>`+(auMin?'':rows.map(r=>`<div class="r${r.on&&!r.muted?'':' off'}" data-id="${esc(r.id)}"><div class="nm" title="${esc(r.name)}">${esc(r.name)}</div><div class="who">${esc(r.who)}${!r.on?' · paused':r.muted?' · muted':''}</div><div class="c"><button class="mvb" data-au="pp" title="${r.page&&!r.tw?'Web pages cannot be paused here':r.on?'Pause':'Play'}"${r.page&&!r.tw?' disabled':''}>${r.on&&(!r.page||r.tw)?'⏸':'▶'}</button><button class="mvb${r.muted?' on':''}" data-au="mute" title="${r.page&&!r.tw?'This web page cannot be muted here':'Mute'}"${r.page&&!r.tw?' disabled':''}>🔇</button><button class="mvb" data-au="find" title="${r.id==='me'||r.local?'Preview only - nothing to select':r.ao?'Audio only - nothing on screen to select':'Select it so you can control it'}"${r.id==='me'||r.local||r.ao?' disabled':''}>🎯</button><input type="range" min="0" max="${r.yt||r.tw?100:200}" value="${Math.round(Math.min(r.vol,r.yt||r.tw?1:2)*100)}" data-au="vol" title="${r.page&&!r.tw?'Volume cannot be changed for this web page':'Volume'}"${r.page&&!r.tw?' disabled':''}><span class="vp${r.vol>1?' boost':''}" title="Double-click to reset to 100%">${Math.round(r.vol*100)}%</span></div>${r.tw?(r.dur?`<div class="c sk" style="margin-top:4px"><input type="range" min="0" max="${Math.floor(r.dur)}" value="${Math.floor(Math.min(r.cur,r.dur))}" data-au="seek" title="Skip to a point in the video"><span class="vp">${fmt(r.cur)} / ${fmt(r.dur)}</span></div>`:''):''}</div>`).join('')); }
   au.onclick=e=>{ const a=e.target.closest('[data-au]'); if(!a)return; const k=a.dataset.au; if(k==='min'){auMin=!auMin;return audioUi();} if(k==='vol'||k==='seek')return; const id=a.closest('.r').dataset.id; auDown=false;
     if(id==='ytme'){ if(!ytA)return; if(k==='pp'){ stopYtAud(); } else if(k==='mute'){ ytA.muted=!ytA.muted; try{ ytA.muted?ytA.p.mute():ytA.p.unMute(); }catch(_){} } return audioUi(); }
     if(id==='me'){ if(!aud)return; if(k==='pp'){aud.paused?aud.play().catch(()=>{}):aud.pause();} else if(k==='mute')aud.muted=!aud.muted; list();tiles();return audioUi(); }
@@ -19137,7 +19175,7 @@ window.mvRenderBoard=async function(app){ css();
       Object.keys(loc).forEach(k=>{ if(fresh(k)&&!out.some(x=>x.k===k))out.push(loc[k]); });
       S.desk=out; shSync(k=>k===held||k===dragK); deskCache(); tiles(); if(S.dk==='global'&&!moved&&!s.metadata.fromCache){moved=true;moveOldDesk();} },deskErr); };
     const dkUi=()=>{ const sel=$('#mvDkSel'); if(!sel)return; const ids=Object.keys(S.dks).sort((a,b)=>(S.dks[a].at||0)-(S.dks[b].at||0));
-      sel.innerHTML='<option value="global">🌐 Global Desk</option>'+ids.map(id=>`<option value="${id}">👤 ${esc(S.dks[id].name||'Desk')}</option>`).join(''); sel.value=S.dk;
+      sel.innerHTML='<option value="global">🌐 Global Desk</option>'+ids.map(id=>`<option value="${esc(id)}">👤 ${esc(S.dks[id].name||'Desk')}</option>`).join(''); sel.value=S.dk;
       const priv=S.dk!=='global'; $('#mvDkRen').style.display=$('#mvDkDel').style.display=priv?'':'none'; $('#mvDesk').classList.toggle('mvpriv',priv); { const dn=$('#mvDeskName'); if(dn){ dn.textContent=priv?('Desk · '+((S.dks[S.dk]||{}).name||'Personal')):'Global Source'; dn.style.color=priv?'#4ade80':'#a78bfa'; } } };
     const gotoDesk=id=>{ if(id!=='global'&&!S.dks[id])id='global'; S.dk=id; try{localStorage.setItem('mv_desk_sel_'+safeN,id);}catch(_){}
       try{ S.desk=(JSON.parse(localStorage.getItem(dkKey())||'[]')||[]).filter(x=>x&&x.k&&x.x!=null); }catch(_){ S.desk=[]; }
@@ -20561,17 +20599,17 @@ async function _wmFetchFFZEmotes() {
 function _wmRenderIcon(icon) {
   if (!icon) return '<span style="font-size:48px;line-height:1">🎲</span>';
   if (icon.startsWith('http') || icon.startsWith('data:') || icon.startsWith('/')) {
-    return '<img src="' + icon + '" style="width:56px;height:56px;object-fit:contain" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'🎲\',style:\'font-size:48px;line-height:1\'}))">';
+    return '<img src="' + escHtml(icon) + '" style="width:56px;height:56px;object-fit:contain" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'🎲\',style:\'font-size:48px;line-height:1\'}))">';
   }
-  return '<span style="font-size:48px;line-height:1">' + icon + '</span>';
+  return '<span style="font-size:48px;line-height:1">' + escHtml(icon) + '</span>';
 }
 
 function _wmContentsIcon(icon) {
   if (!icon) return '<span>🎲</span>';
   if (icon.startsWith('http') || icon.startsWith('data:') || icon.startsWith('/')) {
-    return '<img src="' + icon + '" loading="lazy">';
+    return '<img src="' + escHtml(icon) + '" loading="lazy">';
   }
-  return '<span>' + icon + '</span>';
+  return '<span>' + escHtml(icon) + '</span>';
 }
 
 // Pre-load image cache for canvas drawing
@@ -20765,7 +20803,7 @@ function wmEmoteSearch(q) {
 function _wmRenderEmoteGrid(emotes) {
   const cur = _wmEpPending?.value;
   document.getElementById('wmEpGrid').innerHTML = emotes.slice(0,100).map(e =>
-    `<div class="wm-ep-item${cur===e.url?' sel':''}" data-val="${e.url}" data-name="${e.name}" title="${e.name}"><img src="${e.url}" loading="lazy"></div>`
+    `<div class="wm-ep-item${cur===e.url?' sel':''}" data-val="${escHtml(e.url)}" data-name="${escHtml(e.name)}" title="${escHtml(e.name)}"><img src="${escHtml(e.url)}" loading="lazy"></div>`
   ).join('');
 }
 
@@ -20796,8 +20834,8 @@ function _wmEpUpdatePreview(p) {
   }
   const isUrl = p.value.startsWith('http') || p.value.startsWith('data:');
   const iconHtml = isUrl
-    ? `<img src="${p.value}" style="width:28px;height:28px;object-fit:contain;flex-shrink:0">`
-    : `<span style="font-size:22px;line-height:1;flex-shrink:0">${p.value}</span>`;
+    ? `<img src="${escHtml(p.value)}" style="width:28px;height:28px;object-fit:contain;flex-shrink:0">`
+    : `<span style="font-size:22px;line-height:1;flex-shrink:0">${escHtml(p.value)}</span>`;
   preview.innerHTML = iconHtml;
   if (nameEl) { nameEl.textContent = p.name; preview.appendChild(nameEl); }
 }
@@ -21479,10 +21517,10 @@ function _wmBuildReel(winIdx) {
     el.innerHTML = `
       <div class="wm-item-inner">
         <div class="wm-item-icon">${_wmRenderIcon(item.icon)}</div>
-        <div class="wm-item-label">${item.label}</div>
+        <div class="wm-item-label">${escHtml(item.label)}</div>
       </div>
-      <div class="wm-item-rarity" style="background:${item.color}"></div>
-      <div style="position:absolute;left:0;top:0;bottom:0;width:2px;background:${item.color}55"></div>
+      <div class="wm-item-rarity" style="background:${escHtml(item.color)}"></div>
+      <div style="position:absolute;left:0;top:0;bottom:0;width:2px;background:${escHtml(item.color)}55"></div>
     `;
     if (i === PRE) el.id = 'wmWinnerCard';
     track.appendChild(el);
@@ -21510,10 +21548,10 @@ function _wmPreviewReel() {
     el.innerHTML = `
       <div class="wm-item-inner">
         <div class="wm-item-icon">${_wmRenderIcon(item.icon)}</div>
-        <div class="wm-item-label">${item.label}</div>
+        <div class="wm-item-label">${escHtml(item.label)}</div>
       </div>
-      <div class="wm-item-rarity" style="background:${item.color}"></div>
-      <div style="position:absolute;left:0;top:0;bottom:0;width:2px;background:${item.color}55"></div>
+      <div class="wm-item-rarity" style="background:${escHtml(item.color)}"></div>
+      <div style="position:absolute;left:0;top:0;bottom:0;width:2px;background:${escHtml(item.color)}55"></div>
     `;
     track.appendChild(el);
   }
@@ -21634,10 +21672,10 @@ function _wmRenderHist() {
   if (!_wm.history.length) { el.innerHTML = '<div style="font-family:\'Share Tech Mono\',monospace;font-size:10px;color:#1e2028;text-align:center;padding:24px 0">NO ITEMS RECEIVED</div>'; return; }
   const canDelete = _wmIsShibez();
   el.innerHTML = _wm.history.map((h,i) =>
-    `<div class="wm-hist-item" style="border-left-color:${h.color};position:relative;cursor:default" title="${(h.desc||'').replace(/"/g,'&quot;')}">
+    `<div class="wm-hist-item" style="border-left-color:${escHtml(h.color)};position:relative;cursor:default" title="${escHtml(h.desc||'')}">
       <span class="wm-hist-n">#${_wm.history.length-i}</span>
-      <span class="wm-hist-lbl" style="color:${h.color}">${h.label}</span>
-      <span class="wm-hist-t">${h.time}</span>
+      <span class="wm-hist-lbl" style="color:${escHtml(h.color)}">${escHtml(h.label)}</span>
+      <span class="wm-hist-t">${escHtml(h.time)}</span>
       ${canDelete ? `<button class="wm-hist-del" onclick="event.stopPropagation();wmDelHistItem(${i})" title="Delete from history">✕</button>` : ''}
     </div>`
   ).join('');
@@ -21707,8 +21745,8 @@ function _wmRenderEdit() {
   document.getElementById('wmSegList').innerHTML = w.items.map((item, i) => {
     const isImgIcon = item.icon && (item.icon.startsWith('http')||item.icon.startsWith('data:')||item.icon.startsWith('/'));
     const iconPreview = isImgIcon
-      ? `<img src="${item.icon}" style="width:26px;height:26px;object-fit:contain">`
-      : `${item.icon||'🎲'}`;
+      ? `<img src="${escHtml(item.icon)}" style="width:26px;height:26px;object-fit:contain">`
+      : escHtml(item.icon||'🎲');
     const chanceVal = chances[i];
     const isLocked = !!item.chanceLocked;
     return `<div class="wm-item-card" data-idx="${i}"
@@ -21717,15 +21755,15 @@ function _wmRenderEdit() {
       <div class="wm-item-card-namerow">
         <span class="wm-drag-handle" draggable="true" ondragstart="wmDragStart(${i},event)" ondragend="wmDragEnd(event)" title="Drag to reorder">⠿</span>
         <span class="wm-item-card-num">${i+1}</span>
-        <input class="wm-seg-inp" style="flex:1" value="${item.label.replace(/"/g,'&quot;')}" oninput="wmItemLabel(${i},this.value)" placeholder="Item name…">
+        <input class="wm-seg-inp" style="flex:1" value="${escHtml(item.label)}" oninput="wmItemLabel(${i},this.value)" placeholder="Item name…">
         <!-- Delete -->
         <button class="wm-seg-del" onclick="wmDelItem(${i})" title="Delete item">✕</button>
       </div>
       <!-- Controls row: color, icon, % chance -->
       <div class="wm-item-card-ctrlrow">
         <!-- Color swatch -->
-        <label class="wm-col-btn" style="background:${item.color}" title="Pick color">
-          <input type="color" value="${item.color}" oninput="wmItemColor(${i},this.value)" onchange="wmItemColor(${i},this.value)">
+        <label class="wm-col-btn" style="background:${escHtml(item.color)}" title="Pick color">
+          <input type="color" value="${escHtml(item.color)}" oninput="wmItemColor(${i},this.value)" onchange="wmItemColor(${i},this.value)">
         </label>
         <!-- Icon picker -->
         <button class="wm-icon-btn" onclick="wmOpenEmotePick(${i},this)" title="Pick icon / emote / image">
@@ -21740,7 +21778,7 @@ function _wmRenderEdit() {
         </div>
       </div>
       <!-- Description -->
-      <textarea class="wm-seg-inp desc" oninput="wmItemDesc(${i},this.value)" placeholder="Description / punishment… e.g. Do 20 push-ups on stream.">${(item.desc||'').replace(/</g,'&lt;')}</textarea>
+      <textarea class="wm-seg-inp desc" oninput="wmItemDesc(${i},this.value)" placeholder="Description / punishment… e.g. Do 20 push-ups on stream.">${escHtml(item.desc||'')}</textarea>
     </div>`;
   }).join('');
 }
@@ -21927,8 +21965,8 @@ function wmDelWheelById(id){
 function _wmRenderTabs(){
   document.getElementById('wmWheelTabs').innerHTML=
     _wm.wheels.map(w=>`<div class="wm-wtab-wrap">
-      <button class="wm-wtab${w.id===_wm.activeId?' active':''}" onclick="wmSelectCase('${w.id}')">${w.name}</button>
-      <button class="wm-wtab-del" onclick="event.stopPropagation();wmDelWheelById('${w.id}')" title="Delete wheel">✕</button>
+      <button class="wm-wtab${w.id===_wm.activeId?' active':''}" onclick="wmSelectCase('${jsAttr(w.id)}')">${escHtml(w.name)}</button>
+      <button class="wm-wtab-del" onclick="event.stopPropagation();wmDelWheelById('${jsAttr(w.id)}')" title="Delete wheel">✕</button>
     </div>`).join('')+
     `<button class="wm-newbtn" onclick="wmNewCase()">+ New Wheel</button>`;
 }
@@ -21984,14 +22022,15 @@ function _wmRenderContents() {
     .sort((a,b)=>b.chance-a.chance);
   el.innerHTML = order.map(({item,chance}) => {
     const iconHtml = _wmContentsIcon(item.icon);
-    const descHtml = item.desc ? `<div class="wm-desc-tip">${item.desc}</div>` : '';
+    const descHtml = item.desc ? `<div class="wm-desc-tip">${escHtml(item.desc)}</div>` : '';
     // Use CSS custom properties so :hover can pick up the item's own color
-    const hoverBg = item.color + '33'; // item color at ~20% opacity — subtle row highlight, fine translucent
+    const color   = escHtml(item.color);
+    const hoverBg = color + '33'; // item color at ~20% opacity — subtle row highlight, fine translucent
     const tipBg   = '#12151e'; // solid, opaque tooltip background (not tinted/translucent)
     const lockIco = item.chanceLocked ? '<span class="wm-lock-ico">🔒</span>' : '';
-    return `<div class="wm-citem" style="border-left-color:${item.color};--item-color:${item.color};--hover-bg:${hoverBg};--tip-bg:${tipBg}">
+    return `<div class="wm-citem" style="border-left-color:${color};--item-color:${color};--hover-bg:${hoverBg};--tip-bg:${tipBg}">
       <div class="wm-citem-icon">${iconHtml}</div>
-      <div class="wm-citem-label" style="color:${item.color}">${item.label}</div>
+      <div class="wm-citem-label" style="color:${color}">${escHtml(item.label)}</div>
       <div class="wm-citem-chance">${lockIco}${_wmFmtChance(chance)}</div>
       ${descHtml}
     </div>`;
@@ -22013,9 +22052,9 @@ function wmShowWinPopup(winner) {
   // Use full-size rendering for win popup (no inline size constraints)
   const wi = winner.icon || '🎲';
   if (wi.startsWith('http') || wi.startsWith('data:') || wi.startsWith('/')) {
-    iconEl.innerHTML = '<img src="' + wi + '" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'🎲\',style:\'font-size:inherit;line-height:1\'}))">';
+    iconEl.innerHTML = '<img src="' + escHtml(wi) + '" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'🎲\',style:\'font-size:inherit;line-height:1\'}))">';
   } else {
-    iconEl.innerHTML = '<span style="font-size:inherit;line-height:1">' + wi + '</span>';
+    iconEl.innerHTML = '<span style="font-size:inherit;line-height:1">' + escHtml(wi) + '</span>';
   }
 
   document.getElementById('wmWinStripe').style.background = winner.color;
@@ -22460,8 +22499,8 @@ function _wmSetupHoverTooltip() {
       const it  = items[idx];
       const desc = it.desc ? wrapText(it.desc, 38) : '';
       tip.innerHTML =
-        `<div style="color:${it.color};font-weight:700;font-size:13px;margin-bottom:${desc?'5px':'0'}">${it.label}</div>`
-        + (desc ? `<div style="color:#9098b0;font-size:11px;white-space:pre-line">${desc}</div>` : '');
+        `<div style="color:${escHtml(it.color)};font-weight:700;font-size:13px;margin-bottom:${desc?'5px':'0'}">${escHtml(it.label)}</div>`
+        + (desc ? `<div style="color:#9098b0;font-size:11px;white-space:pre-line">${escHtml(desc)}</div>` : '');
       tip.style.borderColor = (it.color || '#e4b84d') + 'aa';
       tip.style.display = 'block';
       // Position near cursor, keep inside viewport
@@ -22669,12 +22708,12 @@ function _wmCheckImport() {
     if (!confirm(msg)) return;
     const newWheel = {
       id: 'w' + Date.now(),
-      name: existing ? data.name + ' (imported)' : data.name,
+      name: String(data.name).slice(0, 60) + (existing ? ' (imported)' : ''),
       items: data.items.map(it => ({
         label: String(it.label || 'Item').slice(0, 60),
-        color: it.color || '#4b69ff',
-        icon:  it.icon  || '',
-        desc:  it.desc  || '',
+        color: /^#[0-9a-f]{3,8}$/i.test(it.color || '') ? it.color : '#4b69ff',
+        icon:  String(it.icon || ''),
+        desc:  String(it.desc || '').slice(0, 500),
       })),
     };
     _wm.wheels.push(newWheel);
@@ -22790,7 +22829,7 @@ function wmShareWheel() {
     box.style.cssText = 'position:fixed;inset:0;z-index:1000000;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center';
     box.innerHTML = `
       <div style="background:#12141c;border:1.5px solid #2a2e40;border-radius:10px;padding:28px 28px 22px;max-width:520px;width:92%;box-shadow:0 8px 40px rgba(0,0,0,0.8)">
-        <div style="font-family:'Share Tech Mono',monospace;font-weight:700;font-size:15px;color:#e4b84d;margin-bottom:12px">🔗 Share Wheel: ${w.name}</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-weight:700;font-size:15px;color:#e4b84d;margin-bottom:12px">🔗 Share Wheel: ${escHtml(w.name)}</div>
         <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#7a8090;margin-bottom:8px">${w.items.length} items · Send this link to share your wheel</div>
         <input id="_wmShareInp" readonly value="${url}"
           style="width:100%;background:#0d0f18;border:1px solid #2a2e40;border-radius:5px;padding:9px 12px;font-family:'Share Tech Mono',monospace;font-size:11px;color:#c8d0dc;margin-bottom:14px;cursor:text"
@@ -23526,6 +23565,7 @@ async function _rcHandleOAuthCallback(token) {
     }
     const expiresAt = Date.now() + (vd.expires_in || 3600) * 1000;
     localStorage.setItem(_RC_BCAST_KEY, JSON.stringify({ token, expiresAt }));
+    try { await _siteLogin(token); } catch(e) { console.warn('[recap] site login failed:', e.message); }
   } catch(e) { console.error('Broadcaster OAuth error', e); }
   openStreamSummary();
 }
@@ -23755,16 +23795,8 @@ function _rcChatBump(user) {
 }
 
 async function _rcChatFlush() {
-  if (!_rcChatBucket || !_rcChatBufCount) return;
-  const bucket = _rcChatBucket, count = _rcChatBufCount, users = Array.from(_rcChatBufUsers);
+  // The bot records chat stats now; just drop this browser's counter.
   _rcChatBucket = null; _rcChatBufCount = 0; _rcChatBufUsers = new Set();
-  try {
-    await _ensureWmAuth();
-    await _wmDb.collection('chatStats').doc(bucket.slice(0,10))
-      .collection('minutes').doc(bucket.slice(11)).set({
-        day: bucket.slice(0,10), messageCount: count, chatters: users
-      });
-  } catch(e) { /* non-critical — that minute just goes unrecorded */ }
 }
 // Flush on a timer (catches a bucket that's gone quiet) and on tab close
 // (best-effort — sendBeacon can't hit Firestore's SDK, so this is a normal
@@ -24039,10 +24071,10 @@ function _rcInitTooltipDelegation() {
     const d = el._rcTipCache;
     if (!d) { tip.style.display = 'none'; return; }
     let html = '';
-    if (d.thumb) html += `<img src="${d.thumb}" alt="" loading="lazy">`;
-    if (d.date) html += `<div class="rc-tip-date">${d.date}</div>`;
+    if (d.thumb) html += `<img src="${escHtml(d.thumb)}" alt="" loading="lazy">`;
+    if (d.date) html += `<div class="rc-tip-date">${escHtml(d.date)}</div>`;
     if (d.title) html += `<div class="rc-tip-title">${escHtml(d.title)}</div>`;
-    if (d.lines && d.lines.length) html += `<ul>${d.lines.map(l => `<li>${l}</li>`).join('')}</ul>`;
+    if (d.lines && d.lines.length) html += `<ul>${d.lines.map(l => `<li>${escHtml(l)}</li>`).join('')}</ul>`;
     tip.innerHTML = html;
     tip.style.display = 'block';
     // Keep it on-screen near the cursor, flipping to the left/above the
@@ -24269,7 +24301,7 @@ async function renderStreamSummary() {
       <div class="rc-hero-main">
         <div class="rc-hero-h">${monthName}</div>
         <div class="rc-hero-sub">
-          ${hours.toFixed(1)} hours live across ${streams.length} ${streams.length === 1 ? 'day' : 'days'}${topCat ? ` · mostly ${topCat}` : ''}
+          ${hours.toFixed(1)} hours live across ${streams.length} ${streams.length === 1 ? 'day' : 'days'}${topCat ? ` · mostly ${escHtml(topCat)}` : ''}
         </div>
         <div class="rc-hero-pills">
           <span class="rc-pill">${activeRate}% of days live${isCurrentMonth ? ' so far' : ''}</span>
@@ -24562,22 +24594,10 @@ async function renderStreamSummary() {
 
 // ── MOD SOURCE nav button (next to WHEEL SPIN): only for broadcaster / mods with Mod Source access ──
 (function(){
-  const OWNER_NAME = 'shlbez';
-  const MOD_HASH = '2dec7be85048c86f60acdf5281ca89abec6520bf1e0413290a619a3c20401034';
-  let _checked = '';
   async function updateModViewBtn(){
     const btn = document.getElementById('modViewBtn'); if(!btn) return;
-    let show = false, user = '';
-    try{
-      user = ((typeof _profUser!=='undefined' && _profUser && _profUser.login) || localStorage.getItem('mv_user') || localStorage.getItem('shibez_mod_name') || '').toLowerCase();
-      if(user === OWNER_NAME) show = true;
-      else if(localStorage.getItem('shibez_mod_auth_persist') === MOD_HASH) show = true;   // logged in via mod password/Twitch
-      else if(localStorage.getItem('mv_user')) show = true;                                 // invited mod (verified at login)
-      else if(user && typeof window.mvAllowed === 'function' && _checked !== user){          // Twitch-profile login: check invite list
-        _checked = user;
-        show = await window.mvAllowed(user);
-      }
-    }catch(_){}
+    let show = false;
+    try{ show = (await _siteIsMod()) === true; }catch(_){}
     if(show) btn.style.display = 'flex';
   }
   window.updateModViewBtn = updateModViewBtn;
