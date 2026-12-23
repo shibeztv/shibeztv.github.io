@@ -10,16 +10,15 @@
 // It does not touch SullyGnome, TwitchTracker, or any other third-party
 // tracker — those sites ask not to be scraped, so nothing here does that.
 
-import { initializeApp } from 'firebase/app';
-import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
-import { getAuth, signInAnonymously } from 'firebase/auth';
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 
 // ── Config ───────────────────────────────────────────────────────────────
-// Twitch client id/secret: same ones already public in index.html's DEFAULTS.
-// Fine to keep here directly, but env vars let you rotate them without a
-// code change if you ever want to.
-const TWITCH_CLIENT_ID     = process.env.TWITCH_CLIENT_ID     || '61x4q55vai9w0lwsc1enqw9vktqzee';
-const TWITCH_CLIENT_SECRET = process.env.TWITCH_CLIENT_SECRET || '4okb43u66gkj27to2vxqw6wewb4ohd';
+// All keys come from GitHub: repo Settings > Secrets and variables > Actions.
+for (const k of ['TWITCH_CLIENT_ID', 'TWITCH_CLIENT_SECRET', 'FIREBASE_SERVICE_ACCOUNT']) {
+  if (!process.env[k]) { console.error('Missing GitHub secret: ' + k); process.exit(1); }
+}
+const { TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET } = process.env;
 const TWITCH_LOGIN         = 'shlbez';
 
 // Twitch's own public web client id — used for the unauthenticated GQL
@@ -28,21 +27,13 @@ const GQL_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
 const GQL_CHAPTERS_HASH = '71835d5ef425e154bf282453a926d99b328cdc5e32f36d3a209d0f4778b41203';
 
 const CHAPTER_CLOUD_COLLECTION = 'chapterCache';
-const firebaseConfig = {
-  apiKey: 'AIzaSyBmd08FRwGlO0S4L-kwGKq3rLVcbtEUjpI',
-  authDomain: 'shibezvods-4676a.firebaseapp.com',
-  projectId: 'shibezvods-4676a',
-  storageBucket: 'shibezvods-4676a.firebasestorage.app',
-  messagingSenderId: '439862936787',
-  appId: '1:439862936787:web:2fa966fec0987a95f6c026',
-};
 
 // ── Twitch helpers ───────────────────────────────────────────────────────
 async function fetchTwitchToken() {
-  const r = await fetch(
-    `https://id.twitch.tv/oauth2/token?client_id=${TWITCH_CLIENT_ID}&client_secret=${TWITCH_CLIENT_SECRET}&grant_type=client_credentials`,
-    { method: 'POST' }
-  );
+  const r = await fetch('https://id.twitch.tv/oauth2/token', {
+    method: 'POST',
+    body: new URLSearchParams({ client_id: TWITCH_CLIENT_ID, client_secret: TWITCH_CLIENT_SECRET, grant_type: 'client_credentials' }),
+  });
   const d = await r.json();
   if (!d.access_token) throw new Error('Twitch token failed: ' + JSON.stringify(d));
   return d.access_token;
@@ -99,10 +90,8 @@ async function fetchTwitchChapters(vodId) {
 
 // ── Main ─────────────────────────────────────────────────────────────────
 async function main() {
-  const app = initializeApp(firebaseConfig);
+  const app = initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
   const db = getFirestore(app);
-  const auth = getAuth(app);
-  await signInAnonymously(auth);
 
   console.log('Fetching Twitch token…');
   const token = await fetchTwitchToken();
@@ -114,14 +103,14 @@ async function main() {
   let fetched = 0, alreadyCached = 0, empty = 0, failed = 0;
   for (const vodId of vodIds) {
     try {
-      const existing = await getDoc(doc(db, CHAPTER_CLOUD_COLLECTION, vodId));
-      if (existing.exists() && existing.data()?.games?.length) {
+      const existing = await db.collection(CHAPTER_CLOUD_COLLECTION).doc(vodId).get();
+      if (existing.exists && existing.data()?.games?.length) {
         alreadyCached++;
         continue;
       }
       const games = await fetchTwitchChapters(vodId);
       if (games.length) {
-        await setDoc(doc(db, CHAPTER_CLOUD_COLLECTION, vodId), { games, fetchedAt: Date.now(), source: 'auto-cron' });
+        await db.collection(CHAPTER_CLOUD_COLLECTION).doc(vodId).set({ games, fetchedAt: Date.now(), source: 'auto-cron' });
         fetched++;
         console.log(`  ✓ ${vodId} — ${games.length} chapter(s)`);
       } else {

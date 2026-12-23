@@ -8,6 +8,6 @@
     "backfill": "node backfill-chapters.mjs"
   },
   "dependencies": {
-    "firebase": "^10.14.1"
+    "firebase-admin": "^13.0.0"
   }
 }
