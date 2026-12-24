@@ -23,6 +23,9 @@ Reels: https://www.instagram.com/shibez.twitch
 // Small notes to itself, kept in the video's tags
 const T = { check: 'vod-check', live: 'vod-live', blocked: 'vod-blocked', double: 'vod-double', stuck: 'vod-stuck' };
 
+const LOOK_AGAIN_MIN = 10;                                     // while a video is not finished, look again this often ...
+const KEEP_LOOKING_MIN = 320;                                  // ... for at most this long in one run (GitHub stops a job after 6 hours)
+
 const DAY = 864e5;
 const HAS_DATE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.]+\d{1,2}[\s,.]+\d{4}\s*$/i;
 const clean = s => String(s || '').replace(/[<>]/g, '').trim();
@@ -39,13 +42,29 @@ export function makeTitle(title, startedAt) {
   if (out.length < base.length && !/\s/.test(base[out.length]) && out.lastIndexOf(' ') > 40) out = out.slice(0, out.lastIndexOf(' ')); // no half words
   return out.replace(/[\s|,+-]+$/, '') + end;
 }
+// Twitch adds a line like "Broadcasted live on Twitch -- Watch live at https://www.twitch.tv/..." to every export
+export const noTwitchLine = s => String(s || '')
+  .replace(/[ \t|\u2013\u2014-]*\b(?:broadcast(?:ed|ing)?|stream(?:ed|ing)?)\s+live\s+on\s+twitch\b(?:\.tv)?(?:[ \t|:.,\u2013\u2014-]*watch\s+live\s+at\s+\S+)?/gi, '')
+  .replace(/^[ \t|\u2013\u2014-]*watch\s+live\s+at\s+\S*twitch\.tv\S*[ \t]*$/gim, '')
+  .replace(/\n{3,}/g, '\n\n').trim();
+// The same game twice in a row is one entry, and entries shorter than 10 seconds are dropped (YouTube does not accept those)
+export function tidyGames(games) {
+  const out = [];
+  for (const g of [...games].sort((a, b) => a.t - b.t).map((g, i) => ({ label: clean(g.label), t: i ? g.t : 0 }))) {
+    if (out.length && g.t - out[out.length - 1].t < 10) out.pop();
+    if (!out.length || out[out.length - 1].label !== g.label) out.push(out.length ? g : { ...g, t: 0 });
+  }
+  return out;
+}
 const stamp = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 export function makeDescription(old, games, vodTitle) {
-  old = clean(old);
+  old = noTwitchLine(clean(old)); games = tidyGames(games);
   if (old.includes('support me on other platforms')) return old; // already written by hand
   const names = [...new Set(games.map(g => g.label))];
   const first = old && old !== clean(vodTitle) ? old : names.length ? 'Playing ' + names.join(', ') : '';
-  const times = games.map((g, i) => `${stamp(i ? g.t : 0)} ${g.label}`).join('\n');
+  // YouTube splits the video bar only when there are 3 or more times, so 2 games get a short "Stream start" in front
+  const list = games.length === 2 && games[1].t >= 20 ? [{ label: 'Stream start', t: 0 }, { ...games[0], t: 10 }, games[1]] : games;
+  const times = list.map(g => `${stamp(g.t)} ${g.label}`).join('\n');
   return clean([first, times, FOOTER].filter(Boolean).join('\n\n')).slice(0, 4900);
 }
 export function seconds(iso) {
@@ -68,6 +87,13 @@ export function findVod(video, vods) {
   if (hit.length < 2) return hit[0] || null;
   const same = hit.filter(v => v.title.slice(0, 40) === video.snippet.title.slice(0, 40));
   return same.length === 1 ? same[0] : null; // not sure which one = do not touch
+}
+
+// Which stream is this a copy of? By length, or by title while YouTube does not know the length yet
+export function copyOf(video, vods) {
+  if (seconds(video.contentDetails?.duration)) return findVod(video, vods);
+  const t = clean(video.snippet.title), hit = vods.filter(v => t.length > 20 && clean(v.title).startsWith(t) && Date.parse(v.recordedAt) < Date.parse(video.snippet.publishedAt));
+  return hit.length === 1 ? hit[0] : null;
 }
 
 // ── Twitch ───────────────────────────────────────────────────────────────
@@ -126,29 +152,41 @@ const swapTag = (video, to) => [...(video.snippet.tags || []).filter(t => !Objec
 
 // ── Main ─────────────────────────────────────────────────────────────────
 export async function run(env = process.env, now = Date.now()) {
-  const dry = env.DRY === 'true', alerts = [], say = m => console.log(m);
-  if (!env.YT_CLIENT_ID || !env.YT_CLIENT_SECRET || !env.YT_REFRESH_TOKEN) { say('Not set up yet: the YouTube secrets are missing. Nothing to do.'); return { alerts }; }
+  const dry = env.DRY === 'true', alerts = [], notes = [], say = m => console.log(m);
+  if (!env.YT_CLIENT_ID || !env.YT_CLIENT_SECRET || !env.YT_REFRESH_TOKEN) { say('Not set up yet: the YouTube secrets are missing. Nothing to do.'); return { alerts, pending: 0 }; }
   if (dry) say('TEST: only showing what would happen, nothing is changed.');
   await login(env);
   const videos = (await latestVideos()).filter(v => v.snippet.channelId === CHANNEL_ID && now - Date.parse(v.snippet.publishedAt) < WATCH_DAYS * DAY);
   const vods = await twitchVods();
   let failed = 0;
-  // Which stream is already on YouTube? Every other video of the same stream is an accidental double.
-  const taken = new Map(), sameLength = (v, vod) => Math.abs(vod.lengthSeconds - seconds(v.contentDetails?.duration)) <= 3 && Date.parse(vod.recordedAt) < Date.parse(v.snippet.publishedAt);
+  // One video per stream stays: a finished one first, then a public one, then one that is ready, then the oldest.
   const broken = v => ['rejected', 'failed', 'deleted'].includes(v.status.uploadStatus);
+  const done = v => [T.check, T.live, T.blocked].some(t => v.snippet.tags?.includes(t)) || HAS_DATE.test(v.snippet.title);
+  const points = v => (done(v) ? 4 : 0) + (v.status.privacyStatus === 'public' ? 2 : 0) + (v.status.uploadStatus === 'processed' ? 1 : 0);
+  const keeper = new Map(), copies = new Map();
   for (const v of videos) {
-    const tags = v.snippet.tags || [];
-    if (broken(v) || !([T.check, T.live, T.blocked].some(t => tags.includes(t)) || HAS_DATE.test(v.snippet.title))) continue;
-    for (const vod of vods) if (sameLength(v, vod)) taken.set(vod.id, v.id);
+    const vod = broken(v) ? null : copyOf(v, vods), k = vod && keeper.get(vod.id);
+    if (!vod) continue;
+    copies.set(v.id, vod.id);
+    if (!k || points(v) > points(k) || (points(v) === points(k) && Date.parse(v.snippet.publishedAt) < Date.parse(k.snippet.publishedAt))) keeper.set(vod.id, v);
   }
+  let pending = 0;
   for (const v of videos) try {
     const tags = v.snippet.tags || [], name = `"${v.snippet.title}" (${v.id})`, link = `https://studio.youtube.com/video/${v.id}/copyright`;
-    const mine = Object.values(T).find(t => tags.includes(t));
+    const mine = Object.values(T).find(t => tags.includes(t)), keep = keeper.get(copies.get(v.id));
+    // The same stream twice: only the double becomes private. Videos you titled yourself and videos that are already finished are never touched here.
+    if (keep && keep.id !== v.id && mine !== T.live && (mine || !HAS_DATE.test(v.snippet.title)) && points(keep) > 0) {
+      if (mine === T.double) { say(`- ${name}: double of ${keep.id}, left alone`); continue; }
+      say(`- ${name}: same stream as ${keep.id}, set to private`);
+      if (!dry) await save(v, { tags: swapTag(v, T.double) }, { privacyStatus: 'private' });
+      notes.push(`${name} is the same stream as https://youtu.be/${keep.id} , so it is private now. You can delete it: https://studio.youtube.com/video/${v.id}/edit`);
+      continue;
+    }
     if (!mine || mine === T.double || mine === T.stuck) {
       if (HAS_DATE.test(v.snippet.title)) { say(`- ${name}: you finished this one yourself, left alone`); continue; }
       if (v.status.uploadStatus === 'uploaded' || broken(v)) {
         const old = now - Date.parse(v.snippet.publishedAt) > STUCK_HOURS * 36e5;
-        if (!broken(v) && !old) { say(`- ${name}: YouTube is still processing it`); continue; }
+        if (!broken(v) && !old) { pending++; say(`- ${name}: YouTube is still processing it`); continue; }
         if (mine === T.stuck) { say(`- ${name}: failed or stuck, you were told already`); continue; }
         if (!dry) await save(v, { tags: swapTag(v, T.stuck) }); // first the note, so you get only one mail
         alerts.push(`${name} ${broken(v) ? 'failed on YouTube' : `is still not processed after ${STUCK_HOURS} hours`}. Delete it in YouTube Studio and export the VOD again: https://studio.youtube.com/video/${v.id}/edit`);
@@ -156,21 +194,13 @@ export async function run(env = process.env, now = Date.now()) {
       }
       const vod = findVod(v, vods);
       if (!vod) { say(`- ${name}: no Twitch VOD with the same length, left alone`); continue; }
-      const first = taken.get(vod.id);
-      if (first && first !== v.id) {
-        if (mine === T.double) { say(`- ${name}: double of ${first}, left alone`); continue; }
-        if (!dry) await save(v, { tags: swapTag(v, T.double) });
-        alerts.push(`${name} is the same stream as https://youtu.be/${first} , so it was left as it is (${v.status.privacyStatus}). If you do not need it, delete it in YouTube Studio: https://studio.youtube.com/video/${v.id}/edit`);
-        continue;
-      }
-      taken.set(vod.id, v.id);
-      const games = await twitchGames(vod), title = makeTitle(v.snippet.title, vod.recordedAt);
+      const games = tidyGames(await twitchGames(vod)), title = makeTitle(v.snippet.title, vod.recordedAt);
       say(`- ${name}\n  new title: ${title}\n  games: ${games.map(g => g.label).join(', ') || 'none'}\n  playlist: Unedited Twitch VODs`);
       if (!dry) {
         await toPlaylist(v.id);
-        await save(v, { title, description: makeDescription(v.snippet.description, games, vod.title), tags: ['games', 'twitch', T.check], categoryId: '20' });
+        await save(v, { title, description: makeDescription(v.snippet.description, games, vod.title), tags: [...new Set(['games', 'twitch', ...games.map(g => g.label.replace(/[,"]/g, '').slice(0, 60))])].slice(0, 12).concat(T.check), categoryId: '20' });
       }
-      continue; // the block check happens on a later run
+      pending++; continue; // the block check happens on a later run
     }
     const rejected = v.status.uploadStatus === 'rejected' || v.status.uploadStatus === 'failed', where = rejected ? `YouTube refused it (${v.status.rejectionReason || v.status.failureReason || 'no reason given'})` : blockedWhere(v);
     if (where) {
@@ -178,21 +208,31 @@ export async function run(env = process.env, now = Date.now()) {
       alerts.push(`${name} is blocked: ${where}. Open ${link} , choose "Mute all sound in the claimed segments" and save.${mine === T.live ? '' : ' It goes public by itself after that.'}`);
       if (!dry) await save(v, { tags: swapTag(v, T.blocked) });
     } else if (mine !== T.live) {
-      if (v.status.uploadStatus !== 'processed') { say(`- ${name}: YouTube is still processing it`); continue; }
-      if (now - Date.parse(v.snippet.publishedAt) < WAIT_HOURS * 36e5) { say(`- ${name}: waiting for YouTube's music check`); continue; }
+      if (v.status.uploadStatus !== 'processed') { pending++; say(`- ${name}: YouTube is still processing it`); continue; }
+      if (now - Date.parse(v.snippet.publishedAt) < WAIT_HOURS * 36e5) { pending++; say(`- ${name}: waiting for YouTube's music check`); continue; }
       say(`- ${name}: no blocks that matter, going public`);
       if (!dry) await save(v, { tags: swapTag(v, T.live) }, { privacyStatus: 'public' });
     } else say(`- ${name}: done`);
   } catch (e) { failed++; console.log(`::warning::${v.id}: ${e.message}`); }
   if (!videos.length) say('No new videos on the channel.');
-  for (const a of alerts) {
-    console.log('::error::' + a);
+  for (const a of [...alerts, ...notes]) {
+    console.log((alerts.includes(a) ? '::error::' : '::notice::') + a);
     if (env.DISCORD_WEBHOOK && !dry) await fetch(env.DISCORD_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: a.slice(0, 1900), allowed_mentions: { parse: [] } }) }).catch(() => {});
   }
-  return { alerts, failed };
+  return { alerts, notes, failed, pending };
 }
 
-if (process.argv[1]?.replace(/\\/g, '/').endsWith('/finish-vods.mjs')) run().then(r => {
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('/finish-vods.mjs')) (async () => {
+  // GitHub starts this only every few hours, so a run stays until every video is finished
+  const end = Date.now() + KEEP_LOOKING_MIN * 6e4;
+  for (let first = true; ; first = false) {
+    let r;
+    try { r = await run(); } catch (e) { if (first || e.login) throw e; console.log('::warning::' + e.message); r = { alerts: [], pending: 1 }; }
+    if (r.alerts.length || process.env.DRY === 'true' || !(r.pending || r.failed) || Date.now() > end) return r;
+    console.log(`Not finished yet, looking again in ${LOOK_AGAIN_MIN} minutes.\n`);
+    await new Promise(f => setTimeout(f, LOOK_AGAIN_MIN * 6e4));
+  }
+})().then(r => {
   // a red run makes GitHub send you an email, once per blocked video
   if (r.alerts.length) process.exitCode = 1;
 }).catch(e => {
