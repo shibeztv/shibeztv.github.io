@@ -79,3 +79,63 @@ A Vampire Survivors-style bullet-hell game using 7TV emotes as enemies, with a f
 - **Game categories:** fetched from Twitch GQL chapters using a persisted query; falls back to description timestamp parsing if no Twitch VOD is matched. Multi-part streams fetch chapters per-part and merge them with correct cumulative offsets
 
 ---
+
+## Stream loading screen
+
+The page is `loading.html`. Paste one of these links into an OBS **Browser** source, 1920 x 1080.
+
+Link builder, makes a link for you: https://shibeztv.github.io/loading.html?setup
+
+### Start screens ("Starting soon")
+
+| Game | Link |
+|---|---|
+| All games, one after another | https://shibeztv.github.io/loading.html?scene=all |
+| Elden Ring (road) | https://shibeztv.github.io/loading.html?scene=road |
+| Outer Wilds (space) | https://shibeztv.github.io/loading.html?scene=space |
+| GTA 6 (driving) | https://shibeztv.github.io/loading.html?scene=drive |
+| Project Zomboid | https://shibeztv.github.io/loading.html?scene=zombies |
+| Dark Souls (arena) | https://shibeztv.github.io/loading.html?scene=arena |
+| Counter-Strike 2 | https://shibeztv.github.io/loading.html?scene=cs |
+| Minecraft (village) | https://shibeztv.github.io/loading.html?scene=village |
+| Subnautica 2 (ocean) | https://shibeztv.github.io/loading.html?scene=sea |
+| PUBG | https://shibeztv.github.io/loading.html?scene=pubg |
+
+### End screens ("Thanks for watching")
+
+| Game | Link |
+|---|---|
+| All games, one after another | https://shibeztv.github.io/loading.html?scene=all&show=end |
+| Elden Ring (road) | https://shibeztv.github.io/loading.html?scene=road&show=end |
+| Outer Wilds (space) | https://shibeztv.github.io/loading.html?scene=space&show=end |
+| GTA 6 (driving) | https://shibeztv.github.io/loading.html?scene=drive&show=end |
+| Project Zomboid | https://shibeztv.github.io/loading.html?scene=zombies&show=end |
+| Dark Souls (arena) | https://shibeztv.github.io/loading.html?scene=arena&show=end |
+| Counter-Strike 2 | https://shibeztv.github.io/loading.html?scene=cs&show=end |
+| Minecraft (village) | https://shibeztv.github.io/loading.html?scene=village&show=end |
+| Subnautica 2 (ocean) | https://shibeztv.github.io/loading.html?scene=sea&show=end |
+| PUBG | https://shibeztv.github.io/loading.html?scene=pubg&show=end |
+
+### Settings
+
+Add these to the end of any link above. Each one starts with `&`.
+
+| Add this | What it does | If you leave it out |
+|---|---|---|
+| `&time=120s` | How long each game stays (`120s` or `2m`, at least 10 seconds) | 2 minutes |
+| `&amount=2` | How many characters appear: `2` = double, `0.5` = half (from `0.25` to `3`) | `1`, normal |
+| `&max=10` | Fixed limit of characters at once (1 to 30). `amount` can't change the limit then | Each game has its own limit |
+| `&text=off` | Hides the title. `&text=Be right back` shows your own text | "Starting soon" |
+| `&show=end` | Title says "Thanks for watching" | "Starting soon" |
+| `&min=5` | Countdown in minutes next to the title | No countdown |
+| `&wander=off` | Only real chatters, no filler characters | Fillers appear when chat is quiet |
+| `&click=off` | Clicking the screen doesn't skip to the next game | Click skips |
+| `&channel=name` | Reads another Twitch channel's chat | `shlbez` |
+
+Only some games: put commas between them, like `?scene=road,sea,cs`
+
+Example, all games, 90 seconds each, double characters, no title:
+
+`https://shibeztv.github.io/loading.html?scene=all&time=90s&amount=2&text=off`
+
+**After uploading a new `loading.html`:** in OBS open the source's Properties and click **Refresh cache of current page**.
