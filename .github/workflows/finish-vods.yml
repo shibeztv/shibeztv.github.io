@@ -4,12 +4,16 @@ on:
   schedule:
     # twice an hour
     - cron: '13,43 * * * *'
+  workflow_run:
+    # one more chance to start, GitHub often skips the times above
+    workflows: ['Backfill VOD chapters']
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry:
         description: 'Test only: show what would happen, change nothing'
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -21,7 +25,7 @@ concurrency:
 jobs:
   finish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
