@@ -4746,7 +4746,7 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
         <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--border);width:100%;box-sizing:border-box">
           <div style="display:flex;flex-direction:column;gap:2px">
             <span style="font-family:var(--mono);font-size:14px;font-weight:900;color:var(--text);letter-spacing:1px">📊 HIGHER OR LOWER</span>
-            <span style="font-family:var(--mono);font-size:11px;color:#d3d7e0;font-weight:400">Which emote has been typed more times on Twitch?</span>
+            <span style="font-family:var(--mono);font-size:11px;color:#d3d7e0;font-weight:400">Which emote is used in more Twitch channels?</span>
           </div>
           <div style="display:flex;align-items:center;gap:14px">
             <span style="font-family:var(--mono);font-size:14px;color:#eee;font-weight:700">Score: <span id="holScore" style="color:#f59e0b;font-weight:900;font-size:17px">0</span></span>
@@ -4790,8 +4790,8 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
           </div>
           <!-- Result feedback -->
           <div id="holResult" style="font-family:var(--mono);font-size:17px;font-weight:900;min-height:24px;text-align:center"></div>
-          <div style="font-family:var(--mono);font-size:12px;font-weight:700;color:#eee;text-align:center;margin-top:2px">Click on which emote you think has been typed more on Twitch!</div>
-          <div style="font-family:var(--mono);font-size:11px;color:#ccc;font-weight:600;text-align:right;margin-top:2px;padding-right:4px;width:100%">Data: StreamElements global stats (lifetime total ÷ emote age) · 7TV emote set</div>
+          <div style="font-family:var(--mono);font-size:12px;font-weight:700;color:#eee;text-align:center;margin-top:2px">Click on the emote you think is used in more Twitch channels!</div>
+          <div style="font-family:var(--mono);font-size:11px;color:#ccc;font-weight:600;text-align:right;margin-top:2px;padding-right:4px;width:100%">Data: 7TV, live · in how many Twitch channels the emote is used</div>
         </div>
         <!-- Leaderboard panel -->
         <div id="holLbPanel" style="display:none;position:absolute;inset:0;background:rgba(5,5,20,0.97);z-index:10;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
@@ -11653,17 +11653,14 @@ function openFlappyShibez() {
   }
 }
 
-// Portrait phones: keep the 920px design width but make the playfield taller (up to 920x1700) so it fills the
-// screen under the header. Everything in the game scales from canvas H/W, so it plays the same, just taller.
+// The playfield takes the shape of the free space: wide on a PC (you see more of what is coming), tall on a phone.
 function _flappyPickCanvasSize() {
   const modal = document.getElementById('flappyModal'), header = document.getElementById('flappyHeader'), canvas = document.getElementById('flappyCanvas');
   if (!modal || !header || !canvas) return;
-  let H = 1180;
-  if (window.matchMedia && window.matchMedia('(max-width:768px) and (orientation:portrait)').matches) {
-    const availW = modal.clientWidth - 20, availH = modal.clientHeight - 20 - header.getBoundingClientRect().height;
-    if (availW > 0 && availH > 0) H = Math.round(Math.min(1700, Math.max(1180, 920 * availH / availW)));
-  }
-  if (canvas.width !== 920) canvas.width = 920;
+  const availW = modal.clientWidth - 20, availH = modal.clientHeight - 20 - header.getBoundingClientRect().height;
+  const a = availW > 0 && availH > 0 ? Math.max(0.54, Math.min(1.65, availW / availH)) : 1.5;
+  const W = a >= 1 ? Math.round(1000 * a) : 920, H = a >= 1 ? 1000 : Math.round(920 / a);
+  if (canvas.width !== W) canvas.width = W;
   if (canvas.height !== H) canvas.height = H;
 }
 
@@ -11702,21 +11699,20 @@ function startFlappy() {
   birdImg.src = FLAPPY_BIRD_URL;
 
   // ── Sizes ────────────────────────────────────────────────────────────────
-  // Same proportions as the original Flappy Bird, which has a 400 unit high sky.
-  // U is how many canvas pixels one of those units is, so it plays the same on
-  // every screen.
-  const SKY_U = 400, GROUND_U = 60;
+  // U is how many canvas pixels one unit is, so it plays the same on every screen.
+  // Roomier than the original Flappy Bird: higher sky, wider gaps, pillars further apart.
+  const SKY_U = 460, GROUND_U = 50;
   const U = H / (SKY_U + GROUND_U);
   const SKY = SKY_U * U;               // the ground starts here
-  const PIPE_W = 52 * U;
-  const PIPE_GAP = 100 * U;
-  const PIPE_EVERY = 144 * U;          // distance from one pipe to the next
-  const GAP_MIN = 80 * U, GAP_MAX = 220 * U; // where the top of the gap can be
-  const BIRD_X = Math.min(W * 0.3, 100 * U);
+  const PIPE_W = 56 * U;
+  const PIPE_GAP = 136 * U;
+  const PIPE_EVERY = (W / U < 400 ? 225 : 250) * U; // distance from one pipe to the next
+  const GAP_MIN = 62 * U, GAP_MAX = 262 * U; // where the top of the gap can be
+  const BIRD_X = Math.min(W * 0.28, 210 * U);
   const BIRD_DRAW = 44 * U;
   const BIRD_R = 11.5 * U;             // hitbox, a bit smaller than the face
   // Speeds are per second.
-  const GRAVITY = 900 * U, FLAP = -270 * U, MAX_FALL = 300 * U, SPEED = 120 * U;
+  const GRAVITY = 900 * U, FLAP = -270 * U, MAX_FALL = 300 * U, SPEED = 122 * U;
   const STEP = 1 / 120;                // physics always runs at 120 steps a second
 
   // ── Emotes ───────────────────────────────────────────────────────────────
@@ -11947,73 +11943,151 @@ function startFlappy() {
   }
 
   // ── Drawing ──────────────────────────────────────────────────────────────
-  const sky = ctx.createLinearGradient(0, 0, 0, SKY);
-  sky.addColorStop(0, '#4ec0ca'); sky.addColorStop(1, '#c9eef2');
-  const clouds = Array.from({ length: 6 }, (_, i) => ({
-    x: i * W / 5 + Math.random() * W / 8, y: (30 + Math.random() * 130) * U,
-    w: (40 + Math.random() * 40) * U, k: 0.08 + Math.random() * 0.08,
-  }));
-
-  function drawBackground(s) {
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, SKY);
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    const span = W * 1.3;
-    for (const c of clouds) {
-      const x = ((c.x - s * c.k) % span + span) % span - W * 0.15;
-      for (const [dx, dy, rx, ry] of [[0,0,.5,.2],[-.2,-.1,.33,.17],[.2,-.08,.25,.14]]) {
-        ctx.beginPath(); ctx.ellipse(x + c.w*dx, c.y + c.w*dy, c.w*rx, c.w*ry, 0, 0, Math.PI*2); ctx.fill();
+  // ── Scenery: a mountain valley at sunset ─────────────────────────────────
+  // Everything is painted once and then only moved, so it stays smooth. Each
+  // layer repeats after LW pixels without a visible seam.
+  const LW = Math.ceil(W * 1.3), SUN_X = W * 0.68, SUN_Y = SKY * 0.60;
+  const rnd = (() => { let a = 20261224; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+  const paint = (w, h, fn) => { const cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = Math.ceil(h); fn(cv.getContext('2d'), cv.width, cv.height); return cv; };
+  const ramp = (c, x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(([p, col]) => g.addColorStop(p, col)); return g; };
+  const glow = (c, x, y, r0, rad, stops) => { const g = c.createRadialGradient(x, y, r0, x, y, rad); stops.forEach(([p, col]) => g.addColorStop(p, col)); return g; };
+  // A jagged ridge that ends where it began
+  function ridge(points, rough) {
+    let v = [0, 0], n = 1, amp = 1;
+    while (n < points) { const o = []; for (let i = 0; i < n; i++) { o.push(v[i], (v[i] + v[i + 1]) / 2 + (rnd() - 0.5) * amp); } o.push(v[n]); v = o; n *= 2; amp *= rough; }
+    const lo = Math.min(...v), hi = Math.max(...v); return v.map(q => (q - lo) / (hi - lo));
+  }
+  const skyArt = paint(W, SKY, (c, w, h) => {
+    c.fillStyle = ramp(c, 0, 0, 0, h, [[0, '#10163a'], [0.28, '#34306a'], [0.5, '#7d4a80'], [0.66, '#d0707a'], [0.8, '#f6a673'], [1, '#ffd9a0']]); c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 170; i++) { const y = Math.pow(rnd(), 1.6) * h * 0.5; c.globalAlpha = (1 - y / (h * 0.5)) * (0.25 + rnd() * 0.7); c.fillStyle = rnd() < 0.2 ? '#ffe2c0' : '#fff'; const q = (rnd() < 0.08 ? 1.7 : 0.8) * U * (0.5 + rnd() * 0.4); c.beginPath(); c.arc(rnd() * w, y, q, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+    c.fillStyle = glow(c, SUN_X, SUN_Y, 0, h * 0.75, [[0, 'rgba(255,236,190,.95)'], [0.09, 'rgba(255,214,150,.6)'], [0.3, 'rgba(255,150,110,.28)'], [1, 'rgba(255,120,110,0)']]); c.fillRect(0, 0, w, h);
+    c.fillStyle = glow(c, SUN_X, SUN_Y, 0, 27 * U, [[0, '#fffdf2'], [0.8, '#fff1c9'], [1, 'rgba(255,232,180,0)']]); c.beginPath(); c.arc(SUN_X, SUN_Y, 27 * U, 0, 7); c.fill();
+  });
+  // Long thin evening clouds, lit from below
+  const cloudArt = paint(LW, SKY * 0.62, (c, w, h) => {
+    for (let k = 0; k < 9; k++) {
+      const cx = rnd() * w, cy = h * (0.18 + rnd() * 0.72), len = (90 + rnd() * 170) * U;
+      for (let i = 0; i < 46; i++) {
+        const t = rnd() * 2 - 1, x = cx + t * len / 2, y = cy + (rnd() - 0.5) * 13 * U * (1 - t * t), rx = (14 + rnd() * 26) * U * (1.1 - Math.abs(t)), ry = (1.5 + rnd() * 3.5) * U, low = y > cy;
+        for (const off of [-w, 0, w]) {
+          if (x + off + rx < 0 || x + off - rx > w) continue;
+          c.save(); c.translate(x + off, y); c.scale(rx, ry);
+          c.fillStyle = glow(c, 0, 0, 0, 1, [[0, low ? 'rgba(255,178,140,.20)' : 'rgba(120,84,140,.20)'], [1, 'rgba(200,120,140,0)']]);
+          c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); c.restore();
+        }
       }
     }
-    // Hills, slower than the ground so it looks deep. The wave repeats, so no seams.
-    ctx.fillStyle = '#8fd86a';
-    ctx.beginPath(); ctx.moveTo(0, SKY);
-    for (let x = 0; x <= W + 12; x += 12) {
-      const a = (x + s * 0.25) / U;
-      ctx.lineTo(x, SKY - (30 + 14 * Math.sin(a / 38) + 8 * Math.sin(a / 17)) * U);
+  });
+  function mountains(base, height, rough, top, bottom, rim, trees) {
+    const line = ridge(trees ? 128 : 256, rough), n = line.length - 1, hAt = x => { const q = ((x / LW) % 1 + 1) % 1 * n, i = Math.floor(q); return line[i] + (line[(i + 1) % n] - line[i]) * (q - i); };
+    const H0 = (height + (trees ? 34 : 6)) * U + base * U;
+    return paint(LW, H0, (c, w, h) => {
+      const yAt = x => h - base * U - hAt(x) * height * U;
+      const path = () => { c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w + 3; x += 3) c.lineTo(x, yAt(x)); c.lineTo(w + 3, h); c.closePath(); };
+      path(); c.fillStyle = ramp(c, 0, h - (base + height) * U, 0, h, [[0, top], [1, bottom]]); c.fill();
+      if (rim) { // light on the slopes that face the sun, broken up by gullies
+        c.save(); path(); c.clip();
+        for (let x = 0; x < w; x += 2) { const d = yAt(x + 5) - yAt(x - 5); if (d > 0) { c.fillStyle = rim; const m = Math.min(1, d / (6 * U)), len = (9 + 7 * Math.sin(x / (5 * U)) + 4 * rnd()) * U; for (let q = 0; q < 6; q++) { c.globalAlpha = 0.3 * m * (1 - q / 6); c.fillRect(x + q * 0.9 * U, yAt(x) + q * len / 4, 2.5, len / 4 + 1); } } }
+        c.restore();
+      }
+      if (trees) { // pine forest along the ridge
+        c.fillStyle = top;
+        for (let x = 0; x < w; x += (trees * (0.45 + rnd() * 0.75)) * U) {
+          const th = trees * (1.5 + rnd() * 1.9) * U, tw = th * 0.36;
+          for (const off of [0, -w, w]) {
+            const X = x + off; if (X < -tw || X > w + tw) continue;
+            const Y = yAt(x) + 3 * U; c.beginPath(); c.moveTo(X, Y - th);
+            for (let k = 1; k <= 5; k++) { const yy = Y - th + th * k / 5, ww = tw / 2 * k / 5; c.lineTo(X + ww, yy); c.lineTo(X + ww * 0.5, yy - th * 0.02); }
+            for (let k = 5; k >= 1; k--) { const yy = Y - th + th * k / 5, ww = tw / 2 * k / 5; c.lineTo(X - ww * 0.5, yy - th * 0.02); c.lineTo(X - ww, yy); }
+            c.closePath(); c.fill();
+          }
+        }
+      }
+    });
+  }
+  const layers = [
+    { art: mountains(58, 128, 0.56, '#a2607f', '#e59a86', 'rgba(255,196,150,.75)', 0), k: 0.05 },
+    { art: mountains(40, 96, 0.58, '#6d4270', '#b46c7e', 'rgba(255,164,130,.55)', 0), k: 0.11 },
+    { art: mountains(30, 52, 0.5, '#432d58', '#7c4a6b', '', 8), k: 0.22 },
+    { art: mountains(4, 38, 0.48, '#1d1836', '#33234a', '', 15), k: 0.42 },
+  ];
+  const mist = paint(4, 90 * U, (c, w, h) => { c.fillStyle = ramp(c, 0, 0, 0, h, [[0, 'rgba(255,196,160,0)'], [0.6, 'rgba(255,190,160,.26)'], [1, 'rgba(255,180,160,0)']]); c.fillRect(0, 0, w, h); });
+  const spark = paint(24, 24, c => { c.fillStyle = glow(c, 12, 12, 0, 12, [[0, 'rgba(255,240,190,1)'], [0.25, 'rgba(255,208,120,.7)'], [1, 'rgba(255,180,90,0)']]); c.fillRect(0, 0, 24, 24); });
+  const sparks = Array.from({ length: 26 }, () => ({ x: rnd(), y: 0.35 + rnd() * 0.62, k: 0.3 + rnd() * 0.6, r: (2 + rnd() * 3.5) * U, p: rnd() * 7 }));
+  function drawLayer(art, y, s) { const x = -(((s % LW) + LW) % LW); ctx.drawImage(art, x, y); if (x + LW < W) ctx.drawImage(art, x + LW - 1, y); }
+
+  function drawBackground(s) {
+    const t = time;
+    ctx.drawImage(skyArt, 0, 0);
+    drawLayer(cloudArt, 0, s * 0.025 + t * 3 * U);
+    layers.forEach((l, i) => {
+      drawLayer(l.art, SKY - l.art.height, s * l.k);
+      if (i < 3) ctx.drawImage(mist, 0, SKY - (112 - i * 22) * U, W, 90 * U);
+    });
+  }
+  function drawSparks(s) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of sparks) {
+      const x = (((p.x * W * 1.2 - s * p.k) % (W * 1.2)) + W * 1.2) % (W * 1.2) - W * 0.1, y = p.y * SKY + Math.sin(time * 0.9 + p.p) * 9 * U;
+      ctx.globalAlpha = 0.35 + 0.35 * Math.sin(time * 1.7 + p.p * 3); ctx.drawImage(spark, x - p.r, y - p.r, p.r * 2, p.r * 2);
     }
-    ctx.lineTo(W, SKY); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
 
-  // Each pipe is painted once (green pipe with emotes on it) and then reused.
-  const LIP = 3 * U, LIP_H = 22 * U, TW = Math.ceil(PIPE_W + LIP * 2);
+  // Each pillar is painted once (dark steel with your emotes set into it) and then reused.
+  const LIP = 5 * U, LIP_H = 20 * U, TW = Math.ceil(PIPE_W + LIP * 2);
   function pipeTexture(p) {
     if (p.tex) return p.tex;
     const top = Math.round(p.gap), botY = Math.round(p.gap + PIPE_GAP);
-    const cv = document.createElement('canvas'); cv.width = TW; cv.height = Math.ceil(SKY);
-    const c = cv.getContext('2d');
-    const green = c.createLinearGradient(0, 0, TW, 0);
-    green.addColorStop(0, '#5a9c23'); green.addColorStop(0.25, '#b5ea6b'); green.addColorStop(1, '#4b8a1e');
-    c.lineWidth = Math.max(2, 1.6 * U); c.strokeStyle = '#2f4a16';
-    const box = (x, y, w, h) => { c.fillStyle = green; c.fillRect(x, y, w, h); c.strokeRect(x + c.lineWidth/2, y + c.lineWidth/2, w - c.lineWidth, h - c.lineWidth); };
-    const tile = PIPE_W * 0.8, tx = LIP + PIPE_W * 0.1;
-    box(LIP, -5 * U, PIPE_W, top + 5 * U);
-    if (p.img) for (let y = top - LIP_H - tile - 2 * U; y > -tile; y -= tile) drawEmote(c, p.img, tx, y, tile);
-    box(0, top - LIP_H, TW, LIP_H);
-    box(LIP, botY, PIPE_W, SKY - botY + 5 * U);
-    if (p.img) for (let y = botY + LIP_H + 2 * U; y < SKY; y += tile) drawEmote(c, p.img, tx, y, tile);
-    box(0, botY, TW, LIP_H);
-    return (p.tex = cv);
+    const steel = c => ramp(c, LIP, 0, LIP + PIPE_W, 0, [[0, '#0f1226'], [0.14, '#2b3052'], [0.4, '#4a4f78'], [0.62, '#343a60'], [0.86, '#1a1d38'], [0.95, '#8a5a6a'], [1, '#ffb98a']]);
+    const rim = c => ramp(c, 0, 0, TW, 0, [[0, '#1a1c36'], [0.3, '#6a6a94'], [0.55, '#454a72'], [0.85, '#23264a'], [0.95, '#c07a72'], [1, '#ffcf9c']]);
+    const tile = PIPE_W * 0.74, step = tile * 1.22;
+    return (p.tex = paint(TW, SKY, c => {
+      const shaft = (y0, y1, from, dir) => { // from: the end next to the gap
+        c.fillStyle = steel(c); c.fillRect(LIP, y0, PIPE_W, y1 - y0);
+        c.save(); c.beginPath(); c.rect(LIP, y0, PIPE_W, y1 - y0); c.clip();
+        for (let i = 0, y = from + dir * (LIP_H + step / 2); y > y0 - step && y < y1 + step; y += dir * step, i++) {
+          c.fillStyle = 'rgba(6,8,22,.55)'; c.fillRect(LIP, y + step / 2 - U, PIPE_W, 1.4 * U); // seam between the plates
+          c.fillStyle = 'rgba(255,220,190,.13)'; c.fillRect(LIP, y + step / 2 + 0.4 * U, PIPE_W, 0.8 * U);
+          c.fillStyle = 'rgba(8,10,26,.38)'; c.beginPath(); c.arc(TW / 2, y, tile * 0.56, 0, 7); c.fill();
+          c.strokeStyle = 'rgba(255,205,160,.2)'; c.lineWidth = 0.8 * U; c.stroke();
+          if (p.img) drawEmote(c, p.img, TW / 2 - tile * 0.41, y - tile * 0.41, tile * 0.82);
+        }
+        c.fillStyle = ramp(c, 0, from, 0, from + dir * 70 * U, [[0, 'rgba(5,6,18,.5)'], [1, 'rgba(5,6,18,0)']]); c.fillRect(LIP, y0, PIPE_W, y1 - y0);
+        c.restore();
+      };
+      const cap = y => {
+        c.fillStyle = rim(c); c.beginPath(); if (c.roundRect) c.roundRect(0, y, TW, LIP_H, 3 * U); else c.rect(0, y, TW, LIP_H); c.fill();
+        c.fillStyle = 'rgba(255,226,196,.35)'; c.fillRect(2 * U, y + 1.2 * U, TW - 4 * U, U);
+        c.fillStyle = 'rgba(4,5,16,.5)'; c.fillRect(2 * U, y + LIP_H - 2.4 * U, TW - 4 * U, 1.6 * U);
+        c.fillStyle = '#ffcf7a'; c.fillRect(3 * U, y + LIP_H / 2 - 0.9 * U, TW - 6 * U, 1.8 * U); // glowing line
+      };
+      shaft(-2, top - LIP_H, top, -1); shaft(botY + LIP_H, SKY + 2, botY, 1);
+      cap(top - LIP_H); cap(botY);
+    }));
   }
 
+  const groundArt = paint(LW, H - SKY, (c, w, h) => {
+    c.fillStyle = ramp(c, 0, 0, 0, h, [[0, '#2a2140'], [0.25, '#1b1630'], [1, '#0d0b1c']]); c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 420; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(255,190,150,.06)' : 'rgba(0,0,0,.22)'; const q = (1 + rnd() * 5) * U; c.beginPath(); c.ellipse(rnd() * w, (7 + rnd() * 45) * U, q, q * 0.45, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#ffb27e'; c.globalAlpha = 0.6; c.fillRect(0, 0, w, 1.1 * U); c.globalAlpha = 1;
+  });
+  const grassArt = paint(LW, 15 * U, (c, w, h) => {
+    for (let x = 0; x < w; x += 1.5 * U) { const g = (4 + rnd() * 9) * U, lean = (rnd() - 0.35) * 5 * U, warm = rnd() < 0.3; c.fillStyle = warm ? '#8a5560' : rnd() < 0.5 ? '#2c2142' : '#1c1730'; c.beginPath(); c.moveTo(x - 0.9 * U, h); c.quadraticCurveTo(x, h - g * 0.6, x + lean, h - g); c.quadraticCurveTo(x + 0.8 * U, h - g * 0.5, x + 0.9 * U, h); c.fill(); }
+  });
   function drawGround(s) {
-    ctx.fillStyle = '#ded895'; ctx.fillRect(0, SKY, W, H - SKY);
-    // moving stripes show the speed
-    const strip = 11 * U, w = 14 * U;
-    ctx.fillStyle = '#9ce659'; ctx.fillRect(0, SKY, W, strip);
-    ctx.fillStyle = '#73bf2e';
-    for (let x = -(s % (w * 2)) - w; x < W + w; x += w * 2) {
-      ctx.beginPath(); ctx.moveTo(x + w*0.5, SKY); ctx.lineTo(x + w*1.5, SKY); ctx.lineTo(x + w, SKY + strip); ctx.lineTo(x, SKY + strip); ctx.closePath(); ctx.fill();
-    }
-    ctx.fillStyle = '#543847'; ctx.fillRect(0, SKY - U, W, 2 * U);
-    ctx.fillStyle = '#d2a84c'; ctx.fillRect(0, SKY + strip, W, 2 * U);
+    drawLayer(groundArt, SKY, s);
+    drawLayer(grassArt, SKY - 12 * U, s);
     // emotes in the ground, well away from where you fly
-    for (const g of walkers) drawEmote(ctx, g.img, g.x - s, SKY + 15 * U, 27 * U);
+    for (const g of walkers) drawEmote(ctx, g.img, g.x - s, SKY + 12 * U, 27 * U);
   }
 
+  const halo = paint(96, 96, c => { c.fillStyle = glow(c, 48, 48, 8, 48, [[0, 'rgba(255,236,200,.5)'], [1, 'rgba(255,210,160,0)']]); c.fillRect(0, 0, 96, 96); });
   function drawBird(y) {
     ctx.save();
     ctx.translate(BIRD_X, y);
+    ctx.drawImage(halo, -BIRD_DRAW * 0.95, -BIRD_DRAW * 0.95, BIRD_DRAW * 1.9, BIRD_DRAW * 1.9);
     ctx.rotate(bird.rot);
     if (_loaded(birdImg)) drawEmote(ctx, birdImg, -BIRD_DRAW/2, -BIRD_DRAW/2, BIRD_DRAW);
     else { ctx.fillStyle = '#f7d51d'; ctx.beginPath(); ctx.arc(0, 0, BIRD_R, 0, Math.PI*2); ctx.fill(); }
@@ -12021,10 +12095,10 @@ function startFlappy() {
   }
 
   function text(str, y, size, color) {
-    ctx.font = `900 ${Math.round(size * U)}px monospace`;
-    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(3, size * U * 0.2); ctx.strokeStyle = '#2b2230';
-    ctx.strokeText(str, W/2, y); ctx.fillStyle = color || '#fff'; ctx.fillText(str, W/2, y);
+    ctx.font = `800 ${Math.round(size * U)}px 'Plus Jakarta Sans', system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(12,10,32,.55)'; ctx.fillText(str, W/2, y + Math.max(1.5, size * U * 0.06));
+    ctx.fillStyle = color || '#fff'; ctx.fillText(str, W/2, y);
   }
 
   function draw(a) { // a: how far we are between two physics steps, keeps it smooth on every screen
@@ -12032,11 +12106,12 @@ function startFlappy() {
     drawBackground(s);
     for (const p of pipes) ctx.drawImage(pipeTexture(p), Math.round(p.x - s - LIP), 0);
     drawGround(s);
+    drawSparks(s);
     drawBird(y);
     if (state === 'waiting') {
-      text('GET READY!', SKY * 0.27, 30, '#ffd84a');
+      text('GET READY', SKY * 0.27, 34, '#ffe3b0');
       text('Tap, click or Space to flap', SKY * 0.66, 13);
-      if (best > 0) text('Best: ' + best, SKY * 0.73, 13, '#ffd84a');
+      if (best > 0) text('Best: ' + best, SKY * 0.71, 13, '#ffe3b0');
     } else if (state !== 'dead') {
       text(score, 58 * U, 36);
     } else {
@@ -12045,8 +12120,8 @@ function startFlappy() {
     if (state === 'dying' && time - diedAt < 0.15) {
       ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - (time - diedAt) / 0.15)})`; ctx.fillRect(0, 0, W, H);
     }
-    ctx.textAlign = 'center'; ctx.font = `bold ${Math.round(7 * U)}px monospace`;
-    ctx.fillStyle = '#6b5a2a'; ctx.fillText(FLAPPY_MUSIC_TITLE, W/2, H - 5 * U);
+    ctx.textAlign = 'center'; ctx.font = `600 ${Math.round(7 * U)}px 'Plus Jakarta Sans', system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(255,225,200,.45)'; ctx.fillText(FLAPPY_MUSIC_TITLE, W/2, H - 5 * U);
   }
 
   // ── Main loop ────────────────────────────────────────────────────────────
@@ -12274,17 +12349,19 @@ function _egRender() {
           animImg.style.top = '0';
         }
       };
-      animImg.onload = () => {
+      // The emote stays invisible until its blur is really on, so it can't be seen for a split second.
+      const want = _egCurrentEmote.url, show = () => {
+        if (_egCurrentEmote?.url !== want || animImg.getAttribute('src') !== want) return;
+        const fresh = animImg.style.visibility === 'hidden';
+        if (fresh) animImg.style.transition = 'none';
         _egApplyBoxAspect(animImg.naturalWidth, animImg.naturalHeight);
         _egApplyAnimStyle();
+        if (fresh) { void animImg.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => { if (animImg.getAttribute('src') !== want) return; animImg.style.visibility = 'visible'; animImg.style.transition = ''; })); }
       };
-      animImg.src = _egCurrentEmote.url;
+      animImg.onload = show;
       animImg.style.display = 'block';
-      // If the image is already cached, onload may not fire again — size it right away too.
-      if (animImg.complete && animImg.naturalWidth > 0) {
-        _egApplyBoxAspect(animImg.naturalWidth, animImg.naturalHeight);
-        _egApplyAnimStyle();
-      }
+      if (animImg.getAttribute('src') !== want) { animImg.style.visibility = 'hidden'; animImg.src = want; }
+      else if (animImg.complete && animImg.naturalWidth > 0) show();
     }
   } else {
     // Static emote — canvas pixelation + a proportional CSS blur layered on top
@@ -12296,9 +12373,10 @@ function _egRender() {
     }
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => { _egCurrentEmoteImg = img; _egApplyBoxAspect(img.naturalWidth, img.naturalHeight); _egDrawPixelated(img, pixelSize); };
+    const want = _egCurrentEmote.url;
+    img.onload = () => { if (_egCurrentEmote?.url !== want) return; _egCurrentEmoteImg = img; _egApplyBoxAspect(img.naturalWidth, img.naturalHeight); _egDrawPixelated(img, pixelSize); if (canvas) { void canvas.offsetWidth; canvas.style.transition = ''; } };
     img.onerror = () => {
-      if (!canvas) return;
+      if (!canvas || _egCurrentEmote?.url !== want) return;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#222'; ctx.fillRect(0,0,420,420);
       ctx.fillStyle='#555'; ctx.font='14px monospace'; ctx.textAlign='center'; ctx.fillText('?',210,215);
@@ -12315,13 +12393,14 @@ function _egStartRound() {
   _egAttempts = 0;
   _egDone = false;
   const _egAnimImg = document.getElementById('egAnimImg');
-  if (_egAnimImg) { _egAnimImg.style.display = 'none'; _egAnimImg.src = ''; }
+  if (_egAnimImg) { _egAnimImg.onload = null; _egAnimImg.style.visibility = 'hidden'; _egAnimImg.style.display = 'none'; _egAnimImg.removeAttribute('src'); }
+  _egCurrentEmoteImg = null;
   const _egImgBox = document.getElementById('egImgBox');
   if (_egImgBox) { { const _n = window.matchMedia && window.matchMedia('(max-width:768px)').matches; const _v = _n ? 'min(380px,30dvh,calc(100vw - 48px))' : 'min(380px,42vh)'; _egImgBox.style.width = _v; _egImgBox.style.height = _v; } }
   const _egBlur = document.getElementById('egBlurOverlay');
   if (_egBlur) _egBlur.style.display = 'none';
   const _egCv = document.getElementById('egCanvas');
-  if (_egCv) _egCv.style.display = 'block';
+  if (_egCv) { _egCv.style.transition = 'none'; _egCv.style.display = 'block'; _egCv.getContext('2d').clearRect(0, 0, _egCv.width, _egCv.height); }
   document.getElementById('egGuessHistory').innerHTML = '';
   document.getElementById('egResult').textContent = '';
   document.getElementById('egResult').style.color = '';
@@ -12455,7 +12534,7 @@ function _egShowResult(won) {
     setTimeout(_egShowGameOver, 1400);
   }
   // Draw full clear image at end — use pixelSize 1 directly
-  _egDrawPixelated(_egCurrentEmoteImg, 1);
+  if (_egCurrentEmoteImg) _egDrawPixelated(_egCurrentEmoteImg, 1);
   // For animated: force full size (uses the box's actual responsive rendered size, which may be wide)
   const _egAnimImgEl = document.getElementById('egAnimImg');
   if (_egAnimImgEl && _egAnimImgEl.style.display !== 'none') {
@@ -12629,95 +12708,52 @@ let _holLeftIdx = -1;
 let _holRightIdx = -1;
 let _holAnimating = false;
 
-// 7TV emote IDs are ULIDs — the first 10 characters encode the creation
-// timestamp (ms since epoch) in Crockford base32. Decoding this lets us
-// figure out how OLD an emote is, so we can turn StreamElements' lifetime
-// usage total into a fair "average uses per day" rate instead. Without
-// this, an emote from 2017 will always beat a newer emote just for having
-// existed longer, even if the newer one is way more popular right now.
-const _ULID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-function _ulidTimestampMs(id) {
-  if (!id || id.length < 10) return null;
-  const timePart = id.substring(0, 10).toUpperCase();
-  let ms = 0;
-  for (let i = 0; i < timePart.length; i++) {
-    const idx = _ULID_ALPHABET.indexOf(timePart[i]);
-    if (idx === -1) return null; // not a valid ULID, bail out
-    ms = ms * 32 + idx;
-  }
-  return ms;
-}
-
-// Given raw lifetime usage count + emote id, return uses-per-day. Floors
-// the age at 1 day so a same-day emote doesn't divide into a huge number.
-function _holUsagePerDay(channels, id) {
-  const createdMs = _ulidTimestampMs(id);
-  if (!createdMs) return channels; // fallback: treat as raw count
-  const ageDays = Math.max(1, (Date.now() - createdMs) / 86400000);
-  return channels / ageDays;
+// The number we compare: in how many Twitch channels an emote is switched on right
+// now. It comes live from 7TV itself, so it is exact and the same as on 7tv.app.
+// (StreamElements only publishes its 100 biggest emotes, just a few of them ours.)
+async function _holCounts(ids) {
+  try {
+    const q = '{emotes{' + ids.map((id, i) => `a${i}:emote(id:"${id}"){channels(page:1,perPage:1){totalCount}}`).join(' ') + '}}';
+    const d = await (await fetch('https://7tv.io/v4/gql', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) })).json();
+    const got = ids.map((id, i) => d.data?.emotes?.['a' + i]?.channels?.totalCount);
+    if (got.some(n => n > 0)) return got;
+  } catch (e) {}
+  const q = '{' + ids.map((id, i) => `a${i}:emote(id:"${id}"){channels(page:1,limit:1){total}}`).join(' ') + '}';
+  const d = await (await fetch('https://7tv.io/v3/gql', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) })).json();
+  return ids.map((id, i) => d.data?.['a' + i]?.channels?.total);
 }
 
 async function _holLoadEmotes() {
   if (_holLoaded && _holEmotes.length > 0) return;
-  try {
-    // Fetch the 7TV emote set and StreamElements global stats in parallel
-    const [setRes, seRes] = await Promise.all([
-      fetch(`https://7tv.io/v3/emote-sets/${HOL_EMOTE_SET}`),
-      fetch('https://api.streamelements.com/kappa/v2/chatstats/global/stats')
-    ]);
-    const setData = await setRes.json();
-    const seData = await seRes.json();
-
-    // Build a lookup map of 7TV emote ID → usage count from StreamElements
-    const seMap = {};
-    (seData.sevenTVEmotes || []).forEach(e => { seMap[e.id] = (seMap[e.id] || 0) + e.amount; });
-
-    // Only keep emotes StreamElements actually has real usage data for —
-    // emotes with no real count used to get a fake hash-based number, which
-    // made "higher/lower" comparisons meaningless for a lot of pairs.
-    _holEmotes = (setData.emotes || [])
-      .filter(e => e.id && e.name && seMap[e.id] > 0)
-      .map(e => {
-        const channels = seMap[e.id];
-        return { id: e.id, name: e.name, channels, rate: _holUsagePerDay(channels, e.id) };
-      });
-
-    // If StreamElements barely overlaps with this emote set, fall back to the
-    // hardcoded real-data list below rather than showing too small a pool.
-    if (_holEmotes.length < 10) throw new Error('not enough real usage data');
-
-    _holEmotes = _holEmotes.sort(() => Math.random() - 0.5);
-    _holLoaded = true;
-  } catch(err) {
-    // Full fallback
-    _holEmotes = [
-      {id:'01F6YHT8GG000CBM0009XNKBZB',name:'GIGACHAD',channels:7200},
-      {id:'01F6YHTHPG0002FDNWQT0CYF8B',name:'Pog',channels:6800},
-      {id:'01F6YTHSG00003TJ3W00E4YDNT',name:'KEKW',channels:6400},
-      {id:'01F6YHT9P00004BJ4HNPF0QXHM',name:'Sadge',channels:5900},
-      {id:'01F6YHTHXG00048FZYCSGF4XSJ',name:'PauseChamp',channels:5500},
-      {id:'01F6YHT8P00005Q8ZY1P7DQMD3',name:'monkaS',channels:5100},
-      {id:'01F6YHT8YG00006K3HPVZ7BQTP',name:'EZ',channels:4700},
-      {id:'01F6YHTH5G00007TQNKXE5VR9B',name:'FeelsBadMan',channels:4300},
-      {id:'01F6YTHMPG00008JPQN4X6CRTW',name:'OMEGALUL',channels:3900},
-      {id:'01F6YHTQNG00009P3S8YW4DZMV',name:'5Head',channels:3500},
-    ].map(e => ({ ...e, rate: _holUsagePerDay(e.channels, e.id) }))
-     .sort(() => Math.random() - 0.5);
-    _holLoaded = true;
-  }
+  const set = await (await fetch(`https://7tv.io/v3/emote-sets/${HOL_EMOTE_SET}`)).json();
+  // 7TV allows about 100 lookups in a short time: 60 new random emotes per visit, remembered for a day
+  let old = {}; try { old = JSON.parse(localStorage.getItem('hol_counts') || '{}'); } catch (e) {}
+  const all = (set.emotes || []).filter(e => /^[0-9A-Z]{26}$/.test(e.id) && e.name), known = {};
+  for (const e of all) if (old[e.id] && Date.now() - old[e.id][1] < 864e5) known[e.id] = old[e.id];
+  const pick = all.filter(e => !known[e.id]).sort(() => Math.random() - 0.5).slice(0, 60);
+  await Promise.all([pick.slice(0, 30), pick.slice(30)].filter(g => g.length).map(async g => {
+    const c = await _holCounts(g.map(e => e.id)).catch(() => []);
+    g.forEach((e, i) => { if (c[i] > 0) known[e.id] = [c[i], Date.now()]; });
+  }));
+  try { localStorage.setItem('hol_counts', JSON.stringify(known)); } catch (e) {}
+  _holEmotes = all.filter(e => known[e.id]).map(e => ({ id: e.id, name: e.name, channels: known[e.id][0] }));
+  if (_holEmotes.length < 10) { _holEmotes = []; throw new Error('7TV did not answer'); }
+  _holLoaded = true;
 }
 
 function _holEmoteUrl(id) {
   return `https://cdn.7tv.app/emote/${id}/2x.webp`;
 }
 
-// We compare/rank emotes by uses-per-day (age-normalized), but still show
-// the raw lifetime count underneath so it's clear what's really being
-// measured and the numbers stay honest/checkable.
 function _holFormatUsage(emote) {
-  const rate = Math.round(emote.rate || emote.channels || 0);
-  const total = (emote.channels || 0).toLocaleString();
-  return `~${rate.toLocaleString()} uses/day  ·  ${total} total`;
+  return `${(emote.channels || 0).toLocaleString()} channels`;
+}
+
+// Hides the old picture at once, so it never stands above the new name
+function _holSetImg(el, id) {
+  const img = document.getElementById(el), url = _holEmoteUrl(id);
+  if (img.getAttribute('src') === url) return;
+  img.style.visibility = 'hidden'; img.onload = img.onerror = () => { img.style.visibility = ''; }; img.src = url;
 }
 
 function _holPickTwo() {
@@ -12731,7 +12767,7 @@ function _holPickTwo() {
   }
   // Pick a different right
   do { rightIdx = Math.floor(Math.random() * _holEmotes.length); }
-  while (rightIdx === leftIdx);
+  while (rightIdx === leftIdx || _holEmotes[rightIdx].channels === _holEmotes[leftIdx].channels);
   _holLeftIdx = leftIdx;
   _holRightIdx = rightIdx;
 }
@@ -12741,11 +12777,11 @@ function _holRender(revealRight = false) {
   const right = _holEmotes[_holRightIdx];
   if (!left || !right) return;
 
-  document.getElementById('holLeftImg').src = _holEmoteUrl(left.id);
+  _holSetImg('holLeftImg', left.id);
   document.getElementById('holLeftName').textContent = left.name;
   document.getElementById('holLeftCount').textContent = _holFormatUsage(left);
 
-  document.getElementById('holRightImg').src = _holEmoteUrl(right.id);
+  _holSetImg('holRightImg', right.id);
   document.getElementById('holRightName').textContent = right.name;
 
   const rightCard = document.getElementById('holRightCard');
@@ -12753,7 +12789,7 @@ function _holRender(revealRight = false) {
     document.getElementById('holRightCount').textContent = _holFormatUsage(right);
     rightCard.style.borderColor = ''; // reset
   } else {
-    document.getElementById('holRightCount').textContent = '??? uses/day';
+    document.getElementById('holRightCount').textContent = '??? channels';
     rightCard.style.borderColor = 'var(--border)';
   }
 
@@ -12774,8 +12810,8 @@ function holGuessCard(side) {
   if (!left || !right) return;
   // Correct if the card they clicked actually has more (or equal) usage
   const correct = side === 'left'
-    ? left.rate >= right.rate
-    : right.rate >= left.rate;
+    ? left.channels >= right.channels
+    : right.channels >= left.channels;
   _holHandleGuess(correct);
 }
 
@@ -12784,7 +12820,7 @@ function holGuess(dir) {
   const left = _holEmotes[_holLeftIdx];
   const right = _holEmotes[_holRightIdx];
   if (!left || !right) return;
-  const isHigher = right.rate >= left.rate;
+  const isHigher = right.channels >= left.channels;
   const correct = (dir === 'higher' && isHigher) || (dir === 'lower' && !isHigher);
   _holHandleGuess(correct);
 }
@@ -12802,9 +12838,9 @@ function _holHandleGuess(correct) {
   const rightCard = document.getElementById('holRightCard');
   const leftCard = document.getElementById('holLeftCard');
 
-  // Highlight higher = green, lower = red (by age-normalized rate)
+  // Highlight higher = green, lower = red (by number of channels)
   if (left && right) {
-    const leftIsHigher = left.rate >= right.rate;
+    const leftIsHigher = left.channels >= right.channels;
     leftCard.style.borderColor = leftIsHigher ? '#4ade80' : '#fc5c7d';
     rightCard.style.borderColor = leftIsHigher ? '#fc5c7d' : '#4ade80';
   }
@@ -12816,7 +12852,7 @@ function _holHandleGuess(correct) {
     resultEl.style.fontSize = '26px';
     resultEl.style.textShadow = '0 0 20px #4ade80, 0 0 40px #4ade8088';
     // Highlight the winning card with bright glow + background flash
-    const winCard = (left && right && left.rate >= right.rate) ? leftCard : rightCard;
+    const winCard = (left && right && left.channels >= right.channels) ? leftCard : rightCard;
     winCard.style.boxShadow = '0 0 0 3px #4ade80, 0 0 28px #4ade80aa';
     winCard.style.background = 'rgba(74,222,128,0.15)';
     // Show big checkmark in center
@@ -12940,7 +12976,8 @@ async function openHigherLower() {
   document.getElementById('holResult').textContent = 'Loading emotes…';
   document.getElementById('holButtons').style.opacity = '0.3';
   document.getElementById('holButtons').style.pointerEvents = 'none';
-  await _holLoadEmotes();
+  try { await _holLoadEmotes(); }
+  catch (e) { document.getElementById('holResult').textContent = '7TV is not answering right now. Close this and try again in a minute.'; return; }
   document.getElementById('holResult').textContent = '';
   document.getElementById('holButtons').style.opacity = '1';
   document.getElementById('holButtons').style.pointerEvents = '';
@@ -19500,6 +19537,11 @@ function _aionLoadCard(){
   // Preload next 4 images in background
   _aionPreload(_aionIdx+1, 12);
 }
+// Google can only look at a picture that has a normal web address
+function _aionLens(entry){
+  let u=''; try{ u=new URL(entry.url,'https://shibeztv.github.io/').href; }catch(e){}
+  return /^https:/.test(u) ? 'https://lens.google.com/uploadbyurl?hl=en&url='+encodeURIComponent(u) : 'https://images.google.com/';
+}
 function _aionClearFx(){
   const res=document.getElementById('aionResult'), card=document.getElementById('aionCard');
   if(res){ res.classList.remove('aion-ok','aion-bad'); res.querySelectorAll('.aion-conf').forEach(n=>n.remove()); }
@@ -19539,7 +19581,7 @@ function aionGuess(choice){
     _aionCorrectFx(res,icon);
     text.textContent=`Correct! It was ${entry.label==='ai'?'🤖 AI':'📸 REAL'}`;
     text.style.color='#4ade80';
-    const _lensUrl1=`https://lens.google.com/search?p=&url=${encodeURIComponent(entry.url)}&re=df&ep=gisbubl&hl=en`;
+    const _lensUrl1=_aionLens(entry);
     sub.innerHTML=`<a href="${_lensUrl1}" target="_blank" rel="noopener" style="color:${entry.label==='ai'?'#f87171':'#86efac'};font-size:11px;text-decoration:underline;cursor:pointer">🔍 About this image</a>`;
     _aionScore++;
     document.getElementById('aionScore').textContent=_aionScore;
@@ -19553,7 +19595,7 @@ function aionGuess(choice){
     _aionWrongFx(res,icon);
     text.textContent=`Wrong! It was ${entry.label==='ai'?'🤖 AI':'📸 REAL'}`;
     text.style.color='#ef4444';
-    const _lensUrl2=`https://lens.google.com/search?p=&url=${encodeURIComponent(entry.url)}&re=df&ep=gisbubl&hl=en`;
+    const _lensUrl2=_aionLens(entry);
     sub.innerHTML=`<a href="${_lensUrl2}" target="_blank" rel="noopener" style="color:#f87171;font-size:11px;text-decoration:underline;cursor:pointer">🔍 About this image</a>`;
     setTimeout(()=>{ _aionShowGameOver(entry); }, 1500);
   }
@@ -19564,7 +19606,7 @@ function _aionShowGameOver(entry){
   go.style.display='flex';
   document.getElementById('aionGoImgEl').src=entry.url;
   const isAi=entry.label==='ai';
-  const _lensUrl3=`https://lens.google.com/search?p=&url=${encodeURIComponent(entry.url)}&re=df&ep=gisbubl&hl=en`;
+  const _lensUrl3=_aionLens(entry);
   const _goSrc=`<a href="${_lensUrl3}" target="_blank" rel="noopener" style="color:#eee;font-weight:700;font-size:12px;text-decoration:underline">🔍 About this image</a>`;
   document.getElementById('aionGoText').innerHTML=`That was <strong style="color:${isAi?'#ef4444':'#4ade80'}">${isAi?'🤖 AI-generated':'📸 a REAL photo'}</strong><br>${_goSrc}`;
   document.getElementById('aionGoScore').textContent=`Score: ${_aionScore}`;
@@ -20554,15 +20596,13 @@ window.addEventListener('hashchange', _routeFromHash);
         <button class="wm-ptab active" id="wmTabH" onclick="wmTab('h')">History</button>
         <button class="wm-ptab" id="wmTabE" onclick="wmTab('e')">Edit Wheel</button>
       </div>
+      <div id="wmViewNote" style="display:none;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.4px;color:#8a92a6;padding:8px 10px;text-align:center"></div>
       <div class="wm-hist" id="wmHist">
         <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:#3a4050;text-align:center;padding:24px 0">NO ITEMS RECEIVED</div>
       </div>
       <div class="wm-edit" id="wmEdit">
-        <!-- Lock bar -->
-        <div class="wm-lock-bar" id="wmLockBar">
-          <span class="wm-lock-bar-label" id="wmLockLabel">🔓 Unlocked — anyone can edit</span>
-          <button class="wm-lock-action" id="wmLockActionBtn" onclick="wmToggleWheelLock()">Set Password</button>
-        </div>
+        <!-- Shown once if this PC still has a wheel from before the shared one -->
+        <div class="wm-lock-bar" id="wmOldBar" style="display:none;flex-wrap:wrap;gap:6px"></div>
         <!-- Wheel rename -->
         <div style="margin-bottom:8px">
           <input class="wm-seg-inp" style="width:100%" id="wmNameInp2" placeholder="Wheel name…" oninput="wmRenameWheel(this.value,'wmNameInp2')">
@@ -20577,8 +20617,6 @@ window.addEventListener('hashchange', _routeFromHash);
         <div class="wm-edit-acts">
           <button class="wm-act" onclick="wmRandCols()">🎨 Randomize Colors</button>
           <button class="wm-act" onclick="wmShareWheel()" style="background:rgba(74,110,220,0.15);border-color:rgba(74,110,220,0.4);color:#7090e8">🔗 Share Wheel</button>
-          <button class="wm-act" id="wmPinBtn" onclick="wmPinWheel()" style="display:none;background:rgba(228,184,77,0.12);border-color:rgba(228,184,77,0.45);color:#e4b84d">📌 Pin Wheel to Site</button>
-          <button class="wm-act" id="wmLocalPinBtn" onclick="wmPinWheel()" style="display:none;background:rgba(124,92,252,0.12);border-color:rgba(124,92,252,0.45);color:#a78bfa">📌 Save as My Wheel</button>
           <button class="wm-act red" onclick="wmDelWheel()">🗑 Delete Wheel</button>
         </div>
         <div id="wmSyncStatus" style="font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:0.4px;margin-top:8px;padding:6px 10px;border-radius:4px;display:none"></div>
@@ -21341,11 +21379,34 @@ function _wmCloudSuccess(url) {
   if (prev) prev.src = url;
 }
 
-function wmConfirmIcon() {
+// Pictures are put on the image host, so the wheel only stores a short link that
+// works on every PC. If that fails, a small copy is stored inside the wheel.
+async function _wmHostPicture(dataUrl) {
+  const gif = dataUrl.startsWith('data:image/gif');
+  const small = (max, type) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL(type, 0.85)); }; im.onerror = no; im.src = dataUrl; });
+  try {
+    const form = new FormData(); form.append('key', _wmImgbbKey()); form.append('image', (gif ? dataUrl : await small(400, 'image/png')).split(',')[1]);
+    const d = await (await fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: form })).json();
+    const u = d.data?.url || d.data?.display_url; if (d.success && /^https:/.test(u || '')) return u;
+  } catch(e) { console.warn('[wm] image host failed:', e); }
+  if (gif && dataUrl.length < 150000) return dataUrl;
+  return small(128, 'image/webp');
+}
+async function wmConfirmIcon() {
   if (!_wmEpPending || _wmEmotePickTarget === null) return;
-  if (!_wmCheckLock(_wmCurrent())) return;
-  const w = _wmCurrent();
-  w.items[_wmEmotePickTarget].icon = _wmEpPending.value;
+  if (!_wmCheckLock()) return;
+  const item = _wmCurrent().items[_wmEmotePickTarget]; let icon = _wmEpPending.value;
+  if (!item) return;
+  if (icon.startsWith('data:')) {
+    document.getElementById('wmEmotePick')?.classList.remove('open');
+    _wmFlash('⏳ Uploading the picture…', '#e4b84d');
+    const wid = _wm.activeId, idx = _wmEmotePickTarget, label = item.label;
+    try { icon = await _wmHostPicture(icon); } catch(e) { _wmFlash('⚠ That picture could not be saved.', '#ff7070'); return; }
+    // the wheel may have been refreshed from another PC in the meantime
+    const items = _wm.wheels.find(w => w.id === wid)?.items || [], now = items[idx]?.label === label ? items[idx] : items.find(i => i.label === label);
+    if (!now) return;
+    now.icon = icon;
+  } else item.icon = icon;
   _wmSave();
   _wmRenderEdit();
   _wmRenderContents();
@@ -21522,142 +21583,136 @@ function _wmIsShibez() {
   return login === 'shlbez' || login === 'shibez';
 }
 
-function _wmSave() { try { localStorage.setItem('wm_cs2_v1', JSON.stringify({wheels:_wm.wheels,activeId:_wm.activeId})); } catch(e) {} _wmAutoPinIfShibez(); _wmAutoBackupToCloud(); }
-let _wmHadPersonal = false; // true if this visitor has their own saved wheel (don't clobber it with the cloud-pinned one)
+// ── One shared wheel for the whole site ───────────────────────────────────
+// Everybody sees the wheels stored in Firestore (wheels/pinned), live. Only
+// Shibez and mods can change them: the buttons are hidden for everyone else, and
+// the Firestore rules refuse the save even if somebody gets around that.
+let _wmEdit = false;      // may this person edit?
+let _wmReady = false;     // has the shared wheel arrived? (never save before that)
+let _wmTemp = [];         // wheels opened from a share link by a visitor, only on their screen
+let _wmDirty = false, _wmTimer = null, _wmUnsub = null, _wmFlashTimer = null;
+const _wmClean = list => JSON.parse(JSON.stringify(list.filter(w => !_wmTemp.includes(w)).map(({ password, ...w }) => w)));
 
-// ── Auto-pin: every edit Shibez makes is pushed to the shared cloud wheel automatically ──
-// No need to hit "Pin Wheel to Site" — any add/edit/delete of an item or wheel
-// (which all route through _wmSave) silently syncs to Firestore for everyone.
-let _wmAutoPinTimer = null;
-function _wmAutoPinIfShibez() {
-  if (!_wmIsShibez()) return;
-  clearTimeout(_wmAutoPinTimer);
-  // Debounced so rapid-fire edits (e.g. typing a label) don't spam Firestore with a write per keystroke
-  _wmAutoPinTimer = setTimeout(_wmAutoPinNow, 800);
+async function _wmCheckEditor() {
+  let ok = false; try { ok = (await _siteIsMod()) === true; } catch(e) {}
+  _wmEdit = ok; _wmUpdateUi();
 }
-async function _wmAutoPinNow() {
+_wmAuth.onAuthStateChanged(() => { if (document.getElementById('wmModal')?.style.display === 'flex') _wmCheckEditor(); });
+
+function _wmSave() {
+  if (!_wmEdit || !_wmReady) return;
+  _wmDirty = true; clearTimeout(_wmTimer);
+  _wmTimer = setTimeout(_wmPush, 700); // one save for a whole word, not one per letter
+}
+async function _wmPush() {
+  if (!_wmDirty) return;
+  clearTimeout(_wmTimer); _wmDirty = false;
+  const data = { wheels: _wmClean(_wm.wheels), activeId: _wm.activeId, pinnedBy: (await _siteIdentity().catch(() => null))?.login || 'mod', updatedAt: Date.now() };
+  if (JSON.stringify(data).length > 900000) { _wmFlash('⚠ Not saved: too many pictures are stored inside the wheel. Remove one and add it again.', '#ff7070'); return; }
+  _wmFlash('⏳ Saving…', '#e4b84d');
   try {
-    localStorage.setItem(WM_PIN_KEY, JSON.stringify({wheels:_wm.wheels, activeId:_wm.activeId}));
-    await _ensureWmAuth();
-    await _wmDb.collection('wheels').doc('pinned').set({
-      wheels: _wm.wheels, activeId: _wm.activeId,
-      pinnedBy: _profUser?.login || 'shlbez', updatedAt: Date.now()
-    });
-    _wmFlashSyncStatus('✅ Synced live just now', '#4ade80', 'rgba(74,222,128,0.1)', 'rgba(74,222,128,0.3)');
+    await _wmDb.collection('wheels').doc('pinned').set(data);
+    try { localStorage.setItem(WM_PIN_KEY, JSON.stringify(data)); } catch(e) {}
+    _wmFlash('✅ Saved for everyone', '#4ade80');
   } catch(e) {
-    console.warn('[wm] auto-pin failed:', e);
-    _wmFlashSyncStatus('⚠ Sync failed — edits saved locally only (see console)', '#ff7070', 'rgba(255,96,96,0.1)', 'rgba(255,96,96,0.3)');
+    console.warn('[wm] save failed:', e);
+    _wmFlash(e.code === 'permission-denied' ? '⚠ Not saved: this account may not edit. Log out and in again.' : '⚠ Not saved: ' + (e.message || e), '#ff7070');
   }
 }
-// Briefly overrides the status line with a live save result, then reverts to the normal login-state message
-function _wmFlashSyncStatus(text, color, bg, border) {
-  const status = document.getElementById('wmSyncStatus');
-  if (!status) return;
-  status.style.display = 'block';
-  status.style.color = color; status.style.background = bg; status.style.border = '1px solid ' + border;
-  status.textContent = text;
+document.addEventListener('visibilitychange', () => { if (document.hidden) _wmPush(); });
+window.addEventListener('beforeunload', e => { if (_wmDirty) { _wmPush(); e.preventDefault(); e.returnValue = ''; } });
+
+function _wmFlash(text, color) {
+  const el = document.getElementById('wmSyncStatus'); if (!el) return;
+  el.style.display = 'block'; el.style.color = color; el.style.background = color + '1a'; el.style.border = '1px solid ' + color + '4d'; el.textContent = text;
+  clearTimeout(_wmFlashTimer); if (color === '#4ade80') _wmFlashTimer = setTimeout(_wmUpdateUi, 3000);
+}
+
+// Shows or hides everything that changes the wheel
+function _wmUpdateUi() {
+  const can = _wmEdit, $ = id => document.getElementById(id);
+  if ($('wmTabE')) $('wmTabE').style.display = can ? '' : 'none';
+  if ($('wmCaseNameInp')) $('wmCaseNameInp').readOnly = !can;
+  if (!can && $('wmEdit')?.classList.contains('active')) wmTab('h');
+  if (!can) $('wmEmotePick')?.classList.remove('open');
+  const note = $('wmViewNote');
+  if (note) { note.style.display = can ? 'none' : 'block'; note.textContent = _wmIsShibez() ? 'Your login has run out. Log out and in again (profile, top right) to edit the wheel.' : 'Spin as much as you like. Only Shibez and mods can edit (mods: log in, top right).'; }
+  if (can) _wmFlash(_wmReady ? '✅ Every change is saved for everyone, on every PC.' : '⏳ Loading the wheel…', _wmReady ? '#4ade80' : '#e4b84d');
   clearTimeout(_wmFlashTimer);
-  _wmFlashTimer = setTimeout(_wmUpdatePinBtn, 3000);
-}
-let _wmFlashTimer = null;
-
-// ── Always-on personal cloud backup — independent of Twitch login ──────────
-// The auto-pin above only fires when _wmIsShibez() is true, i.e. you're
-// actively logged into the site as shlbez/shibez. If you build/edit a wheel
-// while NOT logged in on that browser, the auto-pin never runs and the wheel
-// only ever exists in that one browser's localStorage — if that gets cleared
-// (cache clear, testing on a different domain, private window, new device)
-// it's gone with no recovery path. This backs up EVERY edit to a private
-// Firestore doc keyed to this browser's anonymous auth session, no login
-// required, so it can always be recovered with window.recoverMyWheel().
-let _wmBackupTimer = null;
-function _wmAutoBackupToCloud() {
-  clearTimeout(_wmBackupTimer);
-  _wmBackupTimer = setTimeout(_wmDoCloudBackup, 800);
-}
-async function _wmDoCloudBackup() {
-  if (typeof _wmDb === 'undefined') return;
-  try {
-    await _ensureWmAuth();
-    const uid = _wmAuth.currentUser.uid;
-    await _wmDb.collection('wheelBackups').doc(uid).set({
-      wheels: _wm.wheels, activeId: _wm.activeId,
-      login: _profUser?.login || null, updatedAt: Date.now()
-    });
-  } catch(e) { console.warn('[wm] cloud backup failed:', e); }
+  try { _wmRenderTabs(); } catch(e) {}
+  _wmOldBarUi();
 }
 
-// Recover a wheel from this browser's private cloud backup. Run
-// window.recoverMyWheel() in the console — pulls whatever was last backed up
-// under this browser's anonymous auth session and loads it into the editor.
-// Only works if this is the same browser/profile that made the original
-// edits (that's what ties it to the right backup).
-window.recoverMyWheel = async function() {
-  if (typeof _wmDb === 'undefined') { console.warn('Firestore not available.'); return null; }
+// Wheels from before, when every PC kept its own copy. Nothing is thrown away: an
+// editor can add them to the shared wheels with one click.
+function _wmOldWheels() {
   try {
-    await _ensureWmAuth();
-    const uid = _wmAuth.currentUser.uid;
-    const snap = await _wmDb.collection('wheelBackups').doc(uid).get();
-    if (!snap.exists) { console.log('No cloud backup found for this browser.'); return null; }
-    const data = snap.data();
-    console.log(`Found backup from ${new Date(data.updatedAt).toLocaleString()} with ${data.wheels?.length||0} wheel(s). Loading it now…`);
-    _wm.wheels = data.wheels; _wm.activeId = data.activeId;
-    try { localStorage.setItem('wm_cs2_v1', JSON.stringify({wheels:_wm.wheels, activeId:_wm.activeId})); } catch(e) {}
-    try { _wmRenderTabs(); _wmRenderContents(); if (_wmMode === 'wheel') _wmDrawWheel(_wmWheelAngle); } catch(e) {}
-    return data;
-  } catch(e) { console.warn('[wm] recovery failed:', e); return null; }
-};
+    if (localStorage.getItem('wm_old_done')) return [];
+    const old = JSON.parse(localStorage.getItem('wm_cs2_v1') || 'null')?.wheels || [];
+    const key = w => JSON.stringify([w.name, (w.items || []).map(i => [i.label, i.icon, i.desc || '', i.color])]), have = new Set(_wm.wheels.map(key));
+    return old.filter(w => w?.items?.length && !have.has(key(w)));
+  } catch(e) { return []; }
+}
+function _wmOldBarUi() {
+  const bar = document.getElementById('wmOldBar'); if (!bar) return;
+  const old = _wmEdit && _wmReady ? _wmOldWheels() : [];
+  bar.style.display = old.length ? 'flex' : 'none';
+  if (old.length) bar.innerHTML = `<span class="wm-lock-bar-label">This PC has ${old.length} older wheel${old.length > 1 ? 's' : ''} that ${old.length > 1 ? 'are' : 'is'} not shared: ${escHtml(old.map(w => w.name).join(', '))}</span>
+    <button class="wm-lock-action" onclick="wmOldAdd()">Add for everyone</button><button class="wm-lock-action" onclick="wmOldSkip()">Not needed</button>`;
+}
+function wmOldAdd() {
+  if (!_wmCheckLock()) return;
+  const old = _wmOldWheels(); if (!old.length) return;
+  old.forEach((w, i) => { const { password, ...c } = w; _wm.wheels.push({ ...c, id: 'w' + Date.now() + i }); });
+  _wm.activeId = _wm.wheels[_wm.wheels.length - 1].id;
+  localStorage.setItem('wm_old_done', '1'); _wmSave(); _wmRedraw(true);
+}
+function wmOldSkip() { localStorage.setItem('wm_old_done', '1'); _wmOldBarUi(); }
+
+function _wmRedraw(edit) {
+  const n = document.getElementById('wmCaseNameInp'); if (n && document.activeElement !== n) n.value = _wmCurrent().name;
+  try { _wmRenderTabs(); _wmRenderContents(); if (_wmMode === 'wheel') _wmDrawWheel(_wmWheelAngle); else _wmPreviewReel(); } catch(e) {}
+  if (edit && document.getElementById('wmEdit')?.classList.contains('active')) _wmRenderEdit();
+  _wmOldBarUi();
+}
+
+function _wmUse(data) {
+  const wheels = (Array.isArray(data?.wheels) ? data.wheels : []).filter(w => w && w.id && Array.isArray(w.items));
+  if (!wheels.length) return;
+  const keep = _wmReady ? _wm.activeId : data.activeId;
+  _wm.wheels = [...wheels, ..._wmTemp];
+  _wm.activeId = (_wm.wheels.find(w => w.id === keep) || wheels.find(w => w.id === data.activeId) || wheels[0]).id;
+}
 function _wmLoad() {
-  _wmHadPersonal = false;
-  _wmLoadHist();
-  try { const d = JSON.parse(localStorage.getItem('wm_cs2_v1')||'null'); if(d && d.wheels?.length){_wm.wheels=d.wheels;_wm.activeId=d.activeId;_wmHadPersonal=true;} } catch(e) {}
-  // If no personal wheel saved, load pinned wheel Shibez published
+  _wmLoadHist(); _wmReady = false;
+  // The last seen shared wheel shows at once, the live one follows a moment later
+  try { _wmUse(JSON.parse(localStorage.getItem(WM_PIN_KEY) || 'null')); } catch(e) {}
   if (!_wm.wheels?.length) {
-    try {
-      const pinned = JSON.parse(localStorage.getItem(WM_PIN_KEY)||'null');
-      if (pinned) { _wm.wheels = pinned.wheels; _wm.activeId = pinned.activeId; }
-    } catch(e) {}
+    _wm.wheels = [{ id: 'w1', name: 'Main Wheel', items: [
+      {label:'Small Wheel',   color:'#4b69ff', icon:'🎲', desc:'Spin the smaller punishment wheel.'},
+      {label:'Triple Threat', color:'#8847ff', icon:'⚔️', desc:'Three random chatters pick three challenges.'},
+      {label:'Double Down',   color:'#d32ce6', icon:'🎯', desc:'Play the next game on double the difficulty.'},
+      {label:'Spin Twice',    color:'#5e98d9', icon:'🌀', desc:'Spin the wheel two more times.'},
+    ]}];
   }
-  if (!_wm.wheels?.length) {
-    _wm.wheels = [{
-      id: 'w1', name: 'Main Wheel',
-      items: [
-        {label:'Small Wheel',   color:'#4b69ff', icon:'🎲', desc:'Spin the smaller punishment wheel — whatever it lands on, you must do immediately.'},
-        {label:'Triple Threat', color:'#8847ff', icon:'⚔️', desc:'Three random chatters pick three challenges. You must complete all three in one stream.'},
-        {label:'Double Down',   color:'#d32ce6', icon:'🎯', desc:'Play the next game on double the difficulty. No complaints, no excuses.'},
-        {label:'Spin Twice',    color:'#4b69ff', icon:'🌀', desc:'Spin the wheel TWO more times. Both punishments apply — no skipping either one.'},
-        {label:'Toilet Time!',  color:'#5e98d9', icon:'💀', desc:'AFK for 10 minutes. Stream stays on, you are gone. Chat watches the void.'},
-        {label:'Cuck Corner',   color:'#eb4b4b', icon:'🔥', desc:'Stand in the corner, face to the wall, for 15 minutes. No talking, no peeking.'},
-        {label:'Stare',         color:'#8847ff', icon:'👁️', desc:'Stare directly into the camera without blinking for 60 seconds. Chat counts.'},
-        {label:'Pizza Slice',   color:'#5e98d9', icon:'🍕', desc:'Order a pizza live on stream. Chat picks the toppings via poll. No vetoes.'},
-        {label:'Horse Radish',  color:'#4b69ff', icon:'🌿', desc:'Eat a full tablespoon of raw horseradish on stream. Film it. No water for 60 seconds.'},
-        {label:'Hot Sauce',     color:'#eb4b4b', icon:'🌶️', desc:'Drink a shot of the hottest hot sauce available in the house. One full shot, no chaser.'},
-        {label:'4am Stream',    color:'#e4b84d', icon:'⭐', desc:'Announce a surprise 4am stream this week. Chat sets the date. No backing out.'},
-        {label:'Cringe RP',     color:'#d32ce6', icon:'🎭', desc:'Roleplay as your current game character for 10 minutes. Full commitment. Chat will judge.'},
-      ]
-    }];
-  }
-  if (!_wm.activeId || !_wm.wheels.find(w=>w.id===_wm.activeId)) _wm.activeId = _wm.wheels[0].id;
+  if (!_wm.wheels.find(w => w.id === _wm.activeId)) _wm.activeId = _wm.wheels[0].id;
 }
-
-// ── Cloud sync: everyone reads the pinned wheel from Firestore ────────────
-// Local WM_PIN_KEY still acts as an instant-load cache; this refreshes it
-// from the shared cloud doc so the pin is visible to every visitor, not
-// just the browser that clicked "Pin".
-async function _wmFetchCloudPinned() {
-  try {
-    const snap = await _wmDb.collection('wheels').doc('pinned').get();
-    if (!snap.exists) return;
-    const data = snap.data();
-    if (!data?.wheels?.length) return;
-    localStorage.setItem(WM_PIN_KEY, JSON.stringify({wheels:data.wheels, activeId:data.activeId}));
-    // Only overwrite what's currently shown if this visitor isn't using their own custom wheel
-    if (!_wmHadPersonal) {
-      _wm.wheels = data.wheels;
-      _wm.activeId = data.activeId && data.wheels.find(w=>w.id===data.activeId) ? data.activeId : data.wheels[0].id;
-      try { _wmRenderTabs(); _wmRenderContents(); if (_wmMode === 'wheel') _wmDrawWheel(_wmWheelAngle); } catch(e) {}
-    }
-  } catch(e) { console.warn('[wm] cloud fetch failed:', e); }
+// Stays connected while the wheel is open, so an edit on another PC shows up by itself
+function _wmListen() {
+  _wmUnsub?.();
+  const take = snap => {
+    if (snap.metadata.fromCache && !snap.exists) return;         // offline: keep what we have
+    if (_wmDirty || snap.metadata.hasPendingWrites) return;      // our own edit is on its way
+    if (_wm.spinning) { setTimeout(() => _wmUnsub && take(snap), 600); return; }
+    const first = !_wmReady, data = snap.exists ? snap.data() : null, before = JSON.stringify(_wmClean(_wm.wheels));
+    if (data) { _wmUse(data); try { localStorage.setItem(WM_PIN_KEY, JSON.stringify(data)); } catch(e) {} }
+    _wmReady = true;
+    const changed = JSON.stringify(_wmClean(_wm.wheels)) !== before;
+    if (changed || first) _wmRedraw(true);
+    if (first) { _wmUpdateUi(); try { _wmCheckImport(); } catch(e) {} }
+  };
+  const off = _wmDb.collection('wheels').doc('pinned').onSnapshot(take, e => { console.warn('[wm] shared wheel not available:', e); if (_wmEdit) _wmFlash('⚠ Could not load the shared wheel. Reload the page.', '#ff7070'); });
+  _wmUnsub = () => { off(); _wmUnsub = null; };
 }
 function _wmCurrent() { return _wm.wheels.find(w=>w.id===_wm.activeId) || _wm.wheels[0]; }
 
@@ -21867,41 +21922,10 @@ function _wmRenderHist() {
 }
 
 // ── Tabs ──────────────────────────────────────────────────────────────────
-// ── Per-wheel password lock ────────────────────────────────────────────────
-let _wmUnlocked = new Set(); // wheel IDs unlocked this session
-
-function wmToggleWheelLock() {
-  const w = _wmCurrent();
-  if (w.password) {
-    // Remove or change password
-    const action = confirm('Remove password? Click OK to remove, Cancel to change.');
-    if (action) {
-      delete w.password;
-      _wmUnlocked.add(w.id);
-      _wmSave(); _wmRenderEdit();
-      return;
-    }
-    // Change password
-    const old = prompt('Enter current password:');
-    if (old !== w.password) { alert('Wrong password.'); return; }
-  }
-  const np = prompt('Set a new password for this wheel (leave blank to cancel):');
-  if (np === null || np === '') return;
-  w.password = np;
-  _wmUnlocked.add(w.id);
-  _wmSave(); _wmRenderEdit();
-}
-
-function _wmCheckLock(w) {
-  // Returns true if we can edit (no password, or already unlocked this session)
-  if (!w.password) return true;
-  if (_wmUnlocked.has(w.id)) return true;
-  const p = prompt('🔒 "' + w.name + '" is password protected. Enter password to edit:');
-  if (p === w.password) {
-    _wmUnlocked.add(w.id);
-    return true;
-  }
-  if (p !== null) alert('Wrong password.');
+// Every change goes through this check
+function _wmCheckLock() {
+  if (_wmEdit && _wmReady) return true;
+  _wmUpdateUi();
   return false;
 }
 
@@ -21918,13 +21942,6 @@ function wmTab(t) {
 function _wmRenderEdit() {
   const w = _wmCurrent();
   document.getElementById('wmNameInp2').value = w.name;
-
-  // Lock bar
-  const locked = !!w.password;
-  const lb = document.getElementById('wmLockLabel');
-  const la = document.getElementById('wmLockActionBtn');
-  if (lb) { lb.textContent = locked ? '🔒 Password protected' : '🔓 No password — anyone can edit'; lb.className = 'wm-lock-bar-label' + (locked ? ' locked' : ''); }
-  if (la) { la.textContent = locked ? 'Change / Remove' : 'Set Password'; la.className = 'wm-lock-action' + (locked ? ' locked' : ''); }
 
   const chances = _wmRecalcChances(w.items);
   document.getElementById('wmSegList').innerHTML = w.items.map((item, i) => {
@@ -22111,7 +22128,7 @@ function wmRandCols(){if(!_wmCheckLock(_wmCurrent()))return;
   w.items.forEach((it,i)=>{it.color=shuffled[i%shuffled.length];it.colorLocked=true;});
   _wmSave();_wmRenderEdit();_wmRenderContents();
 }
-function wmRenameWheel(v,sourceId){
+function wmRenameWheel(v,sourceId){if(!_wmCheckLock())return;
   _wmCurrent().name=v;
   // Only update the OTHER mirrored input — never re-assign .value on the
   // input the user is actively typing in, since that resets the cursor
@@ -22129,9 +22146,6 @@ function wmDelWheel(){if(!_wmCheckLock(_wmCurrent()))return;
   document.getElementById('wmCaseNameInp').value=_wmCurrent().name;
 }
 // Delete any wheel directly from the tab bar (doesn't require switching to it first).
-// Deletion itself always applies locally (per-browser) — it only becomes global/shared
-// for everyone when the wheel that's saved routes through _wmSave()'s auto-pin, which
-// only fires for shibez/shlbez (see _wmIsShibez / _wmAutoPinIfShibez above).
 function wmDelWheelById(id){
   const w = _wm.wheels.find(x=>x.id===id);
   if(!w) return;
@@ -22151,9 +22165,9 @@ function _wmRenderTabs(){
   document.getElementById('wmWheelTabs').innerHTML=
     _wm.wheels.map(w=>`<div class="wm-wtab-wrap">
       <button class="wm-wtab${w.id===_wm.activeId?' active':''}" onclick="wmSelectCase('${jsAttr(w.id)}')">${escHtml(w.name)}</button>
-      <button class="wm-wtab-del" onclick="event.stopPropagation();wmDelWheelById('${jsAttr(w.id)}')" title="Delete wheel">✕</button>
+      ${_wmEdit?`<button class="wm-wtab-del" onclick="event.stopPropagation();wmDelWheelById('${jsAttr(w.id)}')" title="Delete wheel">✕</button>`:''}
     </div>`).join('')+
-    `<button class="wm-newbtn" onclick="wmNewCase()">+ New Wheel</button>`;
+    (_wmEdit?`<button class="wm-newbtn" onclick="wmNewCase()">+ New Wheel</button>`:'');
 }
 function wmSelectCase(id){
   // Cancel any running spin
@@ -22174,7 +22188,7 @@ function wmSelectCase(id){
   if(_wmMode==='wheel') setTimeout(()=>_wmDrawWheel(_wmWheelAngle),30);
   else setTimeout(()=>{ try { _wmPreviewReel(); } catch(e) {} },30);
 }
-function wmNewCase(){
+function wmNewCase(){if(!_wmCheckLock())return;
   const w={id:Date.now()+'',name:'New Wheel '+(_wm.wheels.length+1),items:[
     {label:'Timeout Corner',color:'#5e98d9',icon:'⏰',desc:'Go to the timeout corner for 5 minutes. Sit in silence facing the wall. Chat watches.'},
     {label:'Skill Issue Tax',color:'#4b69ff',icon:'💀',desc:'Lose a life? Pay the tax: do 15 push-ups on stream right now.'},
@@ -22901,6 +22915,7 @@ function _wmCheckImport() {
         desc:  String(it.desc || '').slice(0, 500),
       })),
     };
+    if (!(_wmEdit && _wmReady)) _wmTemp.push(newWheel); // a visitor sees it only on their own screen
     _wm.wheels.push(newWheel);
     _wm.activeId = newWheel.id;
     _wmSave();
@@ -22914,87 +22929,6 @@ function _wmCheckImport() {
     alert(`✓ Wheel "${newWheel.name}" imported!`);
   } catch(e) {
     console.warn('wmImport failed:', e);
-  }
-}
-
-async function wmPinWheel() {
-  const loggedIn = !!_profUser?.login;
-  if (!loggedIn) return; // must be signed in to pin anything
-
-  if (_wmIsShibez()) {
-    // ── GLOBAL PIN (Shibez only) — writes to Firestore so every visitor sees it ──
-    const btn = document.getElementById('wmPinBtn');
-    if (btn) { btn.textContent = '⏳ Saving…'; btn.disabled = true; }
-    try {
-      // Keep the instant local cache up to date
-      localStorage.setItem(WM_PIN_KEY, JSON.stringify({wheels:_wm.wheels, activeId:_wm.activeId}));
-
-      // Sign in anonymously so Firestore security rules allow the write
-      await _ensureWmAuth();
-
-      await _wmDb.collection('wheels').doc('pinned').set({
-        wheels: _wm.wheels, activeId: _wm.activeId,
-        pinnedBy: _profUser?.login || 'shlbez', updatedAt: Date.now()
-      });
-
-      if (btn) {
-        btn.textContent = '✅ Pinned for everyone!';
-        btn.disabled = false;
-        setTimeout(() => { btn.textContent = '📌 Pin Wheel to Site'; }, 2500);
-      }
-    } catch(e) {
-      console.warn('wmPinWheel (global) failed:', e);
-      if (btn) { btn.textContent = '📌 Pin Wheel to Site'; btn.disabled = false; }
-      alert('Could not publish pinned wheel: ' + (e.message || e));
-    }
-  } else {
-    // ── LOCAL PIN (any other logged-in user) — saves only to their own localStorage ──
-    const btn = document.getElementById('wmLocalPinBtn');
-    try {
-      // Save as their personal wheel (same key _wmLoad picks up first)
-      localStorage.setItem('wm_cs2_v1', JSON.stringify({wheels:_wm.wheels, activeId:_wm.activeId}));
-      // Also store under a user-keyed slot so it survives any clear of the generic key
-      const userKey = 'wm_personal_' + (_profUser.login || 'user').toLowerCase();
-      localStorage.setItem(userKey, JSON.stringify({wheels:_wm.wheels, activeId:_wm.activeId}));
-      if (btn) {
-        btn.textContent = '✅ Saved as your wheel!';
-        setTimeout(() => { btn.textContent = '📌 Save as My Wheel'; }, 2500);
-      }
-    } catch(e) {
-      console.warn('wmPinWheel (local) failed:', e);
-      alert('Could not save wheel locally: ' + (e.message || e));
-    }
-  }
-}
-
-function _wmUpdatePinBtn() {
-  const globalBtn = document.getElementById('wmPinBtn');
-  const localBtn  = document.getElementById('wmLocalPinBtn');
-  const status    = document.getElementById('wmSyncStatus');
-  const loggedIn  = !!_profUser?.login;
-  const isShibez  = _wmIsShibez();
-  // Global pin button: only for Shibez
-  if (globalBtn) globalBtn.style.display = isShibez  ? '' : 'none';
-  // Local pin button: for any logged-in user who is NOT Shibez
-  if (localBtn)  localBtn.style.display  = (loggedIn && !isShibez) ? '' : 'none';
-  if (status) {
-    status.style.display = 'block';
-    if (isShibez) {
-      status.style.background = 'rgba(74,222,128,0.1)';
-      status.style.border = '1px solid rgba(74,222,128,0.3)';
-      status.style.color = '#4ade80';
-      status.textContent = '✅ Logged in as ' + _profUser.login + ' — every edit auto-saves live for everyone, no button needed.';
-    } else if (loggedIn) {
-      status.style.background = 'rgba(228,184,77,0.1)';
-      status.style.border = '1px solid rgba(228,184,77,0.3)';
-      status.style.color = '#e4b84d';
-      status.textContent = '⚠ Logged in as ' + _profUser.login + ', not shlbez — edits save to your own browser + a personal cloud backup, but won\'t publish to the site.';
-    } else {
-      status.style.background = 'rgba(255,96,96,0.1)';
-      status.style.border = '1px solid rgba(255,96,96,0.3)';
-      status.style.color = '#ff7070';
-      status.textContent = '⚠ Not logged in — edits only save to this browser. Log in as shlbez (top-right profile icon) to auto-publish live.';
-    }
   }
 }
 
@@ -23040,11 +22974,11 @@ function openWheelSpin() {
   // audio files are only fetched once the wheel is actually opened
   try { [_wmTickAudio, _wmEndAudio, _wmCatAudio].forEach(a => { if (a.preload !== 'auto') { a.preload = 'auto'; a.load(); } }); } catch(e) {}
   try { _wmLoad(); } catch(e) { console.error('_wmLoad failed:', e); }
-  _wmFetchCloudPinned(); // background refresh — updates the view if it lands before you spin
+  _wmListen(); _wmCheckEditor();
   const modal = document.getElementById('wmModal');
   if (!modal) { console.error('wmModal not found'); return; }
   modal.style.display = 'flex';
-  _wmUpdatePinBtn();
+  _wmUpdateUi();
   const nameInp = document.getElementById('wmCaseNameInp');
   if (nameInp) nameInp.value = _wmCurrent().name;
   try { _wmRenderTabs(); } catch(e) {}
@@ -23056,13 +22990,13 @@ function openWheelSpin() {
   setTimeout(() => { try { wmSetMode(_wmMode); } catch(e) {} _wmFitWheel(); setTimeout(_wmSetupHoverTooltip, 80); }, 30);
   _setHash('wheelspin');
   if (_wm.audioCtx?.state === 'suspended') _wm.audioCtx.resume();
-  try { _wmCheckImport(); } catch(e) {}
   // Redraw wheel when items change
   window.addEventListener('resize', _wmFitWheel);
   // Start continuous animation loop so animated emotes (GIF/WebP) play on the wheel
   _wmStartAnimLoop();
 }
 function closeWheelSpin(){
+  _wmPush(); _wmUnsub?.();
   document.getElementById('wmModal').style.display='none';
   document.getElementById('wmEmotePick').classList.remove('open');
   if (_wmDocClose) { document.removeEventListener('click', _wmDocClose, true); _wmDocClose = null; }
