@@ -7287,7 +7287,7 @@ function renderPage() {
         </div>
         <div class="grid-card-actions">
           ${chapChip}
-          <div class="grid-card-games">${games}</div>
+          ${gameIcon ? '' : `<div class="grid-card-games">${games}</div>`}
         </div>
         </div>
       </div>
