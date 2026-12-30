@@ -88,6 +88,45 @@ A Vampire Survivors-style bullet-hell game using 7TV emotes as enemies, with a f
 |---|---|
 | **OBS**: one source for every scene, the words follow the scene name | https://shibeztv.github.io/loading.html?scene=all |
 | Starting soon, all games | https://shibeztv.github.io/loading.html?scene=all&show=start |
+| No words, all games | https://shibeztv.github.io/loading.html?scene=all&text=off |
 | Thanks for watching, all games | https://shibeztv.github.io/loading.html?scene=all&show=end |
 
+All links with the same `scene` and `time` show the same scene and change together on one PC. In OBS keep "Shutdown source when not visible" and "Refresh browser when scene becomes active" off, then the next scene is ready at once.
+
 Pick your own games: https://shibeztv.github.io/loading.html?setup
+
+### Every scene and its names
+
+Any name works, in chat and in the link.
+
+| Scene | Game | Other names |
+|---|---|---|
+| `road` | Elden Ring | `er`, `eldenring`, `elden` |
+| `space` | Outer Wilds | `outerwilds`, `outer`, `ow` |
+| `drive` | GTA 6 | `gta`, `gta6`, `gta5`, `car` |
+| `zombies` | Project Zomboid | `zomboid`, `projectzomboid`, `pz`, `zombie` |
+| `arena` | Dark Souls | `ds`, `darksouls`, `souls`, `kalameet` |
+| `cs` | CS2 | `cs2`, `csgo`, `counterstrike` |
+| `village` | Minecraft | `minecraft`, `mc` |
+| `sea` | Subnautica 2 | `subnautica`, `subnautica2`, `ocean` |
+| `pubg` | PUBG | `battlegrounds` |
+| `motel` | Welcome to the Game 3 | `wttg3`, `wttg`, `hacked`, `hacker`, `welcome` |
+| `dream` | Bloodborne | `bb`, `bloodborne`, `huntersdream`, `dreams` |
+| `hunt` | The Witcher | `witcher`, `witcher3`, `witcher4`, `hunter`, `monster` |
+| `room` | New Year at home | `home`, `newyear`, `nye`, `party`, `alone` |
+| `locker` | Locker room | `lockerroom`, `lockers`, `gachi`, `gym`, `wrestle` |
+
+**In chat** (only the streamer and mods):
+
+| Type | What happens |
+|---|---|
+| `?s witcher` | goes to that scene. Names of two words work too: `?s dark souls`, `?s elden ring` |
+| `?s skip` | next scene |
+| `?s all` | back to all scenes |
+
+**In the link**: put the name after `scene=`, with commas for more than one:
+
+- One scene: https://shibeztv.github.io/loading.html?scene=er
+- A few scenes: https://shibeztv.github.io/loading.html?scene=er,cs2,witcher
+
+The next scene loads quietly while the current one is running, so it is ready when it is its turn.
