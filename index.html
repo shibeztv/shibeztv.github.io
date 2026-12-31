@@ -5981,7 +5981,7 @@ function shibezProfileOpen() {
           ${p.followedAt ? `<span style="font-family:var(--mono,monospace);font-size:9px;background:rgba(145,70,255,0.15);border:1px solid rgba(145,70,255,0.3);color:#a78bfa;padding:2px 8px;border-radius:10px">💜 Following${followMonths!==null?' · '+followMonths+'mo':''}</span>` : '<span style="font-family:var(--mono,monospace);font-size:9px;color:#bbb">Not following</span>'}
           ${subLabel ? `<span style="font-family:var(--mono,monospace);font-size:9px;background:rgba(145,70,255,0.25);border:1px solid #9146ff;color:#e9d5ff;padding:2px 8px;border-radius:10px">⭐ Sub ${subLabel}</span>` : ''}
         </div>
-        <a id="profModSrc" href=\"?modview\" style=\"display:none;margin-top:8px;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;width:fit-content\">🛡 MOD SOURCE</a>\n      </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><a id="profModSrc" href="?modview" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🛡 MOD SOURCE</a><a id="profModQueue" href="?queue" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎬 VIDEO QUEUE</a><a href="?submit" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">📤 SUBMIT VIDEO</a><a href="https://songs.shibezvods.workers.dev/" target="_blank" rel="noopener" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎵 AI SONGS</a></div>\n      </div>
     </div>
 
     <!-- Stats grid -->
@@ -6034,7 +6034,7 @@ function shibezProfileOpen() {
       </div>
       <button onclick="profLogout()" style="background:none;border:1px solid #555;color:#bbb;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:4px;cursor:pointer" onmouseover="this.style.color='#fc5c7d';this.style.borderColor='#fc5c7d'" onmouseout="this.style.color='#bbb';this.style.borderColor='#555'">Log out</button>
     </div>`;
-  try{ const _b=content.querySelector('#profModSrc'); if(_b&&typeof window.mvAllowed==='function') window.mvAllowed(p.login).then(ok=>{ if(ok)_b.style.display='inline-block'; }); }catch(_){}
+  try{ const _b=content.querySelectorAll('#profModSrc,#profModQueue'); if(_b.length&&typeof window.mvAllowed==='function') window.mvAllowed(p.login).then(ok=>{ if(ok)_b.forEach(x=>x.style.display='inline-block'); }); }catch(_){}
   try{ if(window.updateModViewBtn) window.updateModViewBtn(); }catch(_){}
 }
 
@@ -17263,109 +17263,109 @@ document.addEventListener('visibilitychange', () => {
 <div id="videoQueueApp" style="display:none;position:fixed;inset:0;z-index:99999;background:#0a0a0f;color:#eee;font-family:var(--mono, monospace);overflow:auto"></div>
 
 <script>
-// ── Video Queue System ──────────────────────────────────────────────────────
-// Routes: ?queue = mod panel, ?obs = OBS overlay, ?submit = viewer submit form
-// Storage: localStorage (works when OBS + mod panel on same machine, typical setup)
-
-const VQ_KEY = 'shibez_video_queue';
-const VQ_HISTORY_KEY = 'shibez_video_history';
-const VQ_CURRENT_KEY = 'shibez_video_current';
-
-// ── Cloud storage via Cloudflare Worker — token kept secret server-side ──
+// ── Video requests ──────────────────────────────────────────────────────────
+// ?submit = viewers send a link   ?queue = mods accept or decline   ?obs = plays on stream
+// New requests wait in the Cloudflare Worker (anyone may send one). Everything a mod decides lives in
+// Firestore, modview/safety field "vq", which only mods and the OBS link can read: OBS and all mods see
+// a change at once, and only mods can put something on stream. OBS reports back in the field "vqs".
 const _VQ_WORKER = _SITE_API;
+const VQ_DEF = { auto: true, vol: 60, pos: 0, size: 45, max: 0, name: true };   // pos: 0-8, left to right, top to bottom
+const _vqDoc = () => _wmDb.collection('modview').doc('safety');
+const _vqKey = v => v.id + '@' + v.submittedAt;
+const _vqNum = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 
-async function vqSync() {
-  try {
-    const r = await fetch(_VQ_WORKER);
-    if (!r.ok) return;
-    const data = await r.json();
-    if (_vqDirty) return; // our own change is still being saved — don't overwrite it
-    if (data.queue !== undefined) localStorage.setItem(VQ_KEY, JSON.stringify(data.queue));
-    if (data.current !== undefined) localStorage.setItem(VQ_CURRENT_KEY, JSON.stringify(data.current));
-    if (data.history !== undefined) localStorage.setItem(VQ_HISTORY_KEY, JSON.stringify(data.history));
-  } catch(e) {}
-}
-
-// Saves run one after another so an older one can never land last. Mods only.
-let _vqSaving = Promise.resolve(), _vqDirty = 0;
-function _vqCloudSaveAll() {
-  _vqDirty++;
-  _vqSaving = _vqSaving.then(async () => {
-    try {
-      const u = await _ensureWmAuth();
-      const r = await fetch(_VQ_WORKER + '/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await u.getIdToken() },
-        body: JSON.stringify({ queue: vqLoad(), current: vqLoadCurrent(), history: vqLoadHistory() })
-      });
-      if (!r.ok) console.warn('[queue] save refused:', r.status);
-    } catch(e) { console.warn('[queue] save failed:', e.message); }
-    _vqDirty--;
-  });
-  return _vqSaving;
-}
-
-// Queue data comes from the public submit form / cloud, so never trust its shape:
-// keep only known platforms, well-formed video ids and http(s) links.
+// Never trust the shape of what comes back: known platforms and well-formed ids only.
 function _vqClean(v) {
   if (!v || typeof v !== 'object') return null;
   const id = String(v.id || '');
-  const ok = v.platform === 'youtube' ? /^[A-Za-z0-9_-]{11}$/.test(id) : v.platform === 'tiktok' ? /^\d{1,25}$/.test(id) : false;
-  if (!ok) return null;
-  const url = /^https?:\/\//i.test(v.url || '') ? String(v.url)
-    : v.platform === 'youtube' ? 'https://www.youtube.com/watch?v=' + id : 'https://www.tiktok.com/embed/v2/' + id;
-  return { ...v, id, url, title: String(v.title || ''), submittedBy: String(v.submittedBy || 'anonymous'),
-           submittedAt: Number(v.submittedAt) || Date.now(), status: v.status === 'approved' ? 'approved' : 'pending' };
+  const yt = v.platform === 'youtube' && /^[A-Za-z0-9_-]{11}$/.test(id), tt = v.platform === 'tiktok' && /^\d{1,25}$/.test(id);
+  if (!yt && !tt) return null;
+  const o = { id, platform: v.platform, title: String(v.title || '').slice(0, 200), submittedBy: String(v.submittedBy || 'anonymous').slice(0, 40), submittedAt: Number(v.submittedAt) || 0 };
+  if (v.pid) { o.pid = String(v.pid).slice(0, 40); o.at = Number(v.at) || 0; o.paused = !!v.paused; }
+  if (v.r) { o.r = String(v.r).slice(0, 20); o.why = String(v.why || '').slice(0, 80); o.t = Number(v.t) || 0; o.mod = String(v.mod || '').slice(0, 40); }
+  return o;
 }
-function _vqCleanList(a) { return Array.isArray(a) ? a.map(_vqClean).filter(Boolean) : []; }
-function vqLoad() { try { return _vqCleanList(JSON.parse(localStorage.getItem(VQ_KEY)||'[]')); } catch(e){ return []; } }
-function vqSave(q) {
-  localStorage.setItem(VQ_KEY, JSON.stringify(q));
-  window.dispatchEvent(new Event('storage'));
-  _vqCloudSaveAll();
+const _vqList = (a, n) => Array.isArray(a) ? a.map(_vqClean).filter(Boolean).slice(0, n) : [];
+function _vqState(d) {
+  const s = (d && d.vq) || {}, c = s.set || {};
+  return { cur: s.cur && s.cur.pid ? _vqClean(s.cur) : null, q: _vqList(s.q, 100), h: _vqList(s.h, 40),
+    done: Array.isArray(s.done) ? s.done.filter(x => x && x.k).map(x => ({ k: String(x.k), t: Number(x.t) || 0 })).slice(-300) : [],
+    set: { auto: c.auto !== false, vol: _vqNum(c.vol, 0, 100, VQ_DEF.vol), pos: _vqNum(c.pos, 0, 8, VQ_DEF.pos) | 0, size: _vqNum(c.size, 25, 100, VQ_DEF.size), max: _vqNum(c.max, 0, 60, 0), name: c.name !== false } };
 }
-function vqLoadCurrent() { try { return _vqClean(JSON.parse(localStorage.getItem(VQ_CURRENT_KEY)||'null')); } catch(e){ return null; } }
-function vqSaveCurrent(v) {
-  localStorage.setItem(VQ_CURRENT_KEY, JSON.stringify(v));
-  window.dispatchEvent(new Event('storage'));
-  _vqCloudSaveAll();
+// Every change is one transaction, so two mods (or a mod and OBS) can't overwrite each other.
+function _vqTx(fn) {
+  return _wmDb.runTransaction(async tx => {
+    const s = await tx.get(_vqDoc()), d = s.data() || {}, st = _vqState(d);
+    if (fn(st, d) === false) return;
+    tx.set(_vqDoc(), { vq: st }, { mergeFields: ['vq'] });
+  });
+}
+const _vqPut = v => { const { r, why, t, mod, pid, at, paused, ...o } = v; return o; };
+const _vqStart = (st, v) => { st.cur = { ..._vqPut(v), pid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), paused: false }; };
+const _vqPast = (st, v, r, extra) => { st.h.unshift({ ..._vqPut(v), r, why: '', mod: '', ...extra, t: Date.now() }); st.h = st.h.slice(0, 40); };
+const _vqNext = st => { st.cur = null; if (st.set.auto && st.q.length) _vqStart(st, st.q.shift()); };
+const _vqObsOn = d => !!d && Date.now() - (Number(d.at) || 0) < 150000;
+const _vqLink = v => v.platform === 'youtube' ? 'https://www.youtube.com/watch?v=' + v.id : 'https://www.tiktok.com/@x/video/' + v.id;
+
+// The real shape of a video: YouTube's frame0 picture has the same shape, TikToks are upright.
+const _vqShapes = {};
+function _vqTall(v) {
+  if (v.platform === 'tiktok') return Promise.resolve(true);
+  return _vqShapes[v.id] = _vqShapes[v.id] || new Promise(res => { const i = new Image(), t = setTimeout(() => res(false), 4000);
+    i.onload = () => { clearTimeout(t); res(i.naturalHeight > i.naturalWidth); }; i.onerror = () => { clearTimeout(t); res(false); }; i.src = 'https://i.ytimg.com/vi/' + v.id + '/frame0.jpg'; });
+}
+const _vqTikInfo = {};
+function _vqTik(id) {   // name and picture of a TikTok
+  return _vqTikInfo[id] = _vqTikInfo[id] || fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent('https://www.tiktok.com/@x/video/' + id)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
 }
 
-// Basic content safety filter — block obvious bad keywords in titles/descriptions
-const VQ_BLOCK_WORDS = ['porn','sex','nude','naked','gore','nsfw','hentai','xxx','onlyfans','18+','adult content','explicit','uncensored','rape','murder tutorial','how to kill','terrorist','isis','al-qaeda'];
-function vqIsSafe(title, url) {
-  const check = (title||'').toLowerCase() + ' ' + (url||'').toLowerCase();
-  return !VQ_BLOCK_WORDS.some(w => check.includes(w));
-}
-
-// Extract YouTube/TikTok video ID
 function vqParseUrl(url) {
-  url = (url||'').trim();
+  url = (url || '').trim();
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-  // Only accept a real link on the real site, with no spaces, quotes or tags in it
-  if (/[\s"'<>`\\]/.test(url) || !/^https?:\/\/((www|m|music)\.)?(youtube\.com|youtu\.be|tiktok\.com)\//i.test(url)) return null;
-  // YouTube Shorts
-  let m = url.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/);
-  if(m) return {platform:'youtube', id:m[1], url};
-  // YouTube standard
-  m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-  if(m) return {platform:'youtube', id:m[1], url};
-  // TikTok
-  m = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/);
-  if(m) return {platform:'tiktok', id:m[1], url};
+  let u; try { u = new URL(url); } catch (e) { return null; }
+  const h = u.hostname.toLowerCase().replace(/^(www|m|music)\./, ''), p = u.pathname;
+  let m;
+  if (h === 'youtu.be') m = p.match(/^\/([\w-]{11})(\/|$)/);
+  else if (h === 'youtube.com') m = p === '/watch' ? (u.searchParams.get('v') || '').match(/^([\w-]{11})$/) : p.match(/^\/(?:shorts|live|embed|v)\/([\w-]{11})(\/|$)/);
+  if (m) return { platform: 'youtube', id: m[1] };
+  if (h === 'tiktok.com' && (m = p.match(/\/(?:video|photo|v|embed\/v2|player\/v1)\/(\d{5,25})/))) return { platform: 'tiktok', id: m[1] };
+  if (h === 'vm.tiktok.com' || h === 'vt.tiktok.com' || h === 'tiktok.com' && /^\/t\//.test(p)) return { platform: 'tiktok', short: u.origin + p };
+  return null;
+}
+async function _vqResolve(p) {   // links shared from the TikTok app are short ones
+  if (!p || !p.short) return p;
+  try { const d = await (await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(p.short))).json(), id = String(d.embed_product_id || ''); if (/^\d{5,25}$/.test(id)) return { platform: 'tiktok', id }; } catch (e) {}
   return null;
 }
 
-async function vqFetchTitle(parsed) {
-  if(parsed.platform === 'youtube') {
-    try {
-      const r = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${parsed.id}&format=json`);
-      const d = await r.json();
-      return d.title || 'YouTube Video';
-    } catch(e) { return 'YouTube Video'; }
-  }
-  return 'TikTok Video';
-}
+const _VQ_CSS = `<style>
+#videoQueueApp{color-scheme:dark;font-family:var(--mono,monospace);color:#d6d6de;background:#0a0a0f;font-size:14px;line-height:1.45}
+.vq *{box-sizing:border-box}.vq{max-width:1180px;margin:0 auto;padding:22px 20px 60px}.vq h1{font-size:22px;margin:0;color:#fff}.vq h2{font-size:15px;margin:0 0 12px;color:#fff;display:flex;align-items:center;gap:8px}
+.vq button,.vq a.b{font:inherit;font-size:13px;font-weight:700;min-height:40px;padding:8px 16px;border-radius:6px;border:1px solid #34343f;background:#1b1b24;color:#e4e4ea;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.vq button:hover,.vq a.b:hover{background:#272733}.vq button:disabled{opacity:.45;cursor:default}.vq :focus-visible{outline:2px solid #fff;outline-offset:2px}
+.vq .ok{background:#17733c;border-color:#1f9a50;color:#fff}.vq .ok:hover{background:#1c8a48}.vq .no{color:#ff8fa3;border-color:#5a2632;background:#22131a}.vq .no:hover{background:#351a24}.vq .main{background:#7c5cfc;border-color:#7c5cfc;color:#fff}.vq .main:hover{background:#8f73ff}.vq button.main{flex:none}
+.vq .top{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin-bottom:22px}.vq .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vq .cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px;align-items:start}@media(max-width:860px){.vq .cols{grid-template-columns:minmax(0,1fr)}}
+.vq .n{background:#7c5cfc;color:#fff;border-radius:10px;padding:0 8px;font-size:12px}.vq .n:empty{display:none}
+.vq .card{background:#13131b;border-radius:8px;padding:14px;margin-bottom:12px}.vq .card .row button,.vq .card .row a.b{padding:8px 11px}.vq .bad{color:#ffc46b;font-size:13px;margin:0 0 10px}.vq .card .in{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px}@media(max-width:560px){.vq .card .in{grid-template-columns:minmax(0,1fr)}}
+.vq .th{position:relative;border:0;padding:0;min-height:0;width:100%;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000 center/cover no-repeat;display:block}.vq .th::after{content:"";position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.68)}.vq .th i{position:absolute;inset:0;margin:auto;width:0;height:0;border:9px solid transparent;border-left:15px solid #fff;border-right:0;left:4px;z-index:1}
+.vq .pv{grid-column:1/-1;display:flex;justify-content:center;background:#000;border-radius:6px;overflow:hidden}.vq .pv iframe{border:0;width:100%;aspect-ratio:16/9;display:block}.vq .pv.tall iframe{width:auto;height:520px;max-width:100%;aspect-ratio:9/16}
+.vq .ti{color:#fff;font-weight:700;font-size:15px;overflow-wrap:anywhere}.vq .by{font-size:13px;color:#a9a9b6;margin:3px 0 12px}.vq .by b{color:#b9a3ff}
+.vq .li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #22222d}.vq .li:first-child{border-top:0}.vq .li .im{width:72px;height:41px;border-radius:4px;background:#000 center/cover no-repeat}.vq .li .tx{min-width:0;font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vq .li small{display:block;color:#a9a9b6;font-size:12px;overflow:hidden;text-overflow:ellipsis}.vq .li button{min-height:34px;padding:4px 10px;font-size:12px}
+.vq section{margin-bottom:28px}.vq .em{color:#a9a9b6;padding:8px 0}.vq .dot{width:9px;height:9px;border-radius:50%;background:#e0a92e;display:inline-block}.vq .dot.on{background:#3ecf73}
+.vq .bar{height:6px;background:#2a2a36;border-radius:3px;overflow:hidden;margin:12px 0 6px}.vq .bar i{display:block;height:100%;width:0;background:#7c5cfc}
+.vq label.f{display:grid;grid-template-columns:130px minmax(0,1fr) 54px;align-items:center;gap:10px;min-height:40px;font-size:13px}.vq label.c{display:flex;align-items:center;gap:10px;min-height:40px;font-size:13px;cursor:pointer}.vq input[type=range]{width:100%;accent-color:#7c5cfc}.vq input[type=checkbox]{width:18px;height:18px;accent-color:#7c5cfc}.vq select,.vq input[type=text]{font:inherit;background:#0a0a12;border:1px solid #3a3a48;color:#fff;border-radius:6px;padding:9px 12px;min-height:42px;width:100%}
+.vq .g9{display:grid;grid-template-columns:repeat(3,38px);gap:4px}.vq .g9 button{min-height:26px;height:26px;padding:0}.vq .g9 button[aria-pressed=true]{background:#7c5cfc;border-color:#7c5cfc}
+.vq details{border-top:1px solid #22222d;padding:6px 0}.vq summary{cursor:pointer;font-weight:700;color:#fff;padding:10px 0;font-size:14px}
+#vqToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#fff;color:#14141a;font-weight:700;padding:11px 18px;border-radius:6px;max-width:92vw;z-index:9}
+.vq [hidden],#vqToast[hidden]{display:none!important}
+</style>`;
+const _vqAgo = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' d ago'; };
+const _vqTime = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let _vqToastT = 0;
+function _vqSay(t) { let e = document.getElementById('vqToast'); if (!e) { e = document.createElement('div'); e.id = 'vqToast'; e.setAttribute('role', 'status'); document.getElementById('videoQueueApp').append(e); } e.textContent = t; e.hidden = false; clearTimeout(_vqToastT); _vqToastT = setTimeout(() => e.hidden = true, 3500); }
+const _vqEmbed = v => v.platform === 'youtube' ? `https://www.youtube.com/embed/${v.id}?autoplay=1&rel=0&playsinline=1` : `https://www.tiktok.com/player/v1/${v.id}?autoplay=1&rel=0&description=0`;
+const _vqFrame = v => `<iframe src="${_vqEmbed(v)}" title="Preview" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
 
 // Route detection
 const _vqParam = new URLSearchParams(location.search).get('queue') !== null ? 'queue'
@@ -17397,106 +17397,144 @@ function _vqInitPage(page) {
 
 // ── SUBMIT PAGE ─────────────────────────────────────────────────────────────
 function _vqRenderSubmit(app) {
-  app.innerHTML = `
-    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px">
-      <div style="width:100%;max-width:480px">
-        <div style="text-align:center;margin-bottom:32px">
-          <div style="font-size:28px;margin-bottom:8px">🎬</div>
-          <div style="font-size:18px;font-weight:900;letter-spacing:1px;color:#fff">Submit a Video</div>
-          <div style="font-size:11px;color:#777;margin-top:6px">YouTube Shorts &amp; TikTok links only · Mods review before it plays</div>
-        </div>
-        <div style="background:#111;border:1px solid #222;border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:14px">
-          <div>
-            <label style="font-size:10px;color:#aaa;letter-spacing:1px;display:block;margin-bottom:5px">YOUR USERNAME</label>
-            <input id="vqUser" placeholder="Twitch username (optional)" maxlength="40"
-              style="width:100%;background:#0a0a12;border:1px solid #333;color:#eee;font-family:var(--mono,monospace);font-size:13px;padding:9px 12px;border-radius:5px;box-sizing:border-box;outline:none">
-          </div>
-          <div>
-            <label style="font-size:10px;color:#aaa;letter-spacing:1px;display:block;margin-bottom:5px">VIDEO URL <span style="color:#fc5c7d">*</span></label>
-            <input id="vqUrl" placeholder="https://youtube.com/shorts/... or https://tiktok.com/..." maxlength="300"
-              style="width:100%;background:#0a0a12;border:1px solid #333;color:#eee;font-family:var(--mono,monospace);font-size:13px;padding:9px 12px;border-radius:5px;box-sizing:border-box;outline:none">
-          </div>
-          <div id="vqPreview" style="display:none;border:1px solid #333;border-radius:5px;overflow:hidden;aspect-ratio:9/16;background:#000;max-height:280px"></div>
-          <div id="vqSubmitMsg" style="font-size:12px;min-height:18px"></div>
-          <button id="vqSubmitBtn" onclick="vqSubmit()"
-            style="background:#7c5cfc;border:none;color:#fff;font-family:var(--mono,monospace);font-size:13px;font-weight:700;padding:12px;border-radius:5px;cursor:pointer;letter-spacing:0.5px;transition:opacity 0.15s"
-            onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
-            SUBMIT FOR REVIEW
-          </button>
-        </div>
-        <div style="text-align:center;margin-top:20px;font-size:10px;color:#bbb">
-          Videos are reviewed by mods before playing on stream.
-        </div>
-      </div>
-    </div>`;
-
-  // Live preview on URL input
-  document.getElementById('vqUrl').addEventListener('input', async function() {
-    const parsed = vqParseUrl(this.value);
-    const preview = document.getElementById('vqPreview');
-    if(parsed && parsed.platform === 'youtube') {
-      preview.style.display = 'block';
-      preview.innerHTML = `<iframe src="https://www.youtube.com/embed/${parsed.id}?autoplay=0" style="width:100%;height:100%;border:none" allowfullscreen></iframe>`;
-    } else { preview.style.display = 'none'; preview.innerHTML = ''; }
+  const me = (typeof _profLoad === 'function' && _profLoad()) || {};
+  app.innerHTML = _VQ_CSS + `<div class="vq" style="max-width:560px">
+    <h1>Request a video</h1>
+    <p style="margin:6px 0 22px">Paste a YouTube or TikTok link. A mod watches it first, then it can play on stream.</p>
+    <form id="vqForm" style="display:grid;gap:16px">
+      <label>Video link<input type="text" id="vqUrl" inputmode="url" autocomplete="off" maxlength="400" placeholder="https://" style="margin-top:6px"></label>
+      <div id="vqPreview" class="pv" hidden></div>
+      <label>Your Twitch name<input type="text" id="vqUser" autocomplete="off" maxlength="40" placeholder="Optional" style="margin-top:6px"></label>
+      <button class="main" id="vqSubmitBtn" type="submit">Send to the mods</button>
+      <div id="vqSubmitMsg" role="status" style="min-height:44px;font-weight:700"></div>
+    </form></div>`;
+  const $ = i => document.getElementById(i), U = $('vqUrl'), P = $('vqPreview'); $('vqUser').value = me.displayName || me.login || '';
+  let shown = '', n = 0;
+  const say = (t, ok) => { const m = $('vqSubmitMsg'); m.textContent = t; m.style.color = ok ? '#5fe08d' : '#ff8fa3'; };
+  U.addEventListener('input', async () => {
+    const k = ++n; say('');
+    const v = await _vqResolve(vqParseUrl(U.value)); if (k !== n) return;
+    const key = v ? v.platform + v.id : ''; if (key === shown) return; shown = key;
+    P.hidden = !v; P.innerHTML = ''; if (!v) return;
+    const tall = await _vqTall(v); if (k !== n) return;
+    P.classList.toggle('tall', tall); P.innerHTML = _vqFrame(v).replace('autoplay=1', 'autoplay=0');
+  });
+  $('vqForm').addEventListener('submit', async e => {
+    e.preventDefault(); const b = $('vqSubmitBtn'); if (b.disabled) return;
+    if (!U.value.trim()) { say('Paste a link first.'); U.focus(); return; }
+    b.disabled = true; b.textContent = 'Sending…'; say('');
+    const raw = vqParseUrl(U.value), v = await _vqResolve(raw);
+    let bad = '';
+    if (!v) bad = raw ? 'This short TikTok link could not be opened. Open the video in a browser and copy the long link.' : 'This is not a YouTube or TikTok video link.';
+    else try {
+      const r = await fetch(_VQ_WORKER + '/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: v.id, platform: v.platform, submittedBy: $('vqUser').value.trim() || 'anonymous' }) });
+      if (r.status === 409) bad = 'Someone already sent this video a moment ago.'; else if (!r.ok) bad = (await r.json().catch(() => ({}))).error || 'It could not be sent, try again.';
+    } catch (x) { bad = 'It could not be sent, try again.'; }
+    b.disabled = false; b.textContent = 'Send to the mods';
+    if (bad) return say(bad);
+    say('Sent! A mod will look at it.', true); U.value = ''; shown = ''; n++; P.hidden = true; P.innerHTML = '';
   });
 }
-
-window.vqSubmit = async function() {
-  const url = document.getElementById('vqUrl').value.trim();
-  const user = document.getElementById('vqUser').value.trim() || 'anonymous';
-  const msg = document.getElementById('vqSubmitMsg');
-  const btn = document.getElementById('vqSubmitBtn');
-  msg.style.color = '#aaa'; msg.textContent = '';
-
-  const parsed = vqParseUrl(url);
-  if(!parsed){ msg.style.color='#fc5c7d'; msg.textContent='❌ Not a valid YouTube Shorts or TikTok URL.'; return; }
-
-  // Safety check
-  if(!vqIsSafe('', url)){ msg.style.color='#fc5c7d'; msg.textContent='❌ This URL was blocked by content filters.'; return; }
-
-  btn.disabled = true; btn.textContent = 'Checking…';
-  let problem = '';
-  try {
-    const r = await fetch(_VQ_WORKER + '/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: parsed.id, platform: parsed.platform, submittedBy: user }) });
-    if (!r.ok) problem = (await r.json().catch(() => ({}))).error || 'Could not submit, try again.';
-  } catch(e) { problem = 'Could not submit, try again.'; }
-  if (problem) { msg.style.color='#fc5c7d'; msg.textContent='❌ ' + problem; btn.disabled=false; btn.textContent='SUBMIT FOR REVIEW'; return; }
-  msg.style.color='#4ade80'; msg.textContent='✓ Submitted! Mods will review it shortly.';
-  document.getElementById('vqUrl').value='';
-  document.getElementById('vqPreview').style.display='none';
-  btn.disabled=false; btn.textContent='SUBMIT FOR REVIEW';
-};
 
 // ── MOD PANEL ───────────────────────────────────────────────────────────────
 function _vqRenderMod(app) {
   function _renderModContent() {
-  app.innerHTML = `
-    <div style="max-width:900px;margin:0 auto;padding:20px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid #222">
-        <div>
-          <div style="font-size:16px;font-weight:900;letter-spacing:1px">🎬 MOD QUEUE</div>
-          <div style="font-size:10px;color:#bbb;margin-top:2px">Review and manage video submissions</div>
-        </div>
-        <div style="display:flex;gap:8px">
-          <span id="vqNowPlaying" style="font-size:10px;color:#7c5cfc;align-self:center"></span>
-          <button onclick="vqSkipCurrent()" style="background:#333;border:1px solid #444;color:#eee;font-family:var(--mono,monospace);font-size:11px;padding:10px 18px;border-radius:4px;cursor:pointer">⏭ Skip Current</button>
-          <button onclick="vqClearAll()" style="background:#300;border:1px solid #500;color:#fc5c7d;font-family:var(--mono,monospace);font-size:11px;padding:10px 18px;border-radius:4px;cursor:pointer">🗑 Clear All</button>
-        </div>
-      </div>
-      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
-        <button onclick="vqModTab('pending')" id="vqTabPending" style="background:#7c5cfc;border:none;color:#fff;font-family:var(--mono,monospace);font-size:11px;font-weight:700;padding:7px 18px;border-radius:4px;cursor:pointer">PENDING</button>
-        <button onclick="vqModTab('approved')" id="vqTabApproved" style="background:#222;border:1px solid #333;color:#aaa;font-family:var(--mono,monospace);font-size:11px;padding:7px 18px;border-radius:4px;cursor:pointer">APPROVED</button>
-        <button onclick="vqModTab('all')" id="vqTabAll" style="background:#222;border:1px solid #333;color:#aaa;font-family:var(--mono,monospace);font-size:11px;padding:7px 18px;border-radius:4px;cursor:pointer">ALL</button>
-        <button onclick="vqModTab('history')" id="vqTabHistory" style="background:#222;border:1px solid #333;color:#aaa;font-family:var(--mono,monospace);font-size:11px;padding:7px 18px;border-radius:4px;cursor:pointer">HISTORY</button>
-        <button onclick="vqModTab('setup')" id="vqTabSetup" style="background:#222;border:1px solid #333;color:#aaa;font-family:var(--mono,monospace);font-size:11px;padding:7px 18px;border-radius:4px;cursor:pointer">⚙ SETUP</button>
-      </div>
-      <div id="vqList" style="display:flex;flex-direction:column;gap:10px"></div>
-    </div>`;
+    app.innerHTML = _VQ_CSS + `<div class="vq">
+      <div class="top"><div><h1>Video requests</h1><div class="row" style="margin-top:6px;font-size:13px"><span class="dot" id="vqDot"></span><span id="vqObsTxt">Checking OBS…</span></div></div>
+        <button id="vqCopy">Copy link for viewers</button></div>
+      <div class="cols"><main><section><h2>Waiting for you <span class="n" id="vqN"></span></h2><div id="vqPend"></div><p class="em" id="vqNone">Loading…</p></section></main>
+      <aside>
+        <section><h2>On stream</h2><p class="bad" id="vqBad" role="status" hidden></p><div id="vqCur"></div></section>
+        <section><h2>Up next <span class="n" id="vqQn"></span></h2><div id="vqQ"></div></section>
+        <section>
+          <details open><summary>How it looks on stream</summary>
+            <label class="f">Volume<input type="range" min="0" max="100" data-set="vol"><span data-out="vol"></span></label>
+            <label class="f">Size<input type="range" min="25" max="100" data-set="size"><span data-out="size"></span></label>
+            <div class="row" style="min-height:40px;font-size:13px;margin:6px 0"><span style="width:130px">Place</span><div class="g9" id="vqPos">${['Top left','Top','Top right','Left','Middle','Right','Bottom left','Bottom','Bottom right'].map((n, i) => `<button data-pos="${i}" aria-label="${n}" title="${n}"></button>`).join('')}</div></div>
+            <label class="f" style="grid-template-columns:130px minmax(0,1fr)">Stop after<select data-set="max"><option value="0">The whole video</option>${[1, 2, 3, 5, 10].map(n => `<option value="${n}">${n} minute${n > 1 ? 's' : ''}</option>`).join('')}</select></label>
+            <label class="c"><input type="checkbox" data-set="name">Show who asked for it</label>
+            <label class="c"><input type="checkbox" data-set="auto">Play accepted videos by themselves</label></details>
+          <details><summary>Earlier videos</summary><div id="vqH"></div></details>
+          <details><summary>OBS setup</summary><p style="font-size:13px">Videos play in the same OBS source as Mod Source. If you already have that source, there is nothing to add.</p><p style="font-size:13px">For a new one, add a Browser source with your private link <b>${escHtml(location.origin + location.pathname)}?obs&amp;key=</b> and your OBS key, 1920 wide and 1080 high. Never show that link on stream.</p><p style="font-size:13px">TikTok asks about cookies the first time. Right click the source in OBS, choose Interact and answer it once.</p></details>
+        </section></aside></div></div>`;
+    const $ = i => document.getElementById(i), mod = localStorage.getItem('shibez_mod_name') || '';
+    let D = null, st = _vqState(null), inbox = [], loaded = false, pruneAt = 0, busy = new Set();
+    const cards = new Map(), title0 = document.title;
+    const doTx = async (fn, okText) => { try { await _vqTx(fn); if (okText) _vqSay(okText); return true; } catch (e) { console.warn('[videos]', e); _vqSay(e.code === 'permission-denied' ? 'Your login ran out. Reload the page and log in again.' : 'That did not work, try again.'); return false; } };
+    const pic = v => v.platform === 'youtube' ? `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg` : '';
+    const setPic = (el, v) => { const u = pic(v); if (u) el.style.backgroundImage = `url("${u}")`; else _vqTik(v.id).then(d => { if (/^https:\/\//.test(d.thumbnail_url || '')) el.style.backgroundImage = `url(${JSON.stringify(d.thumbnail_url)})`; }); };
+    const setName = (el, v) => { el.textContent = v.title || 'Video'; if (v.platform === 'tiktok') _vqTik(v.id).then(d => { if (d.title) el.textContent = d.title; else if (d.author_name) el.textContent = 'TikTok by ' + d.author_name; }); };
+    const isDone = v => st.done.some(x => x.k === _vqKey(v));
+    const pending = () => inbox.filter(v => !isDone(v) && !busy.has(_vqKey(v)));
+    const decide = async (v, fn, text) => { const k = _vqKey(v); busy.add(k); drawPend();
+      const ok = await doTx((s, d) => { if (s.done.some(x => x.k === k)) { text = 'Another mod was faster.'; return false; } s.done.push({ k, t: Date.now() }); s.done = s.done.slice(-300); fn(s, d); });
+      if (ok) _vqSay(text); else { busy.delete(k); drawPend(); } };
 
-  vqModTab('pending');
-  vqSync().then(() => vqModRefresh());
-  setInterval(async () => { await vqSync(); vqModRefresh(); }, 5000);
+    function drawPend() {
+      const L = pending(), keep = new Set(L.map(_vqKey));
+      for (const [k, el] of cards) if (!keep.has(k)) { el.remove(); cards.delete(k); }
+      L.forEach((v, i) => { const k = _vqKey(v); let el = cards.get(k);
+        if (!el) { el = document.createElement('div'); el.className = 'card'; cards.set(k, el);
+          el.innerHTML = `<div class="in"><button class="th" aria-label="Watch it here"><i></i></button><div><div class="ti"></div><div class="by">by <b></b>, <span></span></div><div class="row"><button class="ok">Accept</button><button class="no">Decline</button><button class="now">Play now</button><a class="b" target="_blank" rel="noopener noreferrer">Open</a></div></div></div>`;
+          const q = s => el.querySelector(s); setName(q('.ti'), v); q('.by b').textContent = v.submittedBy; setPic(q('.th'), v); q('a.b').href = _vqLink(v);
+          q('.th').onclick = async () => { const p = document.createElement('div'); p.className = 'pv' + (await _vqTall(v) ? ' tall' : ''); p.innerHTML = _vqFrame(v); if (q('.pv')) return; q('.th').replaceWith(p); };
+          q('.ok').onclick = () => { decide(v, (s, d) => { if (s.set.auto && !s.cur && !s.q.length && _vqObsOn(d)) _vqStart(s, v); else s.q.push(v); }, 'Accepted.'); };
+          q('.no').onclick = () => decide(v, s => _vqPast(s, v, 'declined', { mod }), 'Declined.');
+          q('.now').onclick = () => decide(v, s => { if (s.cur) _vqPast(s, s.cur, 'skipped', { mod }); _vqStart(s, v); }, 'Playing it now.'); }
+        el.querySelector('.by span').textContent = _vqAgo(v.submittedAt);
+        if ($('vqPend').children[i] !== el) $('vqPend').insertBefore(el, $('vqPend').children[i] || null); });
+      $('vqN').textContent = L.length || ''; $('vqNone').hidden = !!L.length; if (loaded) $('vqNone').textContent = 'No new videos. This page checks by itself.';
+      document.title = (L.length ? '(' + L.length + ') ' : '') + 'Video requests';
+    }
+    const line = (v, sub, btns) => { const el = document.createElement('div'); el.className = 'li'; el.innerHTML = `<div class="im"></div><div class="tx"><span></span><small></small></div><div class="row"></div>`; setPic(el.querySelector('.im'), v); setName(el.querySelector('span'), v); el.querySelector('small').textContent = sub;
+      btns.forEach(([t, l, f]) => { const b = document.createElement('button'); b.textContent = t; if (l) { b.title = l; b.setAttribute('aria-label', l); } b.onclick = () => { b.disabled = true; f().finally(() => b.disabled = false); }; el.querySelector('.row').append(b); }); return el; };
+    let curSig = null, qSig = null, hSig = null;
+    function drawLive() {
+      const on = _vqObsOn(D), c = st.cur, V = (D && D.vqs) || {}, mine = c && V.pid === c.pid;
+      $('vqDot').className = 'dot' + (on ? ' on' : ''); $('vqObsTxt').textContent = !D ? 'Checking OBS…' : on ? 'OBS is connected' : 'OBS is not open, videos wait until it is';
+      const e = st.h.find(x => x.r !== 'declined'), bad = e && e.r === 'error' && Date.now() - e.t < 300000; $('vqBad').hidden = !bad; if (bad) { const t = '"' + (e.title || 'Video') + '" did not play' + (e.why ? ': ' + e.why : '') + '.'; if ($('vqBad').textContent !== t) $('vqBad').textContent = t; }
+      const sig = JSON.stringify([c && c.pid, c && c.paused, !c && st.q.length, on]);
+      if (sig !== curSig) { curSig = sig; const box = $('vqCur');
+        if (!c) { box.innerHTML = '<p class="em">Nothing is playing.</p>'; if (st.q.length) { const b = document.createElement('button'); b.className = 'main'; b.textContent = 'Play the next one'; b.onclick = () => doTx(s => { if (s.cur || !s.q.length) return false; _vqStart(s, s.q.shift()); }); box.append(b); } }
+        else { box.innerHTML = `<div class="ti"></div><div class="by" style="margin-bottom:0">by <b></b></div><div class="bar"><i></i></div><div class="by" id="vqTm"></div><div class="row"><button class="ps">${c.paused ? 'Resume' : 'Pause'}</button><button class="main sk">Skip</button></div>`;
+          setName(box.querySelector('.ti'), c); box.querySelector('.by b').textContent = c.submittedBy;
+          box.querySelector('.ps').onclick = () => doTx(s => { if (!s.cur || s.cur.pid !== c.pid) return false; s.cur.paused = !c.paused; });
+          box.querySelector('.sk').onclick = () => doTx(s => { if (!s.cur || s.cur.pid !== c.pid) return false; _vqPast(s, s.cur, 'skipped', { mod }); _vqNext(s); }); } }
+      if (c) { const run = mine && V.st === 'playing' && !c.paused, t = mine ? Math.min(V.dur || 1e9, (V.cur || 0) + (run ? (Date.now() - V.at) / 1000 : 0)) : 0;
+        const i = $('vqCur').querySelector('.bar i'); if (i) i.style.width = mine && V.dur ? Math.min(100, t / V.dur * 100) + '%' : '0';
+        const m = $('vqTm'); if (m) m.textContent = !on ? 'Waiting for OBS' : mine && V.st === 'waiting' ? 'Waiting for a song or TTS to end' : mine && V.st ? _vqTime(t) + (V.dur ? ' of ' + _vqTime(V.dur) : '') + (c.paused ? ', paused' : V.st === 'hidden' ? ', stopped by the Mod Source pause' : '') : 'Starting…'; }
+    }
+    function drawLists() {
+      const a = JSON.stringify(st.q); if (a !== qSig) { qSig = a; $('vqQn').textContent = st.q.length || '';
+        const at = (s, v) => s.q.findIndex(x => _vqKey(x) === _vqKey(v));
+        $('vqQ').replaceChildren(...(st.q.length ? st.q.map((v, i) => line(v, 'by ' + v.submittedBy, [
+          ...(i ? [['↑', 'Move to the front', () => doTx(s => { const n = at(s, v); if (n < 0) return false; s.q.unshift(s.q.splice(n, 1)[0]); })]] : []),
+          ['Play', '', () => doTx(s => { const n = at(s, v); if (n < 0) return false; const x = s.q.splice(n, 1)[0]; if (s.cur) _vqPast(s, s.cur, 'skipped', { mod }); _vqStart(s, x); })],
+          ['✕', 'Remove', () => doTx(s => { const n = at(s, v); if (n < 0) return false; _vqPast(s, s.q.splice(n, 1)[0], 'removed', { mod }); })]])) : [Object.assign(document.createElement('p'), { className: 'em', textContent: 'No accepted videos are waiting.' })])); }
+      const h = JSON.stringify(st.h); if (h !== hSig) { hSig = h;
+        $('vqH').replaceChildren(...(st.h.length ? st.h.map(v => line(v, ({ played: 'Played', skipped: 'Skipped', declined: 'Declined', removed: 'Removed', error: 'Did not play' }[v.r] || '') + (v.why ? ': ' + v.why : '') + (v.mod ? ' by ' + v.mod : '') + ', ' + _vqAgo(v.t), [['Add again', '', () => doTx(s => { s.q.push({ ..._vqPut(v), submittedAt: Date.now() }); }, 'Added to Up next.')]])) : [Object.assign(document.createElement('p'), { className: 'em', textContent: 'Nothing yet.' })])); }
+      app.querySelectorAll('[data-set]').forEach(e => { const k = e.dataset.set; if (e._t) return; if (e.type === 'checkbox') e.checked = st.set[k]; else e.value = st.set[k]; out(k, st.set[k]); });
+      app.querySelectorAll('[data-pos]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.pos === st.set.pos));
+    }
+    const out = (k, v) => { const o = app.querySelector(`[data-out="${k}"]`); if (o) o.textContent = v + '%'; };
+    app.querySelectorAll('[data-set]').forEach(e => e.addEventListener('input', () => { const k = e.dataset.set, v = e.type === 'checkbox' ? e.checked : Number(e.value); out(k, v); clearTimeout(e._t);
+      e._t = setTimeout(async () => { await doTx((s, d) => { s.set[k] = v; if (k === 'auto' && v && !s.cur && s.q.length && _vqObsOn(d)) _vqNext(s); }); e._t = 0; drawLists(); }, e.type === 'range' ? 250 : 0); }));
+    app.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => doTx(s => { s.set.pos = +b.dataset.pos; }));
+    $('vqCopy').onclick = async () => { const l = location.origin + location.pathname + '?submit'; try { await navigator.clipboard.writeText(l); _vqSay('Copied. Send it in chat.'); } catch (e) { _vqSay(l); } };
+
+    _ensureWmAuth().then(() => _vqDoc().onSnapshot(s => { D = s.data() || {}; st = _vqState(D); drawLive(); drawLists(); drawPend(); }, e => { console.warn('[videos]', e); $('vqObsTxt').textContent = 'No access. Reload the page and log in again.'; }));
+    const load = async () => {
+      if (document.hidden && loaded && Date.now() % 20000 > 5000) return;
+      try { const r = await fetch(_VQ_WORKER + '/', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); inbox = _vqList(d.queue, 300); loaded = true; if (D) { drawPend(); prune(); } } catch (e) {}
+    };
+    // Decided videos are cleared from the inbox once in a while, only when it is quiet, so a video sent at that moment can't get lost.
+    async function prune() {
+      const now = Date.now(); if (now < pruneAt) return; const old = inbox.filter(v => st.done.some(x => x.k === _vqKey(v) && now - x.t > 300000));
+      if (!old.length || old.length < 50 && inbox.some(v => now - v.submittedAt < 120000)) return; pruneAt = now + 180000;
+      try { const u = await _ensureWmAuth(), L = _vqList((await (await fetch(_VQ_WORKER + '/', { cache: 'no-store' })).json()).queue, 300), gone = new Set(old.map(_vqKey));
+        await fetch(_VQ_WORKER + '/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ queue: L.filter(v => !gone.has(_vqKey(v))), current: null, history: [] }) }); } catch (e) {}
+    }
+    load(); setInterval(load, 5000); setInterval(() => { drawLive(); }, 1000); setInterval(drawPend, 30000);
   } // end _renderModContent
 
   const _notice = html => { app.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0f;font-family:var(--mono,monospace);color:#fc5c7d;font-size:14px;text-align:center;padding:20px"><div>${html}</div></div>`; };
@@ -17550,196 +17588,99 @@ function _vqRenderMod(app) {
   }
 }
 
-let _vqCurrentTab = 'pending';
-window.vqModTab = function(tab) {
-  _vqCurrentTab = tab;
-  ['pending','approved','all','history','setup'].forEach(t => {
-    const el = document.getElementById('vqTab'+t.charAt(0).toUpperCase()+t.slice(1));
-    if(el){ el.style.background = t===tab?'#7c5cfc':'#222'; el.style.color = t===tab?'#fff':'#aaa'; el.style.border = t===tab?'none':'1px solid #333'; }
-  });
-  if(tab === 'setup') { vqRenderSetupTab(); return; }
-  if(tab === 'history') { vqRenderHistoryTab(); return; }
-  vqModRefresh();
-};
-function vqRenderHistoryTab() {
-  const list = document.getElementById('vqList');
-  if(!list) return;
-  const h = vqLoadHistory();
-  if(!h.length){ list.innerHTML = '<div style="text-align:center;padding:40px;color:#bbb;font-size:12px">No history yet</div>'; return; }
-  const _esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  list.innerHTML = h.map(v => {
-    const _date = v.playedAt ? new Date(v.playedAt).toLocaleString('en-US') : '';
-    const _thumb = v.platform==='youtube' ? `<img src="https://img.youtube.com/vi/${v.id}/default.jpg" style="width:80px;height:45px;object-fit:cover;border-radius:3px;flex-shrink:0">` : '<div style="width:80px;height:45px;background:#222;border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px">🎵</div>';
-    return `<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:6px;background:#111;border:1px solid #222">
-      ${_thumb}
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono,monospace)">${_esc(v.title||v.url)}</div>
-        <div style="font-size:11px;font-weight:600;color:#aaa;margin-top:2px;font-family:var(--mono,monospace)">${_esc(v.submittedBy||v.submitter||'')}</div>
-      </div>
-      <div style="font-size:11px;font-weight:600;color:#bbb;white-space:nowrap;font-family:var(--mono,monospace)">${_date}</div>
-    </div>`;
-  }).join('');
-}
-function vqRenderSetupTab() {
-  const submitUrl = location.origin + location.pathname + '?submit';
-  const obsUrl    = location.origin + location.pathname + '?obs&key=YOUR_OBS_KEY';
-  const list = document.getElementById('vqList');
-  if(!list) return;
-  list.innerHTML = `
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div style="background:#111;border:1px solid #7c5cfc55;border-radius:8px;padding:20px">
-        <div style="font-size:13px;font-weight:900;color:#a78bfa;margin-bottom:12px">🎬 OBS Browser Source</div>
-        <div style="font-size:11px;color:#aaa;line-height:1.8;margin-bottom:10px">Add this as a <b style="color:#fff">Browser Source</b> in OBS at your stream canvas size (e.g. 1920×1080). Videos will auto-play here when approved. Replace <b style="color:#fff">YOUR_OBS_KEY</b> with your private OBS key, and never show or share that link.</div>
-        <div style="background:#0a0a18;border:1px solid #333;border-radius:4px;padding:10px;font-size:11px;color:#60ddff;word-break:break-all;cursor:pointer" onclick="navigator.clipboard.writeText('${obsUrl}').then(()=>this.textContent='✓ Copied!').catch(()=>{})">${obsUrl} <span style="color:#bbb">— click to copy</span></div>
-      </div>
-      <div style="background:#111;border:1px solid #9146ff55;border-radius:8px;padding:20px">
-        <div style="font-size:13px;font-weight:900;color:#9146ff;margin-bottom:12px">🟣 Twitch Channel Point Reward Setup</div>
-        <div style="font-size:11px;color:#aaa;line-height:2;margin-bottom:14px">
-          <b style="color:#fff">Step 1</b> — Go to your <a href="https://dashboard.twitch.tv/u/shlbez/viewer-rewards/channel-points/rewards" target="_blank" style="color:#9146ff">Twitch Channel Points dashboard</a><br>
-          <b style="color:#fff">Step 2</b> — Click <b style="color:#fff">Add New Custom Reward</b><br>
-          <b style="color:#fff">Step 3</b> — Set the title to something like <b style="color:#ffd700">🎬 Play a Short/TikTok</b><br>
-          <b style="color:#fff">Step 4</b> — Enable <b style="color:#fff">"Require Viewer to Enter Text"</b> and set the prompt to:<br>
-        </div>
-        <div style="background:#0a0a18;border:1px solid #333;border-radius:4px;padding:10px;font-size:11px;color:#ffd700;margin-bottom:14px;cursor:pointer" onclick="navigator.clipboard.writeText('Paste a YouTube Shorts or TikTok link — it will be reviewed by mods before playing on stream!').then(()=>this.textContent='✓ Copied!').catch(()=>{})">Paste a YouTube Shorts or TikTok link — it will be reviewed by mods before playing on stream! <span style="color:#bbb">— click to copy</span></div>
-        <div style="font-size:11px;color:#aaa;line-height:2;margin-bottom:14px">
-          <b style="color:#fff">Step 5</b> — In <b style="color:#fff">Streamlabs / StreamElements</b> (or a chatbot), add a redemption event that posts the redeemed text as a message or to a webhook.<br>
-          <b style="color:#fff">Step 6 (easiest alt)</b> — Use the direct submit URL below — viewers can open it and paste their link, OR your chatbot can redirect redemptions there automatically:
-        </div>
-        <div style="background:#0a0a18;border:1px solid #333;border-radius:4px;padding:10px;font-size:11px;color:#60ddff;word-break:break-all;cursor:pointer" onclick="navigator.clipboard.writeText('${submitUrl}').then(()=>this.textContent='✓ Copied!').catch(()=>{})">${submitUrl} <span style="color:#bbb">— click to copy</span></div>
-      </div>
-      <div style="background:#111;border:1px solid #4ade8055;border-radius:8px;padding:20px">
-        <div style="font-size:13px;font-weight:900;color:#4ade80;margin-bottom:10px">✓ Mod Workflow</div>
-        <div style="font-size:11px;color:#aaa;line-height:2">
-          1. Viewer redeems channel point reward and pastes a link<br>
-          2. Link gets auto-filtered (NSFW keyword check)<br>
-          3. Mod sees it in <b style="color:#fff">PENDING</b> tab — preview thumbnail shows immediately<br>
-          4. Mod clicks <b style="color:#4ade80">Approve</b> → video joins the queue and plays in OBS<br>
-          5. <b style="color:#fff">Skip Current</b> moves to next approved video in queue
-        </div>
-      </div>
-    </div>`;
-}
-
-function vqModRefresh() {
-  const q = vqLoad();
-  const current = vqLoadCurrent();
-  const np = document.getElementById('vqNowPlaying');
-  if(np) np.textContent = current ? `▶ Now: ${current.title.slice(0,30)}…` : '';
-
-  const filtered = _vqCurrentTab === 'all' ? q : q.filter(v => v.status === _vqCurrentTab);
-  const list = document.getElementById('vqList');
-  if(!list) return;
-
-  if(!filtered.length){ list.innerHTML = `<div style="text-align:center;padding:40px;color:#bbb;font-size:12px">${_vqCurrentTab==='pending'?'No pending submissions':'Queue is empty'}</div>`; return; }
-
-  list.innerHTML = filtered.map((v,i) => {
-    const thumb = v.platform==='youtube' ? `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg` : '';
-    const age = Math.floor((Date.now()-v.submittedAt)/60000);
-    const ageStr = age < 1 ? 'just now' : age < 60 ? `${age}m ago` : `${Math.floor(age/60)}h ago`;
-    return `<div style="background:#111;border:1px solid ${v.status==='approved'?'#3a5':'#222'};border-radius:6px;padding:12px;display:flex;gap:12px;align-items:flex-start">
-      ${thumb?`<img src="${thumb}" style="width:120px;height:68px;object-fit:cover;border-radius:4px;flex-shrink:0" onerror="this.style.display='none'">` : '<div style="width:120px;height:68px;background:#0a0a18;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🎵</div>'}
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml?escHtml(v.title):v.title}</div>
-        <div style="font-size:10px;color:#bbb;margin-bottom:8px">by <span style="color:#9146ff">${escHtml(v.submittedBy)}</span> · ${ageStr} · <span style="color:${v.status==='approved'?'#4ade80':'#ffd700'}">${v.status}</span></div>
-        <div style="font-size:10px;color:#bbb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px">${escHtml(v.url)}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${v.status==='pending'?`<button onclick="vqApprove('${v.id}')" style="background:#1a3a1a;border:1px solid #3a5;color:#4ade80;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:3px;cursor:pointer">✓ Approve</button>`:''}
-          <button onclick="vqPlayNow('${v.id}')" style="background:#1a1a3a;border:1px solid #7c5cfc;color:#a78bfa;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:3px;cursor:pointer">▶ Play Now</button>
-          <button onclick="vqRemove('${v.id}')" style="background:#2a0a0a;border:1px solid #500;color:#fc5c7d;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:3px;cursor:pointer">✕ Remove</button>
-          <a href="${escHtml(v.url)}" target="_blank" rel="noopener noreferrer" style="background:#1a1a1a;border:1px solid #333;color:#aaa;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:3px;text-decoration:none">🔗 Open</a>
-        </div>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-window.vqApprove = function(id) {
-  const q = vqLoad();
-  const v = q.find(x=>x.id===id);
-  if(v){ v.status='approved'; vqSave(q); }
-  // Auto-play if nothing currently playing
-  if(!vqLoadCurrent()) vqPlayNext();
-  vqModRefresh();
-};
-window.vqRemove = function(id) {
-  vqSave(vqLoad().filter(x=>x.id!==id));
-  vqModRefresh();
-};
-window.vqPlayNow = function(id) {
-  const q = vqLoad();
-  const v = q.find(x=>x.id===id);
-  if(v){ v.status='approved'; vqSave(q); vqSaveCurrent(v); vqModRefresh(); }
-};
-function vqLoadHistory() { try { return _vqCleanList(JSON.parse(localStorage.getItem(VQ_HISTORY_KEY)||'[]')); } catch(e){ return []; } }
-function vqSaveHistory(h) {
-  localStorage.setItem(VQ_HISTORY_KEY, JSON.stringify(h));
-  _vqCloudSaveAll();
-}
-function vqAddToHistory(v) {
-  if (!v) return;
-  const h = vqLoadHistory();
-  h.unshift({ ...v, playedAt: Date.now() });
-  vqSaveHistory(h.slice(0, 50)); // keep last 50
-}
-
-window.vqSkipCurrent = function() {
-  const cur = vqLoadCurrent();
-  vqAddToHistory(cur);
-  vqSaveCurrent(null);
-  setTimeout(vqPlayNext, 500);
-  vqModRefresh();
-};
-window.vqClearAll = function() {
-  if(confirm('Clear entire queue?')){ vqSave([]); vqSaveCurrent(null); vqModRefresh(); }
-};
-function vqPlayNext() {
-  const q = vqLoad();
-  const next = q.find(v=>v.status==='approved');
-  if(next){ vqSaveCurrent(next); }
-}
-
 // ── OBS PAGE ────────────────────────────────────────────────────────────────
 function _vqRenderObs(app) {
   app.style.background = 'transparent';
-  app.innerHTML = `
-    <div id="vqObsWrap" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:transparent"></div>
-    <div id="vqObsStatus" style="display:${location.search.includes('debug')?'block':'none'};position:fixed;bottom:8px;left:8px;font-size:10px;color:rgba(255,255,255,0.3);font-family:monospace;pointer-events:none">⏳ connecting...</div>`;
-  const _obsPoll = async () => {
-    await vqSync();
-    vqObsRefresh();
-    const cur = vqLoadCurrent();
-    const status = document.getElementById('vqObsStatus');
-    if(status) status.textContent = cur ? `▶ ${cur.id}` : '⏸ waiting for video';
-  };
-  _obsPoll();
-  setInterval(_obsPoll, 3000);
-  const _mvGo = () => typeof window.mvObsInit === 'function' ? window.mvObsInit() : setTimeout(_mvGo, 50); _mvGo();
+  // Same card as the AI song redeem (song-redeem/redeem/web/box.html), sizes are for a 1080 high source
+  app.innerHTML = `<style>
+#vqObsWrap{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5;--u:1px;--a:#ff9f43}#vqObsWrap *{box-sizing:border-box}
+.vqb{position:absolute;opacity:0;font:400 calc(17*var(--u))/1.3 "Segoe UI",Arial,sans-serif;color:#b4b4bb;background:#18181b;border-radius:calc(8*var(--u));overflow:hidden;box-shadow:0 calc(4*var(--u)) calc(14*var(--u)) #0008;transition:transform .55s cubic-bezier(.2,1.25,.35,1)}
+.vqb.out{opacity:1;transform:translateX(calc(-100vw))}.vqb.r.out{transform:translateX(100vw)}.vqb.on{opacity:1;transform:none}
+.vqb .in{padding:calc(12*var(--u)) calc(18*var(--u)) calc(12*var(--u)) calc(112*var(--u));height:calc(88*var(--u))}.vqb.noemo .in{padding-left:calc(18*var(--u))}
+.vqb .t{height:calc(31*var(--u));overflow:hidden;white-space:nowrap;font-size:calc(22*var(--u));font-weight:700;color:#fff}.vqb .t span{display:inline-block}.vqb .t.long span{animation:vqsl 8s ease-in-out infinite alternate}@keyframes vqsl{0%,20%{transform:none}80%,to{transform:translateX(var(--mv))}}
+.vqb .l{display:flex;align-items:center;gap:calc(12*var(--u));margin-top:calc(4*var(--u))}.vqb .us{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:var(--a)}.vqb .tm{font-variant-numeric:tabular-nums;white-space:nowrap}
+.vqb .eq{display:flex;align-items:flex-end;gap:calc(3*var(--u));height:calc(18*var(--u))}.vqb .eq i{width:calc(4*var(--u));height:100%;background:var(--a);transform-origin:bottom;transform:scaleY(.15)}
+.vqb .br{height:calc(5*var(--u));background:#34343a}.vqb .br i{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:var(--a)}
+.vqb .em{position:absolute;left:calc(16*var(--u));top:calc(5*var(--u));width:calc(80*var(--u));height:calc(80*var(--u));object-fit:contain;filter:drop-shadow(0 2px 3px #0009)}.vqb.noemo .em{display:none}
+.vqb .vd{background:#000;overflow:hidden}.vqb .vd iframe{display:block;margin:0 auto;border:0;height:100%}
+</style><div id="vqObsWrap"></div>`;
+  const _mvGo = () => typeof window.mvObsInit === 'function' ? window.mvObsInit(_vqObsRun) : setTimeout(_mvGo, 50); _mvGo();
 }
+// The song card shows the viewer's emote. A link has none, so a fitting one comes from the channel's 7TV set, always the same for one video.
+let _vqEmSet = null;
+function _vqEmote(v) {
+  _vqEmSet = _vqEmSet || fetch('https://7tv.io/v3/emote-sets/01F6YHT8TG0003S6SNNTMYB87P').then(r => r.json()).then(d => { const by = {}; (d.emotes || []).forEach(e => { by[e.name] = e.id; });
+    return ['Cinema', 'PagBounce', 'Looking', 'NODDERS', 'BeerCat', 'peepoCheering', 'Binoculars', 'catEat', 'HYPERNODDERS', 'vibePls'].map(n => by[n]).filter(x => /^[0-9A-Za-z]{20,30}$/.test(x || '')); }).catch(() => { _vqEmSet = null; return []; });
+  let h = 0; for (const c of v.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return _vqEmSet.then(L => L.length ? 'https://cdn.7tv.app/emote/' + L[h % L.length] + '/4x.webp' : '');
+}
+// Plays st.cur, tells the mods how far it is, and starts the next one when it ends.
+function _vqObsRun() {
+  const wrap = document.getElementById('vqObsWrap'), boot = Date.now(); let P = null, st = null, V0 = null, first = true, later = 0;
+  const panic = () => { const s = document.getElementById('mvObsStage'); return !!(s && s._panic); };
+  const report = (p, now) => { const x = { pid: p.v.pid, cur: Math.round(p.cur * 10) / 10, dur: Math.round(p.dur * 10) / 10, st: panic() ? 'hidden' : p.on ? 'playing' : p.started ? 'paused' : 'loading', at: Date.now() }; const sig = x.pid + x.st + x.dur; if (!now && sig === p.sig && x.at - p.rep < 10000) return; p.sig = sig; p.rep = x.at; _vqDoc().set({ vqs: x }, { mergeFields: ['vqs'] }).catch(() => {}); };
+  const end = (p, r, why) => { if (p.over) return; p.over = 1; const again = () => _vqTx(s => { if (!s.cur || s.cur.pid !== p.v.pid) return false; _vqPast(s, s.cur, r, { why: why || '' }); _vqNext(s); }).catch(() => setTimeout(again, 4000)); again(); };
+  // The AI song helper on this PC says whose turn it is. No helper running = no song can play, so the video may start.
+  const turn = (id, state) => { const a = new AbortController(), t = setTimeout(() => a.abort(), 1500); return fetch('http://127.0.0.1:8017/turn', { method: 'POST', body: JSON.stringify({ id, state }), signal: a.signal }).then(r => r.ok ? r.json() : {}).then(d => d.ok !== false).catch(() => true).finally(() => clearTimeout(t)); };
+  let told = 0, pend = ''; const start = async (pid, from) => { const mine = () => !P && st.cur && st.cur.pid === pid; if (!mine()) return; const yes = await turn(pid, 'want'); if (!mine()) { if (yes && !(P && P.v.pid === pid)) turn(pid, 'end'); return; } if (yes) { told = 0; return open(st.cur, from); }
+    if (Date.now() - told > 10000) { told = Date.now(); _vqDoc().set({ vqs: { pid, cur: from, dur: 0, st: 'waiting', at: told } }, { mergeFields: ['vqs'] }).catch(() => {}); } clearTimeout(later); later = setTimeout(() => start(pid, from), 1000); };
+  const close = keep => { if (!P) return; const p = P; P = null; if (!keep) turn(p.v.pid, 'end'); clearInterval(p.iv); clearInterval(p.tick); if (p.started) p.box.classList.replace('on', 'out'); try { p.pause(); } catch (e) {} setTimeout(() => { try { p.kill && p.kill(); } catch (e) {} p.box.remove(); }, 600); };
+  const place = p => { const s = st.set, W = innerWidth, H = innerHeight, u = H / 1080, r = p.tall ? 9 / 16 : 16 / 9, head = 93 * u, m = 24 * u, k = Math.min(1, s.size / 100 * (p.tall ? 1.6 : 1));
+    let h = Math.min(H * k, H - 64 * u - head), w = h * r; if (w > W - 2 * m) { w = W - 2 * m; h = w / r; } const bw = Math.max(w, 340 * u);
+    const X = s.pos % 3, Y = s.pos / 3 | 0, bh = h + head; wrap.style.setProperty('--u', u + 'px');
+    p.box.classList.toggle('r', X === 2); p.box.style.left = (X === 0 ? m : X === 1 ? (W - bw) / 2 : W - bw - m) + 'px'; p.box.style.top = (Y === 0 ? 40 * u : Y === 1 ? (H - bh) / 2 : H - bh - m) + 'px';
+    p.box.style.width = bw + 'px'; p.box.style.height = bh + 'px'; p.fr.style.height = h + 'px'; p.w = w; const f = p.fr.querySelector('iframe'); if (f) f.style.width = w + 'px'; p.q('.us').style.visibility = s.name ? '' : 'hidden';
+    const T = p.q('.t'), over = T.firstChild.offsetWidth - T.clientWidth; T.classList.toggle('long', over > 0); if (over > 0) T.style.setProperty('--mv', -over - 2 + 'px'); };
+  const apply = p => { place(p); const off = panic(); if (p.started) { const c = p.box.classList; if (!c.contains('on') && !c.contains('out')) { p.box.style.transition = 'none'; c.add('out'); void p.box.offsetWidth; p.box.style.transition = ''; } c.toggle('on', !off); c.toggle('out', off); } const stop = off || st.cur.paused; p.vol(st.set.vol); if (stop !== p.stop && p.ready) { p.stop = stop; stop ? p.pause() : p.play(); } };
 
-let _vqObsCurrentId = null;
-function vqObsRefresh() {
-  const current = vqLoadCurrent();
-  const wrap = document.getElementById('vqObsWrap');
-  if(!wrap) return;
-  if(!current){
-    if(_vqObsCurrentId){ wrap.innerHTML = ''; _vqObsCurrentId = null; }
-    return;
+  async function open(v, from) {
+    const p = P = { v, cur: 0, dur: 0, on: false, started: false, ready: false, stop: false, rep: 0, n: 0, wait: 0, vol() {}, play() {}, pause() {} };
+    const b = p.box = document.createElement('div'); b.className = 'vqb noemo'; b.innerHTML = '<div class="in"><div class="t"><span></span></div><div class="l"><span class="us"></span><span class="eq"><i></i><i></i><i></i><i></i><i></i></span><span class="tm"></span></div></div><div class="br"><i></i></div><div class="vd"></div><img class="em" alt="">';
+    p.q = s => b.querySelector(s); p.fr = p.q('.vd'); p.q('.t span').textContent = v.title || 'Video'; p.q('.us').textContent = v.submittedBy;
+    if (v.platform === 'tiktok') _vqTik(v.id).then(d => { if (d.title || d.author_name) { p.q('.t span').textContent = d.title || 'TikTok by ' + d.author_name; if (P === p) place(p); } });
+    _vqEmote(v).then(u => { if (!u) return; const e = p.q('.em'); e.onload = () => { b.classList.remove('noemo'); if (P === p) place(p); }; e.src = u; });
+    const eq = [...p.q('.eq').children], W5 = [[7, 0], [9, 1], [6, 2], [11, 3], [8, 4]];
+    p.tick = setInterval(() => { if (P !== p) return; if (p.read) p.read(); const s = p.cur, n = performance.now() / 1000, k = p.on && !p.stop ? 1 : 0;
+      p.q('.br i').style.transform = `scaleX(${p.dur ? Math.min(1, s / p.dur) : 0})`; p.q('.tm').textContent = _vqTime(Math.floor(s)) + (p.dur ? ' / ' + _vqTime(Math.floor(p.dur)) : '');
+      eq.forEach((e, i) => { const [a, c] = W5[i]; e.style.transform = `scaleY(${Math.max(.15, k * (.45 + .3 * Math.sin(n * a + c) + .2 * Math.sin(n * a * 1.7 + c * 3)))})`; }); }, 66);
+    wrap.append(b); p.tall = v.platform === 'tiktok'; place(p); p.tall = await _vqTall(v); if (P !== p) return;
+    const begin = () => { p.on = true; if (!p.started) { p.started = true; } if (st && st.cur) apply(p); report(p); };
+    if (v.platform === 'youtube') {
+      const go = () => { if (P !== p) return; if (!(window.YT && YT.Player)) return setTimeout(go, 200); const d = document.createElement('div'); p.fr.append(d);
+        const y = new YT.Player(d, { width: '100%', height: '100%', videoId: v.id, playerVars: { autoplay: 1, controls: 0, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, start: Math.floor(from) }, events: {
+          onReady: () => { p.ready = true; if (P === p) { apply(p); if (!p.stop) y.playVideo(); } },
+          onStateChange: e => { if (P !== p) return; if (e.data === 1) begin(); else if (e.data === 2) { p.on = false; report(p); } else if (e.data === 0) end(p, 'played'); },
+          onError: e => { if (P === p) end(p, 'error', { 100: 'the video is gone or private', 101: 'the owner does not allow playing it elsewhere', 150: 'the owner does not allow playing it elsewhere' }[e.data] || 'YouTube error ' + e.data); } } });
+        p.vol = n => { if (p.ready && y.setVolume && n !== p.lastVol) { p.lastVol = n; y.setVolume(n); n ? y.unMute() : y.mute(); } }; p.play = () => y.playVideo(); p.pause = () => y.pauseVideo(); p.kill = () => y.destroy(); p.read = () => { if (y.getCurrentTime) { p.cur = y.getCurrentTime() || 0; p.dur = y.getDuration() || 0; } }; }; go();
+    } else {
+      const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media'; f.style.cssText = 'border:0;width:100%;height:100%;display:block'; f.src = `https://www.tiktok.com/player/v1/${v.id}?autoplay=1&loop=0&rel=0&controls=0&description=0&music_info=0`;
+      const cmd = (type, value) => { try { f.contentWindow.postMessage({ type, value, 'x-tiktok-player': true }, 'https://www.tiktok.com'); } catch (e) {} };
+      const on = e => { if (e.source !== f.contentWindow || e.origin !== 'https://www.tiktok.com' || !e.data || !e.data['x-tiktok-player'] || P !== p) return; const { type, value } = e.data;
+        if (type === 'onPlayerReady') { p.ready = true; p.lastVol = null; cmd('unMute'); apply(p); if (!p.stop) cmd('play'); }
+        else if (type === 'onStateChange') { if (value === 1) begin(); else if (value === 2) { p.on = false; report(p); } else if (value === 0 && p.started) end(p, 'played'); }
+        else if (type === 'onCurrentTime' && value) { p.cur = +value.currentTime || 0; p.dur = +value.duration || 0; if (!p.started && p.cur > 0) begin(); }
+        else if (type === 'onPlayerError') end(p, 'error', value && value.errorCode === 1002 ? 'the owner does not allow playing it elsewhere' : value && value.errorCode === 1001 ? 'the video is gone or private' : 'TikTok refused to play it here'); };
+      addEventListener('message', on); p.kill = () => removeEventListener('message', on);
+      p.vol = n => { if (n === p.lastVol) return; p.lastVol = n; cmd(n ? 'unMute' : 'mute'); cmd('changeVolume', n); }; p.play = () => cmd('play'); p.pause = () => cmd('pause'); p.read = () => {}; p.fr.append(f);
+      if (from > 1) setTimeout(() => cmd('seekTo', from), 1500);
+    }
+    p.iv = setInterval(() => { if (P !== p || !st || !st.cur) return; if (p.read) p.read(); apply(p); report(p); if (++p.n % 2) turn(v.pid, 'want');
+      if (st.set.max && p.cur > st.set.max * 60) end(p, 'played');
+      if (p.started && !p.stop && Math.abs(p.cur - p.was) < .05 && v.platform === 'youtube') { if (++p.stuck > 6) { const n = (p.tries || 0) + 1; if (n > 2) return end(p, 'error', 'it got stuck'); const at = p.cur; close(true); setTimeout(() => { if (!P && st.cur && st.cur.pid === v.pid) open(st.cur, at).then(() => { if (P) P.tries = n; }); }, 700); return; } } else p.stuck = 0; p.was = p.cur;
+      if (!p.started && !p.stop && !panic() && ++p.wait > 25) end(p, 'error', 'it did not start'); }, 1000);
   }
-  if(current.id === _vqObsCurrentId) return;
-  _vqObsCurrentId = current.id;
-  if(current.platform === 'youtube'){
-    wrap.innerHTML = `<iframe
-      src="https://www.youtube.com/embed/${current.id}?autoplay=1&mute=0&controls=1&modestbranding=1&rel=0"
-      style="width:100vw;height:100vh;border:none"
-      allow="autoplay; encrypted-media; fullscreen"
-      allowfullscreen></iframe>`;
-  } else if(current.platform === 'tiktok'){
-    wrap.innerHTML = `<iframe
-      src="https://www.tiktok.com/embed/v2/${current.id}"
-      style="width:100vw;height:100vh;border:none"
-      allow="autoplay; encrypted-media; fullscreen"
-      allowfullscreen></iframe>`;
-  }
+  _vqDoc().onSnapshot(s => {
+    const d = s.data() || {}; st = _vqState(d); V0 = d.vqs || {};
+    if (first) { first = false; const c = st.cur, last = c && V0.pid === c.pid ? Number(V0.at) || 0 : 0;
+      // OBS was closed for a while: nothing old may jump on stream by itself, it goes back to Up next
+      if (c && boot - Math.max(c.at, last) > 180000) { _vqTx(x => { if (!x.cur || x.cur.pid !== c.pid) return false; x.q.unshift(_vqPut(x.cur)); x.cur = null; }).catch(() => {}); return; } }
+    const c = st.cur;
+    if (!c) { pend = ''; clearTimeout(later); return close(); }
+    if (!P && pend === c.pid) return;   // already waiting for its turn
+    if (!P || P.v.pid !== c.pid) { pend = c.pid; const w = P ? 700 : 0; close(); clearTimeout(later); told = 0; const from = V0.pid === c.pid ? Number(V0.cur) || 0 : 0; later = setTimeout(() => start(c.pid, from), w); }
+    else apply(P);
+  }, e => console.warn('[videos] OBS has no access, check the key in the link:', e.message));
+  addEventListener('resize', () => P && st && place(P));
 }
 // ────────────────────────────────────────────────────────────────────────────
 </script>
@@ -18322,7 +18263,7 @@ const toList=d=>Object.values((d&&d.layers)||{}).filter(l=>l&&l.type);   // a ha
 async function authed(){ try{await _ensureWmAuth();return true;}catch(e){console.warn('modview auth',e);return false;} }
 
 // ── OBS browser source ──
-window.mvObsInit=async function(){ if(window._mvObs)return; window._mvObs=1; css(); document.body.style.margin='0'; document.documentElement.style.cssText+=';margin:0;overflow:hidden;background:transparent';
+window.mvObsInit=async function(ready){ if(window._mvObs)return; window._mvObs=1; css(); document.body.style.margin='0'; document.documentElement.style.cssText+=';margin:0;overflow:hidden;background:transparent';
   const st=document.createElement('div'); st.id='mvObsStage'; document.getElementById('videoQueueApp').appendChild(st);
   let L=[]; const go=()=>draw(st,L,true);
   setInterval(()=>{ if(L.some(l=>l.tm&&l.tm.run))go(); },250);   // running stopwatch / countdown layers
@@ -18332,7 +18273,7 @@ window.mvObsInit=async function(){ if(window._mvObs)return; window._mvObs=1; css
   new ResizeObserver(go).observe(st);
   setInterval(()=>L.forEach(l=>{ const el=l.type==='page'&&st._els&&st._els[l.id]; if(el)sync(el._m,l,true); }),1000);   // keeps Twitch players in step; videos are left alone so they never stutter
   { const key=new URLSearchParams(location.search).get('key'); try{ if(key)await _siteSignIn('/obs',{key}); }catch(e){ console.warn('OBS key refused:',e.message); } }
-  await authed(); stageDoc().onSnapshot(s=>{ const d=s.data()||{}; st._panic=!!d.panic; L=toList(d); go(); },e=>console.warn(e));
+  await authed(); stageDoc().onSnapshot(s=>{ const d=s.data()||{}; st._panic=!!d.panic; L=toList(d); go(); },e=>console.warn(e)); if(ready)ready();
   const beat=()=>_wmDb.collection('modview').doc('safety').set({online:true,at:Date.now()},{merge:true}).catch(()=>{});
   beat(); setInterval(beat,60000);
 };
