@@ -3134,6 +3134,7 @@ body.is-admin .grid-card-parts{left:40px}
   }
   // true / false, or null when it could not be checked (offline).
   let _siteModCache = { uid: '', ok: false, at: 0 };
+  async function _siteIsShibez() { const me = await _siteIdentity().catch(() => null); return !!me && (me.id === _OWNER_TWITCH_ID || ['shlbez', 'shibez'].includes(String(me.login).toLowerCase())); }
   async function _siteIsMod() {
     const me = await _siteIdentity();
     if (!me) return false;
@@ -4471,6 +4472,12 @@ window.addEventListener('hashchange',()=>{ if(/^#wrapped2026/i.test(location.has
   </button>
   <!-- RECAP button moved down to the grid controls row, left of SHORTS -->
   <div class="navbar-spacer"></div>
+  <a href="http://127.0.0.1:8017/control" target="_blank" rel="noopener" id="ctlBtn" title="Works on the stream PC while OBS is open"
+    style="display:none;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:0.5px;background:rgba(145,70,255,0.12);border:1.5px solid rgba(145,70,255,0.5);color:#b794ff;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-decoration:none;margin-right:8px;box-shadow:0 0 10px rgba(145,70,255,0.12)"
+    onmouseover="this.style.borderColor='#9146ff';this.style.color='#d4c0ff';this.style.background='rgba(145,70,255,0.24)'"
+    onmouseout="this.style.borderColor='rgba(145,70,255,0.5)';this.style.color='#b794ff';this.style.background='rgba(145,70,255,0.12)'">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="flex-shrink:0;display:block"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg> <b>CONTROLS</b>
+  </a>
   <a href="?modview" id="modViewBtn"
     style="display:none;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:0.5px;background:rgba(145,70,255,0.12);border:1.5px solid rgba(145,70,255,0.5);color:#b794ff;padding:10px 18px;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;text-decoration:none;margin-right:8px;box-shadow:0 0 10px rgba(145,70,255,0.12)"
     onmouseover="this.style.borderColor='#9146ff';this.style.color='#d4c0ff';this.style.background='rgba(145,70,255,0.24)'"
@@ -5981,7 +5988,7 @@ function shibezProfileOpen() {
           ${p.followedAt ? `<span style="font-family:var(--mono,monospace);font-size:9px;background:rgba(145,70,255,0.15);border:1px solid rgba(145,70,255,0.3);color:#a78bfa;padding:2px 8px;border-radius:10px">💜 Following${followMonths!==null?' · '+followMonths+'mo':''}</span>` : '<span style="font-family:var(--mono,monospace);font-size:9px;color:#bbb">Not following</span>'}
           ${subLabel ? `<span style="font-family:var(--mono,monospace);font-size:9px;background:rgba(145,70,255,0.25);border:1px solid #9146ff;color:#e9d5ff;padding:2px 8px;border-radius:10px">⭐ Sub ${subLabel}</span>` : ''}
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><a id="profModSrc" href="?modview" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🛡 MOD SOURCE</a><a id="profModQueue" href="?queue" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎬 VIDEO QUEUE</a><a href="?submit" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">📤 SUBMIT VIDEO</a><a href="https://songs.shibezvods.workers.dev/" target="_blank" rel="noopener" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎵 AI SONGS</a></div>\n      </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><a id="profModSrc" href="?modview" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🛡 MOD SOURCE</a><a id="profModQueue" href="?queue" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎬 VIDEO QUEUE</a><a href="?submit" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">📤 SUBMIT VIDEO</a><a href="https://songs.shibezvods.workers.dev/" target="_blank" rel="noopener" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎵 AI SONGS</a><a id="profCtl" href="http://127.0.0.1:8017/control" target="_blank" rel="noopener" title="Works on the stream PC while OBS is open" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎛 CONTROLS</a></div>\n      </div>
     </div>
 
     <!-- Stats grid -->
@@ -6034,6 +6041,7 @@ function shibezProfileOpen() {
       </div>
       <button onclick="profLogout()" style="background:none;border:1px solid #555;color:#bbb;font-family:var(--mono,monospace);font-size:10px;padding:5px 12px;border-radius:4px;cursor:pointer" onmouseover="this.style.color='#fc5c7d';this.style.borderColor='#fc5c7d'" onmouseout="this.style.color='#bbb';this.style.borderColor='#555'">Log out</button>
     </div>`;
+  try{ const _c=content.querySelector('#profCtl'); if(_c)_siteIsShibez().then(ok=>{ if(ok)_c.style.display='inline-block'; }); }catch(_){}
   try{ const _b=content.querySelectorAll('#profModSrc,#profModQueue'); if(_b.length&&typeof window.mvAllowed==='function') window.mvAllowed(p.login).then(ok=>{ if(ok)_b.forEach(x=>x.style.display='inline-block'); }); }catch(_){}
   try{ if(window.updateModViewBtn) window.updateModViewBtn(); }catch(_){}
 }
@@ -17620,8 +17628,13 @@ function _vqObsRun() {
   const panic = () => { const s = document.getElementById('mvObsStage'); return !!(s && s._panic); };
   const report = (p, now) => { const x = { pid: p.v.pid, cur: Math.round(p.cur * 10) / 10, dur: Math.round(p.dur * 10) / 10, st: panic() ? 'hidden' : p.on ? 'playing' : p.started ? 'paused' : 'loading', at: Date.now() }; const sig = x.pid + x.st + x.dur; if (!now && sig === p.sig && x.at - p.rep < 10000) return; p.sig = sig; p.rep = x.at; _vqDoc().set({ vqs: x }, { mergeFields: ['vqs'] }).catch(() => {}); };
   const end = (p, r, why) => { if (p.over) return; p.over = 1; const again = () => _vqTx(s => { if (!s.cur || s.cur.pid !== p.v.pid) return false; _vqPast(s, s.cur, r, { why: why || '' }); _vqNext(s); }).catch(() => setTimeout(again, 4000)); again(); };
+  // The control page of the helper sees what plays here and can pause, skip and change the volume.
+  let miss = 0; const info = () => st ? { vol: st.set.vol, auto: st.set.auto, max: st.set.max, n: st.q.length, last: st.h.some(x => x.r === 'played' || x.r === 'skipped'), ...(P ? { title: P.q('.t span').textContent.slice(0, 120), user: P.v.submittedBy, cur: P.cur, dur: P.dur, paused: !!(st.cur && st.cur.paused) } : {}) } : null;
+  const order = ([what, val]) => { if (what === 'skip') { if (P) end(P, 'skipped'); return; }
+    _vqTx(s => { if (what === 'pause' || what === 'resume') { if (!s.cur) return false; s.cur.paused = what === 'pause'; } else if (what === 'again') { const x = s.h.find(x => x.r === 'played' || x.r === 'skipped'); if (!x) return false; s.q.unshift(_vqPut(x)); if (!s.cur) _vqStart(s, s.q.shift()); } else if (['vol', 'auto', 'max'].includes(what)) s.set[what] = val; else return false; }).catch(() => {}); };
+  setInterval(() => { if (st && !P && !pend && Date.now() - miss > 30000) turn('', 'info'); }, 3000);
   // The AI song helper on this PC says whose turn it is. No helper running = no song can play, so the video may start.
-  const turn = (id, state) => { const a = new AbortController(), t = setTimeout(() => a.abort(), 1500); return fetch('http://127.0.0.1:8017/turn', { method: 'POST', body: JSON.stringify({ id, state }), signal: a.signal }).then(r => r.ok ? r.json() : {}).then(d => d.ok !== false).catch(() => true).finally(() => clearTimeout(t)); };
+  const turn = (id, state) => { const a = new AbortController(), t = setTimeout(() => a.abort(), 1500); return fetch('http://127.0.0.1:8017/turn', { method: 'POST', body: JSON.stringify({ id, state, info: info() }), signal: a.signal }).then(r => r.ok ? r.json() : {}).then(d => { (d.do || []).forEach(order); return d.ok !== false; }).catch(() => { miss = Date.now(); return true; }).finally(() => clearTimeout(t)); };
   let told = 0, pend = ''; const start = async (pid, from) => { const mine = () => !P && st.cur && st.cur.pid === pid; if (!mine()) return; const yes = await turn(pid, 'want'); if (!mine()) { if (yes && !(P && P.v.pid === pid)) turn(pid, 'end'); return; } if (yes) { told = 0; return open(st.cur, from); }
     if (Date.now() - told > 10000) { told = Date.now(); _vqDoc().set({ vqs: { pid, cur: from, dur: 0, st: 'waiting', at: told } }, { mergeFields: ['vqs'] }).catch(() => {}); } clearTimeout(later); later = setTimeout(() => start(pid, from), 1000); };
   const close = keep => { if (!P) return; const p = P; P = null; if (!keep) turn(p.v.pid, 'end'); clearInterval(p.iv); clearInterval(p.tick); if (p.started) p.box.classList.replace('on', 'out'); try { p.pause(); } catch (e) {} setTimeout(() => { try { p.kill && p.kill(); } catch (e) {} p.box.remove(); }, 600); };
@@ -24659,6 +24672,7 @@ async function renderStreamSummary() {
     let show = false;
     try{ show = (await _siteIsMod()) === true; }catch(_){}
     if(show) btn.style.display = 'flex';
+    try{ if(await _siteIsShibez()) document.getElementById('ctlBtn').style.display = 'flex'; }catch(_){}
   }
   window.updateModViewBtn = updateModViewBtn;
   // run a few times: the profile/Firestore code loads asynchronously
