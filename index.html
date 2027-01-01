@@ -5722,6 +5722,7 @@ async function _profHandleOAuthCallback(token) {
     try { await _siteLogin(token); } catch(e) { console.warn('[profile] site login failed:', e.message); }
     _profSave(updated);
     _profUser = updated;
+    if(sessionStorage.getItem('shibez_alerts_after_login')) { sessionStorage.removeItem('shibez_alerts_after_login'); location.replace(location.pathname + '?alerts'); return; }
 
     const img = document.getElementById('profileAvatarImg');
     if(img) img.src = user.profile_image_url;
@@ -5854,6 +5855,7 @@ function shibezProfileOpen() {
         <div class="pl-div">or jump in</div>
         <div class="pl-links">
           <a class="pl-link" href="?submit"><span>🎬</span>Submit a Video</a>
+          <a class="pl-link" href="?alerts"><span>🔔</span>Make an Alert</a>
           <a class="pl-link" href="?queue"><span>🛡</span>Mod Queue</a>
         </div>
       </div>`;
@@ -5988,7 +5990,7 @@ function shibezProfileOpen() {
           ${p.followedAt ? `<span style="font-family:var(--mono,monospace);font-size:9px;background:rgba(145,70,255,0.15);border:1px solid rgba(145,70,255,0.3);color:#a78bfa;padding:2px 8px;border-radius:10px">💜 Following${followMonths!==null?' · '+followMonths+'mo':''}</span>` : '<span style="font-family:var(--mono,monospace);font-size:9px;color:#bbb">Not following</span>'}
           ${subLabel ? `<span style="font-family:var(--mono,monospace);font-size:9px;background:rgba(145,70,255,0.25);border:1px solid #9146ff;color:#e9d5ff;padding:2px 8px;border-radius:10px">⭐ Sub ${subLabel}</span>` : ''}
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><a id="profModSrc" href="?modview" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🛡 MOD SOURCE</a><a id="profModQueue" href="?queue" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎬 VIDEO QUEUE</a><a href="?submit" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">📤 SUBMIT VIDEO</a><a href="https://songs.shibezvods.workers.dev/" target="_blank" rel="noopener" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎵 AI SONGS</a><a id="profCtl" href="http://127.0.0.1:8017/control" target="_blank" rel="noopener" title="Works on the stream PC while OBS is open" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎛 CONTROLS</a></div>\n      </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><a id="profModSrc" href="?modview" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🛡 MOD SOURCE</a><a id="profModQueue" href="?queue" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎬 VIDEO QUEUE</a><a href="?submit" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">📤 SUBMIT VIDEO</a><a href="?alerts" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🔔 MAKE AN ALERT</a><a href="https://songs.shibezvods.workers.dev/" target="_blank" rel="noopener" style="display:inline-block;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎵 AI SONGS</a><a id="profCtl" href="http://127.0.0.1:8017/control" target="_blank" rel="noopener" title="Works on the stream PC while OBS is open" style="display:none;font-family:var(--mono,monospace);font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(145,70,255,0.18);border:1.5px solid rgba(145,70,255,0.6);color:#d4c0ff;padding:6px 12px;border-radius:4px;text-decoration:none;">🎛 CONTROLS</a></div>\n      </div>
     </div>
 
     <!-- Stats grid -->
@@ -10805,7 +10807,7 @@ function liveStageHide() {
 // playing audio behind a VOD.
 function _lsSyncPlayer() {
   const box = document.getElementById('liveBannerEmbed'); if (!box) return;
-  const want = _ls.shown && _lsGridVisible() && !/[?&](modview|obs|queue|submit)\b/.test(location.search);
+  const want = _ls.shown && _lsGridVisible() && !/[?&](modview|obs|queue|submit|alerts)\b/.test(location.search);
   const has = !!box.querySelector('iframe');
   if (want && !has) {
     box.innerHTML = `<iframe src="https://player.twitch.tv/?channel=${SHLBEZ_TWITCH_LOGIN}&parent=${_lsHost()}&autoplay=true&muted=true" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
@@ -17272,6 +17274,7 @@ document.addEventListener('visibilitychange', () => {
 
 <script>
 // ── Video requests ──────────────────────────────────────────────────────────
+// ?alerts = viewers send ideas for follow and sub alerts
 // ?submit = viewers send a link   ?queue = mods accept or decline   ?obs = plays on stream
 // New requests wait in the Cloudflare Worker (anyone may send one). Everything a mod decides lives in
 // Firestore, modview/safety field "vq", which only mods and the OBS link can read: OBS and all mods see
@@ -17351,19 +17354,19 @@ const _VQ_CSS = `<style>
 .vq *{box-sizing:border-box}.vq{max-width:1180px;margin:0 auto;padding:22px 20px 60px}.vq h1{font-size:22px;margin:0;color:#fff}.vq h2{font-size:15px;margin:0 0 12px;color:#fff;display:flex;align-items:center;gap:8px}
 .vq button,.vq a.b{font:inherit;font-size:13px;font-weight:700;min-height:40px;padding:8px 16px;border-radius:6px;border:1px solid #34343f;background:#1b1b24;color:#e4e4ea;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .vq button:hover,.vq a.b:hover{background:#272733}.vq button:disabled{opacity:.45;cursor:default}.vq :focus-visible{outline:2px solid #fff;outline-offset:2px}
-.vq .ok{background:#17733c;border-color:#1f9a50;color:#fff}.vq .ok:hover{background:#1c8a48}.vq .no{color:#ff8fa3;border-color:#5a2632;background:#22131a}.vq .no:hover{background:#351a24}.vq .main{background:#7c5cfc;border-color:#7c5cfc;color:#fff}.vq .main:hover{background:#8f73ff}.vq button.main{flex:none}
+.vq .ok{background:#17733c;border-color:#1f9a50;color:#fff}.vq .ok:hover{background:#1c8a48}.vq .no{color:#ff8fa3;border-color:#5a2632;background:#22131a}.vq .no:hover{background:#351a24}.vq .main{background:#ff9f43;border-color:#ff9f43;color:#18181b}.vq .main:hover{background:#ffb066}.vq button.main{flex:none}
 .vq .top{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin-bottom:22px}.vq .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .vq .cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px;align-items:start}@media(max-width:860px){.vq .cols{grid-template-columns:minmax(0,1fr)}}
-.vq .n{background:#7c5cfc;color:#fff;border-radius:10px;padding:0 8px;font-size:12px}.vq .n:empty{display:none}
+.vq .n{background:#ff9f43;color:#18181b;border-radius:10px;padding:0 8px;font-size:12px}.vq .n:empty{display:none}
 .vq .card{background:#13131b;border-radius:8px;padding:14px;margin-bottom:12px}.vq .card .row button,.vq .card .row a.b{padding:8px 11px}.vq .bad{color:#ffc46b;font-size:13px;margin:0 0 10px}.vq .card .in{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px}@media(max-width:560px){.vq .card .in{grid-template-columns:minmax(0,1fr)}}
 .vq .th{position:relative;border:0;padding:0;min-height:0;width:100%;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000 center/cover no-repeat;display:block}.vq .th::after{content:"";position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.68)}.vq .th i{position:absolute;inset:0;margin:auto;width:0;height:0;border:9px solid transparent;border-left:15px solid #fff;border-right:0;left:4px;z-index:1}
 .vq .pv{grid-column:1/-1;display:flex;justify-content:center;background:#000;border-radius:6px;overflow:hidden}.vq .pv iframe{border:0;width:100%;aspect-ratio:16/9;display:block}.vq .pv.tall iframe{width:auto;height:520px;max-width:100%;aspect-ratio:9/16}
-.vq .ti{color:#fff;font-weight:700;font-size:15px;overflow-wrap:anywhere}.vq .by{font-size:13px;color:#a9a9b6;margin:3px 0 12px}.vq .by b{color:#b9a3ff}
+.vq .ti{color:#fff;font-weight:700;font-size:15px;overflow-wrap:anywhere}.vq .by{font-size:13px;color:#a9a9b6;margin:3px 0 12px}.vq .by b{color:#ffb873}
 .vq .li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #22222d}.vq .li:first-child{border-top:0}.vq .li .im{width:72px;height:41px;border-radius:4px;background:#000 center/cover no-repeat}.vq .li .tx{min-width:0;font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vq .li small{display:block;color:#a9a9b6;font-size:12px;overflow:hidden;text-overflow:ellipsis}.vq .li button{min-height:34px;padding:4px 10px;font-size:12px}
 .vq section{margin-bottom:28px}.vq .em{color:#a9a9b6;padding:8px 0}.vq .dot{width:9px;height:9px;border-radius:50%;background:#e0a92e;display:inline-block}.vq .dot.on{background:#3ecf73}
-.vq .bar{height:6px;background:#2a2a36;border-radius:3px;overflow:hidden;margin:12px 0 6px}.vq .bar i{display:block;height:100%;width:0;background:#7c5cfc}
-.vq label.f{display:grid;grid-template-columns:130px minmax(0,1fr) 54px;align-items:center;gap:10px;min-height:40px;font-size:13px}.vq label.c{display:flex;align-items:center;gap:10px;min-height:40px;font-size:13px;cursor:pointer}.vq input[type=range]{width:100%;accent-color:#7c5cfc}.vq input[type=checkbox]{width:18px;height:18px;accent-color:#7c5cfc}.vq select,.vq input[type=text]{font:inherit;background:#0a0a12;border:1px solid #3a3a48;color:#fff;border-radius:6px;padding:9px 12px;min-height:42px;width:100%}
-.vq .g9{display:grid;grid-template-columns:repeat(3,38px);gap:4px}.vq .g9 button{min-height:26px;height:26px;padding:0}.vq .g9 button[aria-pressed=true]{background:#7c5cfc;border-color:#7c5cfc}
+.vq .bar{height:6px;background:#2a2a36;border-radius:3px;overflow:hidden;margin:12px 0 6px}.vq .bar i{display:block;height:100%;width:0;background:#ff9f43}
+.vq label.f{display:grid;grid-template-columns:130px minmax(0,1fr) 54px;align-items:center;gap:10px;min-height:40px;font-size:13px}.vq label.c{display:flex;align-items:center;gap:10px;min-height:40px;font-size:13px;cursor:pointer}.vq input[type=range]{width:100%;accent-color:#ff9f43}.vq input[type=checkbox]{width:18px;height:18px;accent-color:#ff9f43}.vq select,.vq input[type=text]{font:inherit;background:#0a0a12;border:1px solid #3a3a48;color:#fff;border-radius:6px;padding:9px 12px;min-height:42px;width:100%}
+.vq .g9{display:grid;grid-template-columns:repeat(3,38px);gap:4px}.vq .g9 button{min-height:26px;height:26px;padding:0}.vq .g9 button[aria-pressed=true]{background:#ff9f43;border-color:#ff9f43}
 .vq details{border-top:1px solid #22222d;padding:6px 0}.vq summary{cursor:pointer;font-weight:700;color:#fff;padding:10px 0;font-size:14px}
 #vqToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#fff;color:#14141a;font-weight:700;padding:11px 18px;border-radius:6px;max-width:92vw;z-index:9}
 .vq [hidden],#vqToast[hidden]{display:none!important}
@@ -17380,6 +17383,7 @@ const _vqParam = new URLSearchParams(location.search).get('queue') !== null ? 'q
   : new URLSearchParams(location.search).get('obs') !== null ? 'obs'
   : new URLSearchParams(location.search).get('submit') !== null ? 'submit'
   : new URLSearchParams(location.search).get('modview') !== null ? 'modview'
+  : new URLSearchParams(location.search).get('alerts') !== null ? 'alerts'
   : null;
 
 if(_vqParam) {
@@ -17398,6 +17402,7 @@ if(_vqParam) {
 function _vqInitPage(page) {
   const app = document.getElementById('videoQueueApp');
   if(page === 'submit') _vqRenderSubmit(app);
+  else if(page === 'alerts') _vqRenderAlerts(app);
   else if(page === 'queue') _vqRenderMod(app);
   else if(page === 'obs') _vqRenderObs(app);
   else if(page === 'modview') { const go = () => typeof window.mvRenderBoard === 'function' ? window.mvRenderBoard(app) : setTimeout(go, 50); go(); }
@@ -17444,13 +17449,58 @@ function _vqRenderSubmit(app) {
   });
 }
 
+// ── ALERT IDEAS ─────────────────────────────────────────────────────────────
+// The files go to the song Worker. shlbez accepts or declines them on the control page of the stream PC.
+const _AL_API = 'https://songs.shibezvods.workers.dev/alerts', _AL_SEC = 15, _AL_MB = 15;
+async function _vqRenderAlerts(app) {
+  app.innerHTML = _VQ_CSS + `<style>.al{max-width:600px}.al form{display:grid;gap:22px}.al fieldset{border:0;padding:0;margin:0;min-width:0}.al legend{padding:0;font-weight:700;color:#fff;font-size:15px;margin-bottom:8px}.al .src{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}.al .pick{display:flex;gap:8px}.al .pick label{cursor:pointer}.al .pick span{display:block;padding:10px 18px;border:1px solid #34343f;border-radius:6px;background:#1b1b24;font-weight:700}.al .pick input{position:absolute;opacity:0}.al .pick input:checked+span{background:#ff9f43;border-color:#ff9f43;color:#18181b}.al .pick input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}.al .see{margin-top:10px;background:#000;border-radius:6px;overflow:hidden;display:flex;justify-content:center}.al .see img,.al .see video{max-width:100%;max-height:320px}.al .see audio{width:100%}.al .hint{margin:8px 0 0;font-size:13px;color:#a9a9b6;overflow-wrap:anywhere}@media(max-width:480px){.al .src{grid-template-columns:1fr}}</style>
+    <div class="vq al"><h1>Make an alert</h1>
+    <p style="margin:6px 0 22px">Send a GIF, video or sound for the follow or sub alert. If shlbez accepts it, it can show up on stream.</p>
+    <div id="alLogin" hidden><p>Log in first, so shlbez knows who made it.</p><button class="main" id="alGo">Log in with Twitch</button></div>
+    <form id="alForm" hidden>
+      <fieldset><legend>Which alert?</legend><div class="pick"><label><input type="radio" name="alE" value="follower" checked><span>Follow</span></label><label><input type="radio" name="alE" value="subscriber"><span>Sub</span></label></div></fieldset>
+      ${[['v', 'GIF, picture or video', '.gif,.png,.jpg,.jpeg,.webp,.mp4,.webm', `Up to ${_AL_SEC} seconds and ${_AL_MB} MB. Links from Tenor, Giphy, Imgur, 7TV and direct file links work.`], ['a', 'Sound', '.mp3,.ogg', 'Optional. Videos can bring their own sound. MP3 or OGG.']].map(([k, t, acc, h]) => `<fieldset data-k="${k}"><legend>${t}</legend><div class="src"><button type="button" data-b>Choose file</button><input type="file" accept="${acc}" hidden data-f><input type="text" data-l inputmode="url" autocomplete="off" maxlength="2000" placeholder="or paste a link" aria-label="Link to a ${k === 'v' ? 'GIF, picture or video' : 'sound'}"></div><div class="see" data-s hidden></div><p class="hint" data-h>${h}</p></fieldset>`).join('')}
+      <label>Name of the alert<input type="text" id="alNote" maxlength="60" autocomplete="off" placeholder="Optional" style="margin-top:6px"></label>
+      <button class="main" id="alSend" type="submit">Send it</button><div id="alMsg" role="status" style="min-height:44px;font-weight:700"></div>
+    </form></div>`;
+  const $ = i => document.getElementById(i), say = (t, c) => { $('alMsg').textContent = t; $('alMsg').style.color = c || '#ff8fa3'; };
+  const gate = on => { $('alLogin').hidden = on; $('alForm').hidden = !on; };
+  $('alGo').onclick = () => { try { sessionStorage.setItem('shibez_alerts_after_login', '1'); } catch (e) {} profTwitchLogin(); };
+  const P = {};
+  app.querySelectorAll('[data-k]').forEach(box => { const q = s => box.querySelector(`[data-${s}]`), F = q('f'), L = q('l'), S = q('s'), H = q('h'), h0 = H.textContent, p = P[box.dataset.k] = { file: null, bad: '', link: () => L.value.trim() }; let url = '';
+    const show = f => { if (url) URL.revokeObjectURL(url); url = ''; S.replaceChildren(); S.hidden = true; p.file = f; p.bad = ''; F.value = ''; q('b').textContent = f ? 'Remove file' : 'Choose file'; L.disabled = !!f; if (f) L.value = ''; H.textContent = f ? f.name : h0; if (!f) return;
+      if (f.size > _AL_MB * 1e6) { p.bad = `This file is too big, ${_AL_MB} MB is the most.`; return say(p.bad); }
+      const tag = /^(video|audio)\//.exec(f.type), el = document.createElement(tag ? tag[1] : 'img'); url = URL.createObjectURL(f);
+      if (tag) { el.controls = true; el.volume = .4; el.onloadedmetadata = () => { if (p.file === f && isFinite(el.duration) && el.duration > _AL_SEC + .5) { p.bad = `This is ${Math.round(el.duration)} seconds long. ${_AL_SEC} seconds is the most.`; say(p.bad); } }; } else el.alt = 'Preview';
+      el.onerror = () => { if (p.file === f) { p.bad = 'This file cannot be played. Try another kind.'; say(p.bad); } }; el.src = url; S.append(el); S.hidden = false; };
+    q('b').onclick = () => { say(''); p.file ? show(null) : F.click(); }; F.onchange = () => { if (F.files[0]) { say(''); show(F.files[0]); } }; L.oninput = () => say(''); p.clear = () => { show(null); L.value = ''; };
+  });
+  const call = async (path, body, type) => { const u = await _ensureWmAuth(), r = await fetch(_AL_API + path, { method: 'POST', headers: { 'Content-Type': type, Authorization: 'Bearer ' + await u.getIdToken() }, body }), d = await r.json().catch(() => ({})); if (d.login) gate(false); if (!r.ok) throw Object.assign(new Error(d.error || 'It could not be sent, try again.'), { mine: true }); return d; };
+  $('alForm').addEventListener('submit', async e => {
+    e.preventDefault(); const b = $('alSend'); if (b.disabled) return;
+    const has = k => P[k].file || P[k].link(), bad = !has('v') && !has('a') ? 'Add a GIF, video or sound first.' : P.v.bad || P.a.bad; if (bad) return say(bad);
+    b.disabled = true; b.textContent = 'Sending…'; say('');
+    try {
+      const up = async k => P[k].file ? (await call('/file', P[k].file, 'application/octet-stream')).file : P[k].link() ? (await call('/file', JSON.stringify({ link: P[k].link() }), 'application/json')).file : '';
+      const visual = await up('v'), audio = await up('a');
+      await call('', JSON.stringify({ event: app.querySelector('[name=alE]:checked').value, note: $('alNote').value, visual, audio }), 'application/json');
+      P.v.clear(); P.a.clear(); $('alNote').value = ''; say('Sent! shlbez will look at it.', '#5fe08d');
+    } catch (x) { say(x.mine ? x.message : 'It could not be sent, try again.'); }
+    b.disabled = false; b.textContent = 'Send it';
+  });
+  let me = await _siteIdentity().catch(() => null);
+  if (!me) { const p = (typeof _profLoad === 'function' && _profLoad()) || {}; if (p.token) me = await _siteLogin(p.token).catch(() => null); }
+  gate(!!me);
+}
+
 // ── MOD PANEL ───────────────────────────────────────────────────────────────
 function _vqRenderMod(app) {
   function _renderModContent() {
     app.innerHTML = _VQ_CSS + `<div class="vq">
       <div class="top"><div><h1>Video requests</h1><div class="row" style="margin-top:6px;font-size:13px"><span class="dot" id="vqDot"></span><span id="vqObsTxt">Checking OBS…</span></div></div>
         <button id="vqCopy">Copy link for viewers</button></div>
-      <div class="cols"><main><section><h2>Waiting for you <span class="n" id="vqN"></span></h2><div id="vqPend"></div><p class="em" id="vqNone">Loading…</p></section></main>
+      <div class="cols"><main><section><h2>Waiting for you <span class="n" id="vqN"></span></h2><div id="vqPend"></div><p class="em" id="vqNone">Loading…</p></section>
+        <section><h2>History</h2><div id="vqH"></div></section></main>
       <aside>
         <section><h2>On stream</h2><p class="bad" id="vqBad" role="status" hidden></p><div id="vqCur"></div></section>
         <section><h2>Up next <span class="n" id="vqQn"></span></h2><div id="vqQ"></div></section>
@@ -17462,7 +17512,6 @@ function _vqRenderMod(app) {
             <label class="f" style="grid-template-columns:130px minmax(0,1fr)">Stop after<select data-set="max"><option value="0">The whole video</option>${[1, 2, 3, 5, 10].map(n => `<option value="${n}">${n} minute${n > 1 ? 's' : ''}</option>`).join('')}</select></label>
             <label class="c"><input type="checkbox" data-set="name">Show who asked for it</label>
             <label class="c"><input type="checkbox" data-set="auto">Play accepted videos by themselves</label></details>
-          <details><summary>Earlier videos</summary><div id="vqH"></div></details>
           <details><summary>OBS setup</summary><p style="font-size:13px">Videos play in the same OBS source as Mod Source. If you already have that source, there is nothing to add.</p><p style="font-size:13px">For a new one, add a Browser source with your private link <b>${escHtml(location.origin + location.pathname)}?obs&amp;key=</b> and your OBS key, 1920 wide and 1080 high. Never show that link on stream.</p><p style="font-size:13px">TikTok asks about cookies the first time. Right click the source in OBS, choose Interact and answer it once.</p></details>
         </section></aside></div></div>`;
     const $ = i => document.getElementById(i), mod = localStorage.getItem('shibez_mod_name') || '';
@@ -17629,9 +17678,10 @@ function _vqObsRun() {
   const report = (p, now) => { const x = { pid: p.v.pid, cur: Math.round(p.cur * 10) / 10, dur: Math.round(p.dur * 10) / 10, st: panic() ? 'hidden' : p.on ? 'playing' : p.started ? 'paused' : 'loading', at: Date.now() }; const sig = x.pid + x.st + x.dur; if (!now && sig === p.sig && x.at - p.rep < 10000) return; p.sig = sig; p.rep = x.at; _vqDoc().set({ vqs: x }, { mergeFields: ['vqs'] }).catch(() => {}); };
   const end = (p, r, why) => { if (p.over) return; p.over = 1; const again = () => _vqTx(s => { if (!s.cur || s.cur.pid !== p.v.pid) return false; _vqPast(s, s.cur, r, { why: why || '' }); _vqNext(s); }).catch(() => setTimeout(again, 4000)); again(); };
   // The control page of the helper sees what plays here and can pause, skip and change the volume.
-  let miss = 0; const info = () => st ? { vol: st.set.vol, auto: st.set.auto, max: st.set.max, n: st.q.length, last: st.h.some(x => x.r === 'played' || x.r === 'skipped'), ...(P ? { title: P.q('.t span').textContent.slice(0, 120), user: P.v.submittedBy, cur: P.cur, dur: P.dur, paused: !!(st.cur && st.cur.paused) } : {}) } : null;
+  const tik = {}, name = v => { if (v.platform !== 'tiktok') return (v.title || 'YouTube video').slice(0, 100); if (!(v.id in tik)) { tik[v.id] = ''; _vqTik(v.id).then(d => { tik[v.id] = String(d.title || (d.author_name ? 'TikTok by ' + d.author_name : '')); }); } return (tik[v.id] || v.title || 'TikTok video').slice(0, 100); };
+  let miss = 0; const info = () => st ? { vol: st.set.vol, auto: st.set.auto, max: st.set.max, n: st.q.length, q: st.q.slice(0, 30).map(v => ({ id: _vqKey(v), title: name(v), user: v.submittedBy })), last: st.h.some(x => x.r === 'played' || x.r === 'skipped'), ...(P ? { title: P.q('.t span').textContent.slice(0, 120), user: P.v.submittedBy, cur: P.cur, dur: P.dur, paused: !!(st.cur && st.cur.paused) } : {}) } : null;
   const order = ([what, val]) => { if (what === 'skip') { if (P) end(P, 'skipped'); return; }
-    _vqTx(s => { if (what === 'pause' || what === 'resume') { if (!s.cur) return false; s.cur.paused = what === 'pause'; } else if (what === 'again') { const x = s.h.find(x => x.r === 'played' || x.r === 'skipped'); if (!x) return false; s.q.unshift(_vqPut(x)); if (!s.cur) _vqStart(s, s.q.shift()); } else if (['vol', 'auto', 'max'].includes(what)) s.set[what] = val; else return false; }).catch(() => {}); };
+    _vqTx(s => { if (what === 'pause' || what === 'resume') { if (!s.cur) return false; s.cur.paused = what === 'pause'; } else if (what === 'again') { const x = s.h.find(x => x.r === 'played' || x.r === 'skipped'); if (!x) return false; s.q.unshift(_vqPut(x)); if (!s.cur) _vqStart(s, s.q.shift()); } else if (['vol', 'auto', 'max'].includes(what)) s.set[what] = val; else if (what === 'drop') { const i = s.q.findIndex(x => _vqKey(x) === val); if (i < 0) return false; _vqPast(s, s.q.splice(i, 1)[0], 'skipped'); } else return false; }).catch(() => {}); };
   setInterval(() => { if (st && !P && !pend && Date.now() - miss > 30000) turn('', 'info'); }, 3000);
   // The AI song helper on this PC says whose turn it is. No helper running = no song can play, so the video may start.
   const turn = (id, state) => { const a = new AbortController(), t = setTimeout(() => a.abort(), 1500); return fetch('http://127.0.0.1:8017/turn', { method: 'POST', body: JSON.stringify({ id, state, info: info() }), signal: a.signal }).then(r => r.ok ? r.json() : {}).then(d => { (d.do || []).forEach(order); return d.ok !== false; }).catch(() => { miss = Date.now(); return true; }).finally(() => clearTimeout(t)); };
