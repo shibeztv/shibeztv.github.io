@@ -17452,14 +17452,22 @@ function _vqRenderSubmit(app) {
 // ── ALERT IDEAS ─────────────────────────────────────────────────────────────
 // The files go to the song Worker. shlbez accepts or declines them on the control page of the stream PC.
 const _AL_API = 'https://songs.shibezvods.workers.dev/alerts', _AL_SEC = 15, _AL_MB = 15;
+// what kind of clip a link leads to, null = some other link
+function _alClip(t) {
+  const v = vqParseUrl(t); if (v) return v;
+  const m = t.match(/^(?:https?:\/\/)?(?:(?:www|m)\.)?(?:clips\.twitch\.tv\/(?:embed\?clip=)?|twitch\.tv\/\w+\/clip\/)([\w-]{5,120})/i);
+  return m ? { platform: 'twitch', id: m[1] } : null;
+}
+function _alSeconds(t) { t = String(t).trim(); if (/^\d+(\.\d+)?$/.test(t)) return Number(t); const m = t.match(/^(?:(\d+):)?(\d+):([0-5]?\d)$/); return m ? (Number(m[1] || 0) * 60 + Number(m[2])) * 60 + Number(m[3]) : null; }
+function _alStart(t) { const m = t.match(/[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?(?:&|$)/); return m ? Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0) : 0; }
 async function _vqRenderAlerts(app) {
-  app.innerHTML = _VQ_CSS + `<style>.al{max-width:600px}.al form{display:grid;gap:22px}.al fieldset{border:0;padding:0;margin:0;min-width:0}.al legend{padding:0;font-weight:700;color:#fff;font-size:15px;margin-bottom:8px}.al .src{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}.al .pick{display:flex;gap:8px}.al .pick label{cursor:pointer}.al .pick span{display:block;padding:10px 18px;border:1px solid #34343f;border-radius:6px;background:#1b1b24;font-weight:700}.al .pick input{position:absolute;opacity:0}.al .pick input:checked+span{background:#ff9f43;border-color:#ff9f43;color:#18181b}.al .pick input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}.al .see{margin-top:10px;background:#000;border-radius:6px;overflow:hidden;display:flex;justify-content:center}.al .see img,.al .see video{max-width:100%;max-height:320px}.al .see audio{width:100%}.al .hint{margin:8px 0 0;font-size:13px;color:#a9a9b6;overflow-wrap:anywhere}@media(max-width:480px){.al .src{grid-template-columns:1fr}}</style>
+  app.innerHTML = _VQ_CSS + `<style>.al{max-width:600px}.al form{display:grid;gap:22px}.al fieldset{border:0;padding:0;margin:0;min-width:0}.al legend{padding:0;font-weight:700;color:#fff;font-size:15px;margin-bottom:8px}.al .src{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}.al .pick{display:flex;gap:8px}.al .pick label{cursor:pointer}.al .pick span{display:block;padding:10px 18px;border:1px solid #34343f;border-radius:6px;background:#1b1b24;font-weight:700}.al .pick input{position:absolute;opacity:0}.al .pick input:checked+span{background:#ff9f43;border-color:#ff9f43;color:#18181b}.al .pick input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}.al .see{margin-top:10px;background:#000;border-radius:6px;overflow:hidden;display:flex;justify-content:center}.al .see img,.al .see video{max-width:100%;max-height:320px}.al .see audio{width:100%}.al .cut{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.al .cut input{margin-top:6px}.vq .al input[type=number],.al input[type=number]{font:inherit;background:#0a0a12;border:1px solid #3a3a48;color:#fff;border-radius:6px;padding:9px 12px;min-height:42px;width:100%}.al .see iframe{border:0;width:100%;aspect-ratio:16/9;display:block}.al .see.tall iframe{width:auto;height:480px;aspect-ratio:9/16}.al .hint{margin:8px 0 0;font-size:13px;color:#a9a9b6;overflow-wrap:anywhere}@media(max-width:480px){.al .src{grid-template-columns:1fr}}</style>
     <div class="vq al"><h1>Make an alert</h1>
     <p style="margin:6px 0 22px">Send a GIF, video or sound for the follow or sub alert. If shlbez accepts it, it can show up on stream.</p>
     <div id="alLogin" hidden><p>Log in first, so shlbez knows who made it.</p><button class="main" id="alGo">Log in with Twitch</button></div>
     <form id="alForm" hidden>
       <fieldset><legend>Which alert?</legend><div class="pick"><label><input type="radio" name="alE" value="follower" checked><span>Follow</span></label><label><input type="radio" name="alE" value="subscriber"><span>Sub</span></label></div></fieldset>
-      ${[['v', 'GIF, picture or video', '.gif,.png,.jpg,.jpeg,.webp,.mp4,.webm', `Up to ${_AL_SEC} seconds and ${_AL_MB} MB. Links from Tenor, Giphy, Imgur, 7TV and direct file links work.`], ['a', 'Sound', '.mp3,.ogg', 'Optional. Videos can bring their own sound. MP3 or OGG.']].map(([k, t, acc, h]) => `<fieldset data-k="${k}"><legend>${t}</legend><div class="src"><button type="button" data-b>Choose file</button><input type="file" accept="${acc}" hidden data-f><input type="text" data-l inputmode="url" autocomplete="off" maxlength="2000" placeholder="or paste a link" aria-label="Link to a ${k === 'v' ? 'GIF, picture or video' : 'sound'}"></div><div class="see" data-s hidden></div><p class="hint" data-h>${h}</p></fieldset>`).join('')}
+      ${[['v', 'GIF, picture or video', '.gif,.png,.jpg,.jpeg,.webp,.mp4,.webm', `Up to ${_AL_SEC} seconds and ${_AL_MB} MB. Links from YouTube, TikTok, Twitch clips, Tenor, Giphy, Imgur and 7TV work too.`], ['a', 'Sound', '.mp3,.ogg', 'Optional. Videos can bring their own sound. MP3 or OGG.']].map(([k, t, acc, h]) => `<fieldset data-k="${k}"><legend>${t}</legend><div class="src"><button type="button" data-b>Choose file</button><input type="file" accept="${acc}" hidden data-f><input type="text" data-l inputmode="url" autocomplete="off" maxlength="2000" placeholder="or paste a link" aria-label="Link to a ${k === 'v' ? 'GIF, picture or video' : 'sound'}"></div>${k === 'v' ? `<div data-c hidden><div class="cut"><label>Start at<input type="text" id="alFrom" autocomplete="off" maxlength="8" value="0:00"></label><label>Seconds<input type="number" id="alLen" min="1" max="${_AL_SEC}" value="10"></label></div></div>` : ''}<div class="see" data-s hidden></div><p class="hint" data-h>${h}</p></fieldset>`).join('')}
       <label>Name of the alert<input type="text" id="alNote" maxlength="60" autocomplete="off" placeholder="Optional" style="margin-top:6px"></label>
       <button class="main" id="alSend" type="submit">Send it</button><div id="alMsg" role="status" style="min-height:44px;font-weight:700"></div>
     </form></div>`;
@@ -17473,15 +17481,29 @@ async function _vqRenderAlerts(app) {
       const tag = /^(video|audio)\//.exec(f.type), el = document.createElement(tag ? tag[1] : 'img'); url = URL.createObjectURL(f);
       if (tag) { el.controls = true; el.volume = .4; el.onloadedmetadata = () => { if (p.file === f && isFinite(el.duration) && el.duration > _AL_SEC + .5) { p.bad = `This is ${Math.round(el.duration)} seconds long. ${_AL_SEC} seconds is the most.`; say(p.bad); } }; } else el.alt = 'Preview';
       el.onerror = () => { if (p.file === f) { p.bad = 'This file cannot be played. Try another kind.'; say(p.bad); } }; el.src = url; S.append(el); S.hidden = false; };
-    q('b').onclick = () => { say(''); p.file ? show(null) : F.click(); }; F.onchange = () => { if (F.files[0]) { say(''); show(F.files[0]); } }; L.oninput = () => say(''); p.clear = () => { show(null); L.value = ''; };
+    // clips from YouTube, TikTok and Twitch: a player here, and which seconds to take
+    let n = 0, seen = ''; p.clip = null;
+    const look = async () => { const k = ++n, t = L.value.trim(), c = box.dataset.k === 'v' && t ? _alClip(t) : null, v = c && await _vqResolve(c); if (k !== n) return; p.clip = v || null; const C = q('c'); if (!C) return; C.hidden = !v; const key = v ? v.platform + v.id : ''; if (key === seen) return; seen = key; if (p.file) return; S.replaceChildren(); S.hidden = !v; S.classList.remove('tall'); if (!v) return;
+      const s = _alStart(t); $('alFrom').value = _vqTime(s); S.classList.toggle('tall', v.platform === 'tiktok'); S.innerHTML = v.platform === 'twitch' ? `<iframe src="https://clips.twitch.tv/embed?clip=${v.id}&parent=${location.hostname}&autoplay=false" title="Preview" allowfullscreen></iframe>` : _vqFrame(v).replace('autoplay=1', 'autoplay=0' + (s && v.platform === 'youtube' ? '&start=' + s : '')); };
+    p.look = look;
+    q('b').onclick = () => { say(''); p.file ? show(null) : F.click(); }; F.onchange = () => { if (F.files[0]) { say(''); show(F.files[0]); } }; L.oninput = () => { say(''); look(); }; p.clear = () => { show(null); L.value = ''; look(); };
   });
   const call = async (path, body, type) => { const u = await _ensureWmAuth(), r = await fetch(_AL_API + path, { method: 'POST', headers: { 'Content-Type': type, Authorization: 'Bearer ' + await u.getIdToken() }, body }), d = await r.json().catch(() => ({})); if (d.login) gate(false); if (!r.ok) throw Object.assign(new Error(d.error || 'It could not be sent, try again.'), { mine: true }); return d; };
   $('alForm').addEventListener('submit', async e => {
     e.preventDefault(); const b = $('alSend'); if (b.disabled) return;
     const has = k => P[k].file || P[k].link(), bad = !has('v') && !has('a') ? 'Add a GIF, video or sound first.' : P.v.bad || P.a.bad; if (bad) return say(bad);
+    let cut = null;
+    if (!P.v.file && P.v.link() && _alClip(P.v.link())) {
+      await P.v.look(); const c = P.v.clip; if (!c) return say('This short link could not be opened. Open the video in a browser and copy the long link.');
+      const from = _alSeconds($('alFrom').value), len = Number($('alLen').value);
+      if (from === null) return say('Write the start like 1:23 or as seconds.'); if (!(len >= 1 && len <= _AL_SEC)) return say(`Pick 1 to ${_AL_SEC} seconds.`);
+      // a tiny picture with the link behind it, the stream PC reads it and cuts the clip
+      const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), x => x.charCodeAt(0));
+      cut = new Blob([png, '\nALERTCLIP ' + JSON.stringify({ site: c.platform, id: c.id, from, len })]);
+    }
     b.disabled = true; b.textContent = 'Sending…'; say('');
     try {
-      const up = async k => P[k].file ? (await call('/file', P[k].file, 'application/octet-stream')).file : P[k].link() ? (await call('/file', JSON.stringify({ link: P[k].link() }), 'application/json')).file : '';
+      const up = async k => k === 'v' && cut ? (await call('/file', cut, 'application/octet-stream')).file : P[k].file ? (await call('/file', P[k].file, 'application/octet-stream')).file : P[k].link() ? (await call('/file', JSON.stringify({ link: P[k].link() }), 'application/json')).file : '';
       const visual = await up('v'), audio = await up('a');
       await call('', JSON.stringify({ event: app.querySelector('[name=alE]:checked').value, note: $('alNote').value, visual, audio }), 'application/json');
       P.v.clear(); P.a.clear(); $('alNote').value = ''; say('Sent! shlbez will look at it.', '#5fe08d');
