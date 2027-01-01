@@ -80,7 +80,16 @@ export function blockedWhere(video) {
   if (!r.blocked?.length && r.blocked) return null;
   return b.length ? (b.length > 12 ? `${b.length} countries` : b.join(', ')) : null;
 }
+// Videos uploaded during the stream by the helper on the PC carry the start time of the recording
+const REC = /^vod-rec-(\d{9,11})$/;
+export const recTag = video => (video.snippet.tags || []).find(t => REC.test(t));
 export function findVod(video, vods) {
+  const rec = recTag(video);
+  if (rec) {
+    const at = REC.exec(rec)[1] * 1000, away = v => Math.abs(Date.parse(v.recordedAt) - at);
+    const near = vods.filter(v => away(v) < 5 * 6e4).sort((a, b) => away(a) - away(b));
+    return near[0] || null;
+  }
   const s = seconds(video.contentDetails?.duration), up = Date.parse(video.snippet.publishedAt);
   if (!s) return null;
   const hit = vods.filter(v => Math.abs(v.lengthSeconds - s) <= 3 && Date.parse(v.recordedAt) < up);
@@ -91,7 +100,7 @@ export function findVod(video, vods) {
 
 // Which stream is this a copy of? By length, or by title while YouTube does not know the length yet
 export function copyOf(video, vods) {
-  if (seconds(video.contentDetails?.duration)) return findVod(video, vods);
+  if (recTag(video) || seconds(video.contentDetails?.duration)) return findVod(video, vods);
   const t = clean(video.snippet.title), hit = vods.filter(v => t.length > 20 && clean(v.title).startsWith(t) && Date.parse(v.recordedAt) < Date.parse(video.snippet.publishedAt));
   return hit.length === 1 ? hit[0] : null;
 }
@@ -193,12 +202,13 @@ export async function run(env = process.env, now = Date.now()) {
         continue;
       }
       const vod = findVod(v, vods);
+      if (!vod && recTag(v) && now - Date.parse(v.snippet.publishedAt) < DAY) { pending++; say(`- ${name}: waiting until Twitch has the VOD`); continue; }
       if (!vod) { say(`- ${name}: no Twitch VOD with the same length, left alone`); continue; }
       const games = tidyGames(await twitchGames(vod)), title = makeTitle(v.snippet.title, vod.recordedAt);
       say(`- ${name}\n  new title: ${title}\n  games: ${games.map(g => g.label).join(', ') || 'none'}\n  playlist: Unedited Twitch VODs`);
       if (!dry) {
         await toPlaylist(v.id);
-        await save(v, { title, description: makeDescription(v.snippet.description, games, vod.title), tags: [...new Set(['games', 'twitch', ...games.map(g => g.label.replace(/[,"]/g, '').slice(0, 60))])].slice(0, 12).concat(T.check), categoryId: '20' });
+        await save(v, { title, description: makeDescription(v.snippet.description, games, vod.title), tags: [...new Set(['games', 'twitch', ...games.map(g => g.label.replace(/[,"]/g, '').slice(0, 60))])].slice(0, 12).concat(recTag(v) || [], T.check), categoryId: '20' });
       }
       pending++; continue; // the block check happens on a later run
     }
